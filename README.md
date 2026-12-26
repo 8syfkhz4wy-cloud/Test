@@ -1,13 +1,16 @@
-# Maylins Gipfelroute
+# Maylins Sunset Drive
 
-Lern-App für das 1. Jahr Gymnasium (Schweiz). Jeden Tag je ein Tipp mit Testfrage zu Mathematik, Chemie, Biologie und Physik, dazu eine Übung für mentale Stärke.
+Lern-App fürs Gymnasium (Schweiz), vom 1. Jahr bis zur Matura. Animierter Look mit pinkem Sonnenuntergang.
 
-- **Heute:** fünf Etappen auf der Bergroute, verpasste Tage lassen sich nachholen
-- **Wissen:** alle Tipps mit Suche, Merkliste und «Nochmals üben»
-- **Prüfungen:** Countdown und Lernplan
-- **Mental:** Atemübung, Blackout-Plan, Tipps für vor, während und nach der Prüfung
+- **Heute:** je ein Tipp mit Quizfrage zu Mathematik, Chemie, Biologie, Physik und Mental, dazu ein Style-Tipp. Das Auto fährt mit jeder Etappe weiter Richtung Strand.
+- **Quiz:** Runden mit zehn Fragen, sofortiger Lösung und Auswertung. Darunter alle Tipps mit Suche, Merkliste und «Nochmals üben».
+- **Style:** Modetrends, Beauty und Styling
+- **Prüfungen:** Countdown und Lernplan, auch langfristig für die Matura
+- **Mental:** Atemübung, Blackout-Plan, Tipps
 
-Alle Einträge bleiben im Browser des Geräts. Kein Konto, kein Tracking, keine externen Dienste.
+Es gibt zwei Niveaus: Grundlagen und Matura-Stoff. Ab August 2028 wechselt die App von selbst, unter «Heute» lässt es sich jederzeit umstellen.
+
+Alle Einträge bleiben im Browser des Geräts. Kein Konto, kein Tracking.
 
 ## Starten
 
@@ -17,8 +20,15 @@ Alle Einträge bleiben im Browser des Geräts. Kein Konto, kein Tracking, keine 
 
 In GitHub unter Settings → Pages den Branch wählen. Danach die Adresse auf dem Handy öffnen und «Zum Home-Bildschirm» wählen. Eine Pages-Seite ist öffentlich.
 
-## Tipps ändern
+## Inhalte ändern
 
-Alle Inhalte stehen in `tips.js`; das Format ist dort oben erklärt. Neue Tipps am Ende eines Fachs anfügen.
+| Datei | Inhalt |
+| --- | --- |
+| `tips.js` | Grundlagen und Mental-Tipps |
+| `tips-matura.js` | Matura-Stoff und Quizfragen zu Mental |
+| `tips-style.js` | Mode, Beauty, Styling mit Quellen (Trends pro Saison erneuern) |
+| `quellen.js` | Artikel zum Nachschlagen, gleiche Reihenfolge wie die Tipps |
+
+Pro Schulfach sind es genau 28 Tipps je Niveau. Tipps ersetzen statt verschieben, weil gespeicherte Merkzeichen an der Position hängen.
 
 Schriften: Gabarito und Figtree (SIL Open Font License, siehe `fonts/`).
