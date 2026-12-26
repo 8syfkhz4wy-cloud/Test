@@ -142,3 +142,5 @@ button{transition:transform .15s}@media(hover:hover){button:not(:disabled):hover
 #jarrow{margin:18px 0 0}#jarall{margin:12px 0 0;max-width:640px}#jarall summary{cursor:pointer;padding:10px 0;font-weight:600}#jarlist{list-style:none;margin:0;padding:0}#jarlist li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #ffffff40}#jarlist span{overflow-wrap:anywhere}
 @media(min-width:700px){.facts{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){#jarform,#askbot{display:grid}}
+.hit .note{font-weight:700;border-top:1px solid #2b0b3340;padding-top:8px}.msg .chips button{font-size:15px;padding:6px 14px}.load{color:var(--soft)}
+#topics details{border-top:1px solid var(--line)}#topics summary{cursor:pointer;padding:14px 0;font:700 20px/1.2 Gabarito,sans-serif}#topics .chips{padding:4px 0 20px}#topics .chips button{font-size:15px;padding:6px 14px;max-width:100%}
