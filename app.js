@@ -31,7 +31,7 @@ const given = (s, d) => { const v = (db.a[d] || {})[s]; return typeof v === 'num
 
 // Speicher: a = Antworten pro Tag, act = aktive Tage, fav = gemerkt, bad = nochmals üben, ex = Prüfungen
 const KEY = 'gipfelroute';
-let db = { a: {}, act: {}, fav: {}, bad: {}, ex: [], stufe: null };
+let db = { a: {}, act: {}, fav: {}, bad: {}, ex: [], stufe: null, name: '' };
 try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
@@ -97,7 +97,9 @@ watch.observe(document.querySelector('.hero'));
 function drawToday() {
   const got = Object.fromEntries(ALL.map(s => [s, given(s, day)])), left = SUBJECTS.filter(s => !got[s]), n = streak();
   const h = new Date().getHours();
-  $('hello').textContent = (h < 11 ? 'Guten Morgen' : h < 18 ? 'Hoi' : 'Guten Abend') + ' Maylin';
+  $('hello').textContent = (h < 11 ? 'Guten Morgen' : h < 18 ? 'Hoi' : 'Guten Abend') + (db.name ? ' ' + db.name : '');
+  $('ask').hidden = !!db.name; $('status').hidden = !db.name;
+  if (document.activeElement !== $('name2')) $('name2').value = db.name || '';
   $('status').textContent = (!left.length ? 'Angekommen! Alle fünf Etappen geschafft.' : left.length === 5 ? 'Fünf kurze Etappen bis zum Strand.' : left.length === 1 ? 'Noch eine Etappe bis zum Strand.' : `Noch ${left.length} Etappen bis zum Strand.`) + (n > 1 ? ` Du bist ${n} Tage in Folge dabei.` : '');
   $('stops').innerHTML = SUBJECTS.map(s => {
     const [x, y] = POS[s], ok = !!got[s];
@@ -278,6 +280,10 @@ const undo = {};
 $('undo').onclick = () => { if (undo.last) db.ex.push(undo.last); undo.last = null; save(); drawExams(); $('toast').hidden = true; };
 $('prev').onclick = () => { day--; drawToday(); };
 $('next').onclick = () => { day++; drawToday(); };
+// Der Name bleibt auf dem Gerät und steht nirgends im Code
+const setName = v => { db.name = v.trim(); save(); drawToday(); };
+$('ask').onsubmit = e => { e.preventDefault(); if ($('name1').value.trim()) { $('name1').blur(); setName($('name1').value); } };
+$('name2').onchange = e => setName(e.target.value);
 $('stufe').onchange = e => { db.stufe = Number(e.target.value); quiz = null; save(); drawToday(); };
 $('search').oninput = () => { shown.list = 6; drawList(); };
 $('form').onsubmit = e => {
@@ -296,5 +302,6 @@ addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== now) { now = day = today(); show(); } });
 
 show();
+navigator.storage?.persist?.().catch(() => {}); // Browser bitten, den Lernstand nicht aufzuräumen
 if ('serviceWorker' in navigator) try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 }

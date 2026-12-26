@@ -9,9 +9,10 @@ h1,h2,h3{font-family:Gabarito,Figtree,system-ui,sans-serif;line-height:1.1;margi
 h1{font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:23px;text-wrap:pretty}h1,h2,h3{overflow-wrap:break-word;hyphens:auto}::placeholder{color:var(--soft);opacity:.85}
 p{margin:0}[hidden]{display:none!important}
 button,input,select{font:inherit;color:inherit}
+a,button,.stop{-webkit-tap-highlight-color:transparent;touch-action:manipulation}html{-webkit-text-size-adjust:100%}input[type=date]{-webkit-appearance:none;appearance:none}
 button{cursor:pointer;min-height:44px;border:0;border-radius:12px}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
-.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}section.band,#v-mental>.breath{padding-top:calc(clamp(28px,4vw,52px) + env(safe-area-inset-top,0px))}
 .band>*{max-width:1160px;margin-inline:auto}
 .lead{color:var(--soft);margin-top:10px;text-wrap:pretty}.band>.lead{padding-right:max(0px,100% - 62ch)}
 .main{background:#ff5fa2;color:#2b0b33;font-weight:700;padding:10px 22px}
@@ -25,7 +26,7 @@ nav a[aria-current]{color:var(--ink);box-shadow:inset 0 4px var(--coral)}
 
 /* Bergroute */
 .hero{position:relative;overflow:hidden;background:linear-gradient(#4b1f7a,#a52a84 38%,#ff5f93 68%,#ffb07a)}
-.hello{padding:26px max(5vw,16px) 0;position:relative;z-index:1}
+.hello{padding:calc(26px + env(safe-area-inset-top,0px)) max(5vw,16px) 0;position:relative;z-index:1}
 .hello p{margin-top:8px;max-width:34ch}.hello .brand{margin:0 0 14px;font:800 19px/1 Gabarito,sans-serif;color:#ffe08a}
 .route{display:block;width:100%;height:clamp(290px,38vw,460px);overflow:visible}
 .route text{font:700 23px Gabarito,sans-serif;fill:#2b0b33}
@@ -34,6 +35,7 @@ nav a[aria-current]{color:var(--ink);box-shadow:inset 0 4px var(--coral)}
 .stop:focus-visible{outline:none}.stop:focus-visible circle{stroke:var(--coral);stroke-width:7}
 
 .days{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.set{display:grid;gap:14px;margin-top:30px;}.ask{display:flex;grid-template-columns:none;gap:10px;align-items:end;max-width:360px;margin-top:14px}.ask label{flex:1}
 .days div{display:flex;gap:8px;flex:none}.days h2{flex:1;font-size:clamp(23px,3.4vw,34px)}
 .arrow{width:48px;background:var(--field);border:1px solid var(--line);font-size:22px;line-height:1}
 .arrow:disabled{opacity:.35;cursor:default}
@@ -105,7 +107,7 @@ form{display:grid;gap:14px;margin-top:22px}
 @media(min-width:900px){.su{grid-template-columns:520px 1fr;justify-items:start;gap:40px}.pad{grid-template-columns:repeat(3,1fr)}.side{max-width:400px}}
 @media(max-width:420px){.pick button{padding:14px;font-size:18px}.pick .pic{width:30px;height:30px}}
 @media(max-width:360px){.tools button{font-size:14px}.pick .pic{display:none}.plan li{grid-template-columns:78px 1fr;padding-inline:8px}.exam header{align-items:start}.count{width:72px;height:72px}.count b{font-size:30px}}
-@media(min-width:700px){.pick{grid-template-columns:repeat(3,1fr)}
+@media(min-width:700px){.set{grid-template-columns:repeat(2,minmax(0,310px))}.pick{grid-template-columns:repeat(3,1fr)}
 .tips{grid-template-columns:1fr 1fr}.tips.today>:last-child:nth-child(odd){grid-column:1/-1}
 form{grid-template-columns:1fr 1.6fr 1fr auto;align-items:end}
 .breath .in{grid-template-columns:1fr 1fr}.guide{grid-template-columns:repeat(3,1fr)}.sos ol{grid-template-columns:repeat(4,1fr)}}
@@ -122,5 +124,5 @@ nav a{display:flex;align-items:center;gap:8px;font-size:16px;padding:14px 18px}n
 .enter .tip,.enter .exam,.enter .pick button{animation:up .5s both cubic-bezier(.2,.8,.3,1)}.enter .tip:nth-child(2),.enter .pick>:nth-child(2n){animation-delay:.07s}.enter .tip:nth-child(3){animation-delay:.14s}
 @keyframes up{from{opacity:0;transform:translateY(26px)}}
 .ans .yes{animation:pop .4s}@keyframes pop{40%{transform:scale(1.04)}}
-button{transition:transform .15s}button:not(:disabled):hover{transform:translateY(-2px)}button:not(:disabled):active{transform:scale(.97)}}
+button{transition:transform .15s}@media(hover:hover){button:not(:disabled):hover{transform:translateY(-2px)}}button:not(:disabled):active{transform:scale(.97)}}
 @media(prefers-reduced-motion:reduce){.lung i{transition:none}}
