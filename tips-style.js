@@ -31,5 +31,5 @@ const LO = "L’Officiel, Farben 2027 (Englisch)§https://www.lofficielusa.com/f
 const AU = "Apotheken Umschau§https://www.apotheken-umschau.de/mein-koerper/haut-und-haare/skincare-routine-wenig-schritte-viel-wirkung-1114385.html";
 const PZ = "Pharmazeutische Zeitung§https://www.pharmazeutische-zeitung.de/kontraproduktiver-kosmetikhype-167518/";
 const BL = "Blick, Dermatologin§https://www.blick.ch/life/beauty/dermatologin-gibt-tipps-diese-hautpflegeroutine-ist-fuer-kinder-geeignet-id19704293.html";
-QUELLEN.style = [BZ, AU, "Silhouette", GR, PZ, "Farbkreis", FA, BL, "Capsule Wardrobe", FA, "Akne", "Kleidung", LO, "Mascara", "Textilie", GR, "Haarpflege", "Secondhandkleidung", "Mode", "Schlafhygiene", "Schmuck"];
+QUELLEN.style = [BZ, AU, "Mode", GR, PZ, "Farbkreis", FA, BL, "Kleidung", FA, "Akne", "Kleidung", LO, "Hautpflege", "Textilie", GR, "Haarwäsche", "Secondhandkleidung", "Mode", "Schlafhygiene", "Schmuck"];
 }

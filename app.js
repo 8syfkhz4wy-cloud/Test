@@ -75,7 +75,7 @@ function streak() {
 const POS = { mathe: [370, 420], chemie: [570, 420], biologie: [770, 420], physik: [650, 340], mental: [460, 340] };
 // Auto: fährt auf der Strasse bis kurz vor die nächste offene Etappe
 const road = $('road'), LEN = road.getTotalLength();
-const STOP = { mathe: 28, chemie: 228, biologie: 428, physik: LEN - 392, mental: LEN - 202, ziel: LEN - 5 };
+const STOP = { mathe: 60, chemie: 228, biologie: 428, physik: LEN - 392, mental: LEN - 202, ziel: LEN - 5 };
 let at = 0, goal = 0, raf = 0, seen = true;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function park(x) {
