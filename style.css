@@ -12,7 +12,7 @@ button,input,select{font:inherit;color:inherit}
 a,button,.stop{-webkit-tap-highlight-color:transparent;touch-action:manipulation}html{-webkit-text-size-adjust:100%}input[type=date]{-webkit-appearance:none;appearance:none}
 button{cursor:pointer;min-height:44px;border:0;border-radius:12px}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
-.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}section.band,#v-mental>.breath{padding-top:calc(clamp(28px,4vw,52px) + env(safe-area-inset-top,0px))}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}section.band,#v-mental>.breath{padding-top:calc(clamp(28px,4vw,52px) + env(safe-area-inset-top,0px))}
 .band>*{max-width:1160px;margin-inline:auto}
 .lead{color:var(--soft);margin-top:10px;text-wrap:pretty}.band>.lead{padding-right:max(0px,100% - 62ch)}
 .main{background:#ff5fa2;color:#2b0b33;font-weight:700;padding:10px 22px}
@@ -26,7 +26,7 @@ nav a[aria-current]{color:var(--ink);box-shadow:inset 0 4px var(--coral)}
 
 /* Bergroute */
 .hero{position:relative;overflow:hidden;background:linear-gradient(#4b1f7a,#a52a84 38%,#ff5f93 68%,#ffb07a)}
-.hello{padding:calc(26px + env(safe-area-inset-top,0px)) max(5vw,16px) 0;position:relative;z-index:1}
+.hello{padding:calc(26px + env(safe-area-inset-top,0px)) max(5vw,16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)) 0;position:relative;z-index:1}
 .hello p{margin-top:8px;max-width:34ch}.hello .brand{margin:0 0 14px;font:800 19px/1 Gabarito,sans-serif;color:#ffe08a}
 .route{display:block;width:100%;height:clamp(290px,38vw,460px);overflow:visible}
 .route text{font:700 23px Gabarito,sans-serif;fill:#2b0b33}
@@ -35,6 +35,9 @@ nav a[aria-current]{color:var(--ink);box-shadow:inset 0 4px var(--coral)}
 .stop:focus-visible{outline:none}.stop:focus-visible circle{stroke:var(--coral);stroke-width:7}
 
 .days{display:flex;align-items:center;justify-content:space-between;gap:12px}
+/* Streifen hinter Uhrzeit und Akku, wenn die App vom Home-Bildschirm läuft */
+body::before{content:"";position:fixed;z-index:6;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#2a0f3dd9}
+.soon{display:grid;gap:4px;background:var(--matura);color:var(--dark);text-decoration:none;border-radius:18px;padding:16px 20px;margin-bottom:26px}.soon b{font:700 20px/1.2 Gabarito,sans-serif;overflow-wrap:anywhere}
 .set{display:grid;gap:14px;margin-top:30px;}.ask{display:flex;grid-template-columns:none;gap:10px;align-items:end;max-width:360px;margin-top:14px}.ask label{flex:1}
 .days div{display:flex;gap:8px;flex:none}.days h2{flex:1;font-size:clamp(23px,3.4vw,34px)}
 .arrow{width:48px;background:var(--field);border:1px solid var(--line);font-size:22px;line-height:1}
@@ -126,3 +129,4 @@ nav a{display:flex;align-items:center;gap:8px;font-size:16px;padding:14px 18px}n
 .ans .yes{animation:pop .4s}@keyframes pop{40%{transform:scale(1.04)}}
 button{transition:transform .15s}@media(hover:hover){button:not(:disabled):hover{transform:translateY(-2px)}}button:not(:disabled):active{transform:scale(.97)}}
 @media(prefers-reduced-motion:reduce){.lung i{transition:none}}
+@media(max-width:899px) and (max-height:480px){nav a{display:flex;justify-content:center;align-items:center;gap:6px;padding:4px 2px;min-height:44px}nav svg{width:20px;height:20px}body{padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}}

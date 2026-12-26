@@ -31,14 +31,15 @@ const given = (s, d) => { const v = (db.a[d] || {})[s]; return typeof v === 'num
 
 // Speicher: a = Antworten pro Tag, act = aktive Tage, fav = gemerkt, bad = nochmals üben, ex = Prüfungen
 const KEY = 'gipfelroute';
-let db = { a: {}, act: {}, fav: {}, bad: {}, ex: [], stufe: null, name: '' };
+let db = { a: {}, act: {}, fav: {}, bad: {}, ex: [], stufe: null, name: '', quiz: null };
 try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
 // Ab dem dritten Schuljahr (August 2028) automatisch Matura-Stoff, von Hand umstellbar
 const stage = () => db.stufe ?? (today() >= Date.UTC(2028, 7, 14) / DAY ? 1 : 0);
 
-let now = today(), day = now, filter = 'alle', styleFilter = 'Alle', quiz = null;
+let now = today(), day = now, filter = 'alle', styleFilter = 'Alle', quiz = db.quiz; // angefangene Runde übersteht App-Wechsel
+if (quiz && !quiz.list?.every(([s, i]) => TIPS[s]?.[i])) quiz = null;
 const practice = {}; // Antworten in «Wissen», nur für diesen Besuch
 
 // Feste Reihenfolge pro Frage, damit die richtige Antwort nicht immer oben steht
@@ -52,9 +53,9 @@ function source(s, i) {
 }
 // Einheitliche Quizfrage: { f: Frage, a: [richtig, falsch, falsch], w: Erklärung }
 const question = (s, i) => { const t = TIPS[s][i].map(nb), o = s === 'mental' ? 4 : 3; return { f: t[o], a: t.slice(o + 1, o + 4), w: t[o + 4] }; };
-function answers(s, i, picked) {
+function answers(s, i, picked, sorted = order(s, i)) {
   const q = question(s, i), open = picked == null;
-  return `<div class="ans">` + order(s, i).map(k => {
+  return `<div class="ans">` + sorted.map(k => {
     const c = open ? '' : k === 0 ? 'yes' : k === picked ? 'no' : '';
     return `<button class="${c}" data-ans="${k}" ${open ? '' : 'disabled'}><span>${q.a[k]}</span><small>${c === 'yes' ? 'Richtig' : c === 'no' ? 'Deine Antwort' : ''}</small></button>`;
   }).join('') + '</div>' + (open ? '' : `<p role="status"><b>${picked === 0 ? 'Genau.' : 'Noch nicht.'}</b> ${q.w}</p>`);
@@ -106,6 +107,13 @@ function drawToday() {
     return `<g class="stop ${ok ? 'ok' : ''}" transform="translate(${x} ${y})" data-go="${s}" role="button" tabindex="0" aria-label="${NAMES[s]}${ok ? ', erledigt' : ''}"><rect x="-55" y="-50" width="110" height="74" fill="transparent"/><circle r="13"/>${ok ? '<path d="M-6 0l4 5 8-9"/>' : ''}<text y="-27" text-anchor="middle">${s === 'mathe' ? 'Mathe' : NAMES[s]}</text></g>`;
   }).join('');
   goal = STOP[left[0] || 'ziel']; drive();
+  // Nächste Prüfung mit heutigem Lernschritt
+  const ex = db.ex.filter(e => e.d >= now).sort((a, b) => a.d - b.d)[0];
+  $('soon').hidden = !ex;
+  if (ex) {
+    const n = ex.d - now, st = (ex.s === 'matura' ? MATURA : STEPS).filter(([k]) => k >= n).pop();
+    $('soon').innerHTML = `<b>${n === 0 ? 'Heute' : n === 1 ? 'Morgen' : `In ${n} Tagen`}: ${esc(ex.t)}</b><span>${st ? st[1] : 'Du hast noch Zeit. Dein Lernplan steht bereit.'}</span>`;
+  }
   $('dayname').textContent = (day === now ? 'Heute, ' : day === now - 1 ? 'Gestern, ' : '') + fmt(day, { weekday: 'long', day: 'numeric', month: 'long' });
   $('next').disabled = day >= now;
   $('prev').disabled = day <= now - 27;
@@ -114,12 +122,16 @@ function drawToday() {
 }
 
 const PICK = { alle: 'Gemischte Runde', mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', mental: 'Mental', style: 'Style' };
+// Antworten in jeder Runde neu mischen, damit man sich nicht die Position merkt
+const mix = () => { quiz.order = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][Math.floor(Math.random() * 6)]; };
 function newQuiz(what) {
   const list = (what === 'alle' ? SUBJECTS : [what]).flatMap(s => { const [from, n] = pool(s); return Array.from({ length: n }, (_, k) => [s, from + k]); });
   for (let k = list.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [list[k], list[r]] = [list[r], list[k]]; }
-  quiz = { what, list: list.slice(0, 10), n: 0, picked: null, wrong: [] };
+  quiz = { what, list: list.slice(0, 10), n: 0, picked: null, wrong: [], order: null };
+  mix();
 }
 function drawQuiz() {
+  db.quiz = quiz; save();
   const box = $('quiz');
   if (!quiz) {
     box.innerHTML = `<h1>Quiz</h1><p class="lead">Zehn Fragen, drei Antworten zur Auswahl, Lösung sofort. Womit fängst du an?</p><div class="pick">${Object.entries(PICK).map(([k, l]) => `<button data-quiz="${k}" ${k === 'alle' ? '' : `style="background:var(--${k})"`}>${l}${k === 'alle' ? '' : pic(k)}</button>`).join('')}</div>`;
@@ -129,7 +141,7 @@ function drawQuiz() {
 ${quiz.wrong.length ? `<h3>Das solltest du nochmals ansehen</h3><ul class="wrong">${quiz.wrong.map(([s, i]) => { const q = question(s, i); return `<li>${q.f} <b>${q.a[0]}</b>${source(s, i)}</li>`; }).join('')}</ul>` : ''}<div class="row"><button class="main" data-quiz="${quiz.what}">Neue Runde</button><button class="quiet" data-quiz="">Anderes Thema</button></div></div>`;
   } else {
     const [s, i] = quiz.list[quiz.n], open = quiz.picked == null;
-    box.innerHTML = `<h1>Quiz</h1><div class="qbox" style="${tint(s, i)}"><p>Frage ${quiz.n + 1} von ${quiz.list.length}, ${NAMES[s]}</p><div class="bar"><i style="width:${(quiz.n + !open) / quiz.list.length * 100}%"></i></div><h2>${question(s, i).f}</h2>${answers(s, i, quiz.picked)}${open ? '' : `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${source(s, i)}<button class="main" data-step="1">${quiz.n + 1 < quiz.list.length ? 'Weiter' : 'Ergebnis ansehen'}</button>`}<button class="quiet" style="justify-self:start" data-quiz="">Quiz beenden</button></div>`;
+    box.innerHTML = `<h1>Quiz</h1><div class="qbox" style="${tint(s, i)}"><p>Frage ${quiz.n + 1} von ${quiz.list.length}, ${NAMES[s]}</p><div class="bar"><i style="width:${(quiz.n + !open) / quiz.list.length * 100}%"></i></div><h2>${question(s, i).f}</h2>${answers(s, i, quiz.picked, quiz.order || undefined)}${open ? '' : `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${source(s, i)}<button class="main" data-step="1">${quiz.n + 1 < quiz.list.length ? 'Weiter' : 'Ergebnis ansehen'}</button>`}<button class="quiet" style="justify-self:start" data-quiz="">Quiz beenden</button></div>`;
   }
 }
 
@@ -199,7 +211,10 @@ function show() {
 // Atemübung: 12 Runden à 4 s ein und 6 s aus
 let timer = null;
 const lung = s => document.querySelectorAll('.lung i').forEach(i => { i.style.transitionDuration = s ? s + 's' : ''; i.style.transform = s === 4 ? 'scale(1)' : ''; });
+// Bildschirm während der Übung wach halten, wo der Browser es erlaubt
+let lock = null;
 function stop(text = 'Bereit?') {
+  lock?.then(l => l?.release()).catch(() => {}); lock = null;
   clearInterval(timer); timer = null; lung(0);
   $('phase').textContent = text; $('go').textContent = 'Atemübung starten';
 }
@@ -213,6 +228,7 @@ function start() {
     if (phase !== last) { lung(p < 4 ? 4 : 6); last = phase; }
     $('phase').innerHTML = `${phase}<br>${p < 4 ? 4 - p : 10 - p}`;
   };
+  lock = navigator.wakeLock?.request('screen').catch(() => null);
   timer = setInterval(tick, 200); tick();
 }
 $('go').onclick = () => timer ? stop() : start();
@@ -246,7 +262,7 @@ document.addEventListener('click', e => {
   }
   if (d.filter) { filter = d.filter; shown.list = 6; if (filter === 'bad') for (const k in practice) delete practice[k]; drawList(); return document.querySelector(`[data-filter="${filter}"]`).focus(); }
   if ('quiz' in d) { quiz = null; if (d.quiz) newQuiz(d.quiz); drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
-  if (d.step) { quiz.n++; quiz.picked = null; drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
+  if (d.step) { quiz.n++; quiz.picked = null; mix(); drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
   if (d.style) { styleFilter = d.style; shown.styles = 6; drawStyle(); return document.querySelector(`[data-style="${d.style}"]`).focus(); }
   if (d.ans && b.closest('#quiz')) {
     const [s, i] = quiz.list[quiz.n], k = Number(d.ans);
@@ -284,7 +300,7 @@ $('next').onclick = () => { day++; drawToday(); };
 const setName = v => { db.name = v.trim(); save(); drawToday(); };
 $('ask').onsubmit = e => { e.preventDefault(); if ($('name1').value.trim()) { $('name1').blur(); setName($('name1').value); } };
 $('name2').onchange = e => setName(e.target.value);
-$('stufe').onchange = e => { db.stufe = Number(e.target.value); quiz = null; save(); drawToday(); };
+$('stufe').onchange = e => { db.stufe = Number(e.target.value); quiz = db.quiz = null; save(); drawToday(); };
 $('search').oninput = () => { shown.list = 6; drawList(); };
 $('form').onsubmit = e => {
   e.preventDefault();

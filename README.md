@@ -19,7 +19,7 @@ Alle Einträge, auch der Name, bleiben im Browser des Geräts. Kein Konto, kein 
 
 ## Aufs Handy bringen
 
-In GitHub unter Settings → Pages den Branch wählen. Danach die Adresse auf dem Handy öffnen und «Zum Home-Bildschirm» wählen. Eine Pages-Seite ist öffentlich.
+Die App liegt unter https://8syfkhz4wy-cloud.github.io/Test/. Dort in Safari «Teilen» und «Zum Home-Bildschirm» wählen. Jeder Push stellt sie über `.github/workflows/pages.yml` neu online.
 
 ## Inhalte ändern
 
