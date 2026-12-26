@@ -12,7 +12,11 @@ const PICS = {
   style: 'M17 5 5 11l4 10 5-2v24h20V19l5 2 4-10-12-6a7 7 0 0 1-14 0z'
 
 };
-const pic = s => `<svg class="pic" viewBox="0 0 48 48" aria-hidden="true"><path d="${PICS[s]}"/></svg>`;
+// Style hat pro Thema eine eigene Farbe und ein eigenes Symbol
+const LOOK = { Beauty: ['beauty', 'M18 22h12v22H18zM20 22v-8l8-7v15M18 30h12'], Styling: ['styling', 'M24 14v-3a5 5 0 1 1 5-5M24 14 4 32c-2 2-1 5 2 5h36c3 0 4-3 2-5z'] };
+const look = (s, i) => (s === 'style' && LOOK[TIPS.style[i][0]]) || [s, PICS[s]];
+const tint = (s, i) => `background:var(--${look(s, i)[0]})`;
+const pic = (s, i = 0) => `<svg class="pic" viewBox="0 0 48 48" aria-hidden="true"><path d="${look(s, i)[1]}"/></svg>`;
 
 // Tage als ganze Zahlen, immer nach lokalem Kalender
 const DAY = 864e5, START = Date.UTC(2026, 11, 26) / DAY;
@@ -55,11 +59,11 @@ function answers(s, i, picked) {
     return `<button class="${c}" data-ans="${k}" ${open ? '' : 'disabled'}><span>${q.a[k]}</span><small>${c === 'yes' ? 'Richtig' : c === 'no' ? 'Deine Antwort' : ''}</small></button>`;
   }).join('') + '</div>' + (open ? '' : `<p role="status"><b>${picked === 0 ? 'Genau.' : 'Noch nicht.'}</b> ${q.w}</p>`);
 }
-function card(s, i, picked, where) {
+function card(s, i, picked, where, next) {
   const t = TIPS[s][i].map(nb), id = s + '-' + i, fav = !!db.fav[id];
-  return `<article class="tip" style="background:var(--${s})" data-id="${id}" data-where="${where}" ${where === 'today' ? `id="t-${s}"` : ''}>${pic(s)}<p class="sub">${NAMES[s]}: ${t[0]}</p><h3>${t[1]}</h3><p>${t[2]}</p>
-${s === 'mental' ? `<div class="try"><b>Übung:</b> ${t[3]}</div>` : ''}<p class="q">${question(s, i).f}</p>${answers(s, i, picked)}${source(s, i)}
-<div class="row">${picked != null && where === 'list' ? `<button class="quiet" data-again="${id}">Nochmals versuchen</button>` : ''}<button class="quiet save" data-fav="${id}" aria-pressed="${fav}">${fav ? 'Gemerkt' : 'Merken'}</button></div></article>`;
+  return `<article class="tip" style="${tint(s, i)}" data-id="${id}" data-where="${where}" ${where === 'today' ? `id="t-${s}"` : ''}>${pic(s, i)}<p class="sub">${NAMES[s]}: ${t[0]}</p><h3>${t[1]}</h3><p>${t[2]}</p>
+${s === 'mental' ? `<div class="try"><b>Übung:</b> ${t[3]}</div>` : ''}<p class="q">${question(s, i).f}</p>${answers(s, i, picked)}
+<div class="foot">${source(s, i)}<div class="row">${picked != null && where === 'list' ? `<button class="quiet" data-again="${id}">Nochmals versuchen</button>` : ''}<button class="quiet save" data-fav="${id}" aria-pressed="${fav}">${fav ? 'Gemerkt' : 'Merken'}</button></div></div>${picked != null && next ? `<button class="main" data-go="${next}">Weiter zu ${NAMES[next]}</button>` : ''}</article>`;
 }
 
 function streak() {
@@ -68,10 +72,10 @@ function streak() {
   return n;
 }
 
-const POS = { mathe: [370, 420], chemie: [570, 420], biologie: [770, 420], physik: [640, 340], mental: [420, 340] };
+const POS = { mathe: [370, 420], chemie: [570, 420], biologie: [770, 420], physik: [650, 340], mental: [460, 340] };
 // Auto: fährt auf der Strasse bis kurz vor die nächste offene Etappe
 const road = $('road'), LEN = road.getTotalLength();
-const STOP = { mathe: 60, chemie: 260, biologie: 460, physik: LEN - 345, mental: LEN - 125, ziel: LEN - 5 };
+const STOP = { mathe: 28, chemie: 228, biologie: 428, physik: LEN - 392, mental: LEN - 202, ziel: LEN - 5 };
 let at = 0, goal = 0, raf = 0, seen = true;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function park(x) {
@@ -104,7 +108,7 @@ function drawToday() {
   $('next').disabled = day >= now;
   $('prev').disabled = day <= now - 27;
   $('stufe').value = stage();
-  $('today').innerHTML = ALL.map(s => card(s, got[s] ? got[s].i : tipIndex(s, day), got[s]?.k, 'today')).join('');
+  $('today').innerHTML = ALL.map((s, n) => card(s, got[s] ? got[s].i : tipIndex(s, day), got[s]?.k, 'today', [...ALL.slice(n + 1), ...ALL.slice(0, n)].find(x => !got[x]))).join('');
 }
 
 const PICK = { alle: 'Gemischte Runde', mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', mental: 'Mental', style: 'Style' };
@@ -123,10 +127,14 @@ function drawQuiz() {
 ${quiz.wrong.length ? `<h3>Das solltest du nochmals ansehen</h3><ul class="wrong">${quiz.wrong.map(([s, i]) => { const q = question(s, i); return `<li>${q.f} <b>${q.a[0]}</b>${source(s, i)}</li>`; }).join('')}</ul>` : ''}<div class="row"><button class="main" data-quiz="${quiz.what}">Neue Runde</button><button class="quiet" data-quiz="">Anderes Thema</button></div></div>`;
   } else {
     const [s, i] = quiz.list[quiz.n], open = quiz.picked == null;
-    box.innerHTML = `<h1>Quiz</h1><div class="qbox" style="background:var(--${s})"><p>Frage ${quiz.n + 1} von ${quiz.list.length}, ${NAMES[s]}</p><div class="bar"><i style="width:${(quiz.n + !open) / quiz.list.length * 100}%"></i></div><h2>${question(s, i).f}</h2>${answers(s, i, quiz.picked)}${open ? '' : `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${source(s, i)}<button class="main" data-step="1">${quiz.n + 1 < quiz.list.length ? 'Weiter' : 'Ergebnis ansehen'}</button>`}<button class="quiet" style="justify-self:start" data-quiz="">Quiz beenden</button></div>`;
+    box.innerHTML = `<h1>Quiz</h1><div class="qbox" style="${tint(s, i)}"><p>Frage ${quiz.n + 1} von ${quiz.list.length}, ${NAMES[s]}</p><div class="bar"><i style="width:${(quiz.n + !open) / quiz.list.length * 100}%"></i></div><h2>${question(s, i).f}</h2>${answers(s, i, quiz.picked)}${open ? '' : `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${source(s, i)}<button class="main" data-step="1">${quiz.n + 1 < quiz.list.length ? 'Weiter' : 'Ergebnis ansehen'}</button>`}<button class="quiet" style="justify-self:start" data-quiz="">Quiz beenden</button></div>`;
   }
 }
 
+const shown = { list: 6, styles: 6, mentals: 6 };
+function fill(box, cards) {
+  $(box).innerHTML = cards.slice(0, shown[box]).join('') + (cards.length > shown[box] ? `<button class="more" data-more="${box}">Mehr anzeigen (${cards.length - shown[box]} weitere)</button>` : '');
+}
 function drawList() {
   const opts = [['alle', 'Alle'], ...ALL.map(s => [s, NAMES[s]]), ['fav', 'Gemerkt'], ['bad', 'Nochmals üben']];
   $('chips').innerHTML = opts.map(([k, l]) => `<button data-filter="${k}" aria-pressed="${filter === k}">${l}</button>`).join('');
@@ -136,8 +144,8 @@ function drawList() {
     const f = filter === 'fav' ? db.fav[id] : filter === 'bad' ? db.bad[id] || practice[id] != null : q && filter === 'alle' || ((filter === 'alle' ? SUBJECTS.includes(s) && s !== 'mental' : s === filter) && (q || i >= pool(s)[0] && i < pool(s)[0] + pool(s)[1]));
     return f && (!q || (NAMES[s] + ' ' + t.slice(0, 4).join(' ')).toLowerCase().includes(q));
   });
-  $('list').innerHTML = hits.map(([s, i]) => card(s, i, practice[s + '-' + i], 'list')).join('') ||
-    `<p class="empty">${q ? 'Dazu gibt es noch keinen Tipp. Versuch ein kürzeres Wort.' : filter === 'fav' ? 'Noch nichts gemerkt. Tippe bei einem Tipp auf «Merken».' : 'Hier ist alles erledigt. Falsch beantwortete Fragen erscheinen hier.'}</p>`;
+  fill('list', hits.map(([s, i]) => card(s, i, practice[s + '-' + i], 'list')));
+  if (!hits.length) $('list').innerHTML = `<p class="empty">${q ? 'Dazu gibt es noch keinen Tipp. Versuch ein kürzeres Wort.' : filter === 'fav' ? 'Noch nichts gemerkt. Tippe bei einem Tipp auf «Merken».' : 'Hier ist alles erledigt. Falsch beantwortete Fragen erscheinen hier.'}</p>`;
 }
 
 const MATURA = [
@@ -162,24 +170,25 @@ function drawExams() {
   const list = db.ex.filter(e => e.d >= now).sort((a, b) => a.d - b.d);
   $('exams').innerHTML = list.map(e => {
     const n = e.d - now, plan = e.s === 'matura' ? MATURA : STEPS, cur = plan.filter(([k]) => k >= n).pop();
-    return `<article class="exam"><header><div class="count" style="background:var(--${e.s})">${n ? `<b>${n}</b>${n === 1 ? 'Tag' : 'Tage'}` : '<b style="font-size:24px">Heute</b>'}</div><div><h2>${esc(e.t)}</h2><p>${e.s === 'mental' ? '' : NAMES[e.s] + ', '}${fmt(e.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p><button class="quiet" style="margin-left:-10px" data-del="${e.id}">Löschen</button></div></header>
+    return `<article class="exam"><header><div class="count" style="background:var(--${e.s})">${n ? `<b>${n}</b>${n === 1 ? 'Tag' : 'Tage'}` : '<b style="font-size:24px">Heute</b>'}</div><div><h2>${esc(e.t)}</h2><p>${e.s === 'mental' ? '' : (e.s === 'matura' ? 'Maturaprüfung' : NAMES[e.s]) + ', '}${fmt(e.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p><button class="quiet" style="margin-left:-10px" data-del="${e.id}">Löschen</button></div></header>
 <ol class="plan">${plan.filter(s => s[0] <= n || s === cur).map(s => `<li class="${s === cur ? 'now' : ''}"><span>${s === cur ? 'Jetzt' : fmt(e.d - s[0], { weekday: 'short', day: 'numeric', month: 'numeric' })}</span><span>${s[1]}</span></li>`).join('')}</ol></article>`;
   }).join('') || '<p class="empty">Keine Prüfung eingetragen. Trag oben die nächste ein, dann erscheint hier dein Lernplan.</p>';
 }
 const drawStyle = () => {
   $('stylechips').innerHTML = ['Alle', 'Modetrends', 'Beauty', 'Styling'].map(k => `<button data-style="${k}" aria-pressed="${styleFilter === k}">${k}</button>`).join('');
-  $('styles').innerHTML = TIPS.style.map((t, i) => styleFilter === 'Alle' || t[0] === styleFilter ? card('style', i, practice['style-' + i], 'list') : '').join('');
+  fill('styles', TIPS.style.flatMap((t, i) => styleFilter === 'Alle' || t[0] === styleFilter ? [card('style', i, practice['style-' + i], 'list')] : []));
 };
-const drawMental = () => { $('mentals').innerHTML = TIPS.mental.map((_, i) => card('mental', i, practice['mental-' + i], 'list')).join(''); };
+const drawMental = () => fill('mentals', TIPS.mental.map((_, i) => card('mental', i, practice['mental-' + i], 'list')));
 
 // Alte Adresse #wissen weiterhin öffnen
 if (location.hash === '#wissen') location.replace('#quiz');
-const VIEWS = { heute: drawToday, quiz: () => { drawQuiz(); drawList(); }, style: drawStyle, pruefungen: drawExams, mental: drawMental };
+const VIEWS = { heute: drawToday, quiz: () => { drawQuiz(); drawList(); }, style: drawStyle, pruefungen: drawExams, mental: drawMental, sudoku: () => Sudoku.draw() };
 const view = () => VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'heute';
 function show() {
   const v = view();
   for (const k in VIEWS) $('v-' + k).hidden = k !== v;
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('.bit').forEach(b => b.remove());
   if (v !== 'mental') stop();
   VIEWS[v]();
   const el = $('v-' + v); el.classList.add('enter'); clearTimeout(show.t); show.t = setTimeout(() => el.classList.remove('enter'), 900);
@@ -218,6 +227,7 @@ function burst(el) {
     p.animate([{ transform: 'none' }, { transform: `translate(${x}px,${y}px) rotate(200deg)`, offset: .45 }, { transform: `translate(${x * 1.2}px,${y + 260}px) rotate(500deg)`, opacity: 0 }], { duration: 1100, easing: 'ease-out' }).onfinish = () => p.remove();
   }
 }
+window.burst = burst;
 const active = () => { db.act[now] = 1; };
 function rateTip(id, k) { if (k === 0) delete db.bad[id]; else db.bad[id] = 1; }
 // Nach dem Neuzeichnen einer Karte den Tastaturfokus auf der Karte halten
@@ -227,10 +237,15 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-go]'); if (!b) return;
   const d = b.dataset, box = b.closest('.tip');
   if (d.go) return $('t-' + d.go).scrollIntoView({ block: 'start' });
-  if (d.filter) { filter = d.filter; if (filter === 'bad') for (const k in practice) delete practice[k]; drawList(); return document.querySelector(`[data-filter="${filter}"]`).focus(); }
+  if (d.more) {
+    const box = d.more, first = shown[box]; shown[box] += 12;
+    ({ list: drawList, styles: drawStyle, mentals: drawMental })[box]();
+    const el = $(box).children[first]; el.tabIndex = -1; return el.focus({ preventScroll: true });
+  }
+  if (d.filter) { filter = d.filter; shown.list = 6; if (filter === 'bad') for (const k in practice) delete practice[k]; drawList(); return document.querySelector(`[data-filter="${filter}"]`).focus(); }
   if ('quiz' in d) { quiz = null; if (d.quiz) newQuiz(d.quiz); drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
   if (d.step) { quiz.n++; quiz.picked = null; drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
-  if (d.style) { styleFilter = d.style; drawStyle(); return document.querySelector(`[data-style="${d.style}"]`).focus(); }
+  if (d.style) { styleFilter = d.style; shown.styles = 6; drawStyle(); return document.querySelector(`[data-style="${d.style}"]`).focus(); }
   if (d.ans && b.closest('#quiz')) {
     const [s, i] = quiz.list[quiz.n], k = Number(d.ans);
     quiz.picked = k; if (k) quiz.wrong.push([s, i]); else burst(b);
@@ -264,7 +279,7 @@ $('undo').onclick = () => { if (undo.last) db.ex.push(undo.last); undo.last = nu
 $('prev').onclick = () => { day--; drawToday(); };
 $('next').onclick = () => { day++; drawToday(); };
 $('stufe').onchange = e => { db.stufe = Number(e.target.value); quiz = null; save(); drawToday(); };
-$('search').oninput = drawList;
+$('search').oninput = () => { shown.list = 6; drawList(); };
 $('form').onsubmit = e => {
   e.preventDefault();
   const [y, m, d] = $('datum').value.split('-').map(Number), when = Date.UTC(y, m - 1, d) / DAY, t = $('thema').value.trim();

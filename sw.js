@@ -1,6 +1,6 @@
 // Netz zuerst, damit Änderungen sofort ankommen; ohne Netz aus dem Cache.
-const CACHE = 'sunset-1';
-const FILES = ['./', 'index.html', 'style.css', 'tips.js', 'tips-matura.js', 'tips-style.js', 'quellen.js', 'app.js', 'manifest.webmanifest', 'icon.png', 'fonts/gabarito.woff2', 'fonts/figtree.woff2'];
+const CACHE = 'brain-beauty-1';
+const FILES = ['./', 'index.html', 'style.css', 'tips.js', 'tips-matura.js', 'tips-style.js', 'quellen.js', 'sudoku.js', 'app.js', 'manifest.webmanifest', 'icon.png', 'apple-touch-icon.png', 'fonts/gabarito.woff2', 'fonts/figtree.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

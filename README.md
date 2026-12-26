@@ -1,12 +1,13 @@
-# Maylins Sunset Drive
+# Brain & Beauty
 
-Lern-App fürs Gymnasium (Schweiz), vom 1. Jahr bis zur Matura. Animierter Look mit pinkem Sonnenuntergang.
+Lern-App für Maylin, fürs Gymnasium (Schweiz), vom 1. Jahr bis zur Matura. Animierter Look mit pinkem Sonnenuntergang.
 
 - **Heute:** je ein Tipp mit Quizfrage zu Mathematik, Chemie, Biologie, Physik und Mental, dazu ein Style-Tipp. Das Auto fährt mit jeder Etappe weiter Richtung Strand.
 - **Quiz:** Runden mit zehn Fragen, sofortiger Lösung und Auswertung. Darunter alle Tipps mit Suche, Merkliste und «Nochmals üben».
 - **Style:** Modetrends, Beauty und Styling
 - **Prüfungen:** Countdown und Lernplan, auch langfristig für die Matura
 - **Mental:** Atemübung, Blackout-Plan, Tipps
+- **Sudoku:** drei Stufen, Notizen, Tipps; jedes Rätsel hat genau eine Lösung (`sudoku.js`)
 
 Es gibt zwei Niveaus: Grundlagen und Matura-Stoff. Ab August 2028 wechselt die App von selbst, unter «Heute» lässt es sich jederzeit umstellen.
 
