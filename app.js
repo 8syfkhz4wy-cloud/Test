@@ -25,19 +25,20 @@ const fmt = (n, o) => new Date(n * DAY).toLocaleDateString('de-CH', { timeZone: 
 const mod = (a, n) => (a % n + n) % n;
 // Jede Stufe hat pro Schulfach 28 Tipps; Mental und Style gelten für alle Stufen
 const pool = s => s === 'style' || s === 'mental' ? [0, TIPS[s].length] : [stage() * 28, 28];
-const tipIndex = (s, day) => { const [from, n] = pool(s); return from + mod(day - START, n); };
+const tipIndex = (s, day) => { const [from, n] = pool(s); return from + mod((day - START) * (s === 'mental' ? 29 : 1), n); }; // Mental: Schritt 29 mischt Prüfung und innere Stärke
 // Antworten älterer Versionen waren nur eine Zahl
 const given = (s, d) => { const v = (db.a[d] || {})[s]; return typeof v === 'number' ? { i: mod(d - START, 28), k: v } : v; };
 
 // Speicher: a = Antworten pro Tag, act = aktive Tage, fav = gemerkt, bad = nochmals üben, ex = Prüfungen
 const KEY = 'gipfelroute';
-let db = { a: {}, act: {}, fav: {}, bad: {}, ex: [], stufe: null, name: '', quiz: null };
+let db = { a: {}, act: {}, fav: {}, bad: {}, ex: [], stufe: null, name: '', quiz: null, jar: [] }; // jar = Mutglas
 try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
 // Ab dem dritten Schuljahr (August 2028) automatisch Matura-Stoff, von Hand umstellbar
 const stage = () => db.stufe ?? (today() >= Date.UTC(2028, 7, 14) / DAY ? 1 : 0);
 
+window.levelNow = stage;
 let now = today(), day = now, filter = 'alle', styleFilter = 'Alle', quiz = db.quiz; // angefangene Runde übersteht App-Wechsel
 if (quiz && !quiz.list?.every(([s, i]) => TIPS[s]?.[i])) quiz = null;
 const practice = {}; // Antworten in «Wissen», nur für diesen Besuch
@@ -46,10 +47,12 @@ const practice = {}; // Antworten in «Wissen», nur für diesen Besuch
 const order = (s, i) => [[0, 1, 2], [1, 0, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1], [2, 0, 1]][(i * 5 + ALL.indexOf(s)) % 6];
 
 const nb = x => x.replace(/ ([−+·]) /g, '\u00a0$1\u00a0'); // Formeln nicht mitten im Term umbrechen
+// Die Wikipedia-Suche springt direkt zum Artikel und zeigt sonst Treffer an, der Link läuft also nie ins Leere
+const wikiLink = name => `<p class="src">Nachschlagen: <a target="_blank" rel="noopener" href="https://de.wikipedia.org/w/index.php?title=Spezial:Suche&amp;go=Artikel&amp;search=${encodeURIComponent(name)}">${esc(name.replace(/ \(.*\)$/, ''))} (Wikipedia)</a></p>`;
 function source(s, i) {
   const [name, url] = QUELLEN[s][i].split('§');
-  // Die Wikipedia-Suche springt direkt zum Artikel und zeigt sonst Treffer an, der Link läuft also nie ins Leere
-  return `<p class="src">Nachschlagen: <a target="_blank" rel="noopener" href="${esc(url || 'https://de.wikipedia.org/w/index.php?title=Spezial:Suche&go=Artikel&search=' + encodeURIComponent(name))}">${esc(name.replace(/ \(.*\)$/, url ? '$&' : ''))}${url ? '' : ' (Wikipedia)'}</a></p>`;
+  if (!url) return wikiLink(name);
+  return `<p class="src">Nachschlagen: <a target="_blank" rel="noopener" href="${esc(url)}">${esc(name)}</a></p>`;
 }
 // Einheitliche Quizfrage: { f: Frage, a: [richtig, falsch, falsch], w: Erklärung }
 const question = (s, i) => { const t = TIPS[s][i].map(nb), o = s === 'mental' ? 4 : 3; return { f: t[o], a: t.slice(o + 1, o + 4), w: t[o + 4] }; };
@@ -118,6 +121,10 @@ function drawToday() {
   $('next').disabled = day >= now;
   $('prev').disabled = day <= now - 27;
   $('stufe').value = stage();
+  $('facts').innerHTML = [['mindset', 'Mindset', 'mental'], ['natur', 'Naturwissenschaften', 'biologie']].map(([k, l, c]) => {
+    const [t, src] = WUSSTEST[k][mod(day - START, WUSSTEST[k].length)];
+    return `<article class="fact" style="background:var(--${c})"><p class="sub">${l}</p><h3>Wusstest du?</h3><p>${nb(t)}</p>${wikiLink(src)}</article>`;
+  }).join('');
   $('today').innerHTML = ALL.map((s, n) => card(s, got[s] ? got[s].i : tipIndex(s, day), got[s]?.k, 'today', [...ALL.slice(n + 1), ...ALL.slice(0, n)].find(x => !got[x]))).join('');
 }
 
@@ -192,11 +199,31 @@ const drawStyle = () => {
   $('stylechips').innerHTML = ['Alle', 'Modetrends', 'Beauty', 'Styling'].map(k => `<button data-style="${k}" aria-pressed="${styleFilter === k}">${k}</button>`).join('');
   fill('styles', TIPS.style.flatMap((t, i) => styleFilter === 'Alle' || t[0] === styleFilter ? [card('style', i, practice['style-' + i], 'list')] : []));
 };
-const drawMental = () => fill('mentals', TIPS.mental.map((_, i) => card('mental', i, practice['mental-' + i], 'list')));
+let mentalFilter = 'Resilienz';
+function drawMental() {
+  $('mentalchips').innerHTML = ['Resilienz', 'Mut', 'Selbstbewusstsein', 'Prüfungen', 'Alle'].map(k => `<button data-mental="${k}" aria-pressed="${mentalFilter === k}">${k}</button>`).join('');
+  // Die ersten 28 Tipps drehen sich um Prüfungen und Lernen
+  fill('mentals', TIPS.mental.flatMap((t, i) => mentalFilter === 'Alle' || (i < 28 ? 'Prüfungen' : t[0]) === mentalFilter ? [card('mental', i, practice['mental-' + i], 'list')] : []));
+  drawJar();
+}
+function drawJar() {
+  const n = db.jar.length;
+  $('jarrow').hidden = $('jarall').hidden = !n; if (!n) $('note').hidden = true;
+  $('jarcount').textContent = n === 1 ? '1 Zettel im Glas' : `${n} Zettel im Glas`;
+  $('jarlist').innerHTML = db.jar.map((t, i) => `<li><span>${esc(t)}</span><button class="quiet" data-jar="${i}" aria-label="Zettel löschen: ${esc(t)}">Löschen</button></li>`).reverse().join('');
+}
+$('jarform').onsubmit = e => {
+  e.preventDefault(); const t = $('jartext').value.trim(); if (!t) return;
+  db.jar.push(t); active(); save(); e.target.reset(); drawJar(); burst($('jarform').querySelector('button'));
+};
+$('draw').onclick = () => {
+  const old = $('note').textContent, pick = db.jar.length > 1 ? db.jar.filter(t => t !== old) : db.jar;
+  $('note').textContent = (pick.length ? pick : db.jar)[Math.floor(Math.random() * (pick.length || db.jar.length))]; $('note').hidden = false;
+};
 
 // Alte Adresse #wissen weiterhin öffnen
 if (location.hash === '#wissen') location.replace('#quiz');
-const VIEWS = { heute: drawToday, quiz: () => { drawQuiz(); drawList(); }, style: drawStyle, pruefungen: drawExams, mental: drawMental, sudoku: () => Sudoku.draw() };
+const VIEWS = { heute: drawToday, quiz: () => { drawQuiz(); drawList(); }, fragen: () => Bot.draw(), style: drawStyle, pruefungen: drawExams, mental: drawMental, sudoku: () => Sudoku.draw() };
 const view = () => VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'heute';
 function show() {
   const v = view();
@@ -263,6 +290,8 @@ document.addEventListener('click', e => {
   if (d.filter) { filter = d.filter; shown.list = 6; if (filter === 'bad') for (const k in practice) delete practice[k]; drawList(); return document.querySelector(`[data-filter="${filter}"]`).focus(); }
   if ('quiz' in d) { quiz = null; if (d.quiz) newQuiz(d.quiz); drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
   if (d.step) { quiz.n++; quiz.picked = null; mix(); drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
+  if (d.mental) { mentalFilter = d.mental; shown.mentals = 6; drawMental(); return document.querySelector(`[data-mental="${d.mental}"]`).focus(); }
+  if (d.jar) { const t = db.jar.splice(Number(d.jar), 1)[0]; if ($('note').textContent === t) $('note').hidden = true; save(); drawJar(); return $('jartext').focus({ preventScroll: true }); }
   if (d.style) { styleFilter = d.style; shown.styles = 6; drawStyle(); return document.querySelector(`[data-style="${d.style}"]`).focus(); }
   if (d.ans && b.closest('#quiz')) {
     const [s, i] = quiz.list[quiz.n], k = Number(d.ans);
