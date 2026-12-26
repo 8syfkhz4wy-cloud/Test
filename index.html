@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>Maylins Gipfelroute</title>
+<meta name="claude:search" content="Tägliche Lern-App auf Deutsch fürs Gymnasium: jeden Tag je ein Tipp mit Testfrage zu Mathematik, Chemie, Biologie und Physik und eine Übung für mentale Stärke. Dazu Suche, Prüfungsplaner mit Countdown und Atemübung. Eine gezeichnete Bergroute zeigt den Fortschritt des Tages.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5866">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="Gipfelroute">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Bereiche">
+<a href="#heute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 10 5l4 7 2-3 6 11zM10 5V2h4"/></svg>Heute</a>
+<a href="#wissen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zv14"/></svg>Wissen</a>
+<a href="#pruefungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Prüfungen</a>
+<a href="#mental"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Mental</a>
+</nav>
+
+<main>
+<section id="v-heute">
+<div class="hero">
+<div class="hello"><h1 id="hello">Hoi Maylin</h1><p id="status"></p></div>
+<svg class="route" viewBox="290 0 620 460" preserveAspectRatio="xMidYMax meet" role="group" aria-label="Deine Route von heute">
+<circle cx="850" cy="95" r="46" fill="var(--sun)"/>
+<path fill="var(--far)" d="M-1500 460V330L-1200 230-900 340-560 215-260 335-60 240 150 330 330 215 520 320 900 210 1130 320 1350 200 1700 330 2100 220 2500 340V460z"/>
+<path fill="var(--mid)" d="M-1500 460V390L-900 320-500 400-150 325 160 395 400 300 900 380 1080 290 1400 390 1800 310 2500 400V460z"/>
+<path fill="var(--hill)" d="M120 460C260 400 340 330 430 262L560 160 640 92 700 150 790 215C880 290 960 390 1140 460z"/>
+<path fill="var(--shade)" d="M640 92 700 150 790 215C880 290 960 390 1140 460H760L700 380 735 320 665 240 690 180z"/>
+<path fill="#fff" d="M640 92 700 150 728 170 700 178 682 162 664 192 640 164 612 186 598 158 566 172 560 160z"/>
+<path fill="var(--near)" d="M-1500 460V430C-800 400-200 450 200 436S900 446 1200 428 2100 446 2500 430V460z"/>
+<path fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round" d="M365 392C430 400 500 385 545 358S690 330 750 305 660 250 610 232 600 150 640 96"/>
+<g id="stops"></g>
+</svg>
+</div>
+<div class="band">
+<div class="days"><h2 id="dayname"></h2><div><button class="arrow" id="prev" aria-label="Einen Tag zurück">‹</button><button class="arrow" id="next" aria-label="Einen Tag vor">›</button></div></div>
+<div class="tips today" id="today"></div>
+</div>
+</section>
+
+<section id="v-wissen" class="band" hidden>
+<h1>Alle Tipps</h1><p class="lead">Such ein Thema oder schau an, was du dir gemerkt hast. Falsch beantwortete Fragen warten unter «Nochmals üben».</p>
+<div class="find"><label for="search">Suche<input id="search" type="search" placeholder="z. B. Pythagoras, pH, Osmose"></label><div class="chips" id="chips"></div></div>
+<div class="tips" id="list"></div>
+</section>
+
+<section id="v-pruefungen" class="band" hidden>
+<h1>Prüfungen</h1><p class="lead">Trag Fach und Datum ein. Du siehst jeden Tag, welcher Lernschritt jetzt dran ist.</p>
+<form id="form"><label for="fach">Fach<select id="fach"><option value="mathe">Mathematik</option><option value="chemie">Chemie</option><option value="biologie">Biologie</option><option value="physik">Physik</option><option value="mental">Anderes Fach</option></select></label>
+<label for="thema">Thema<input id="thema" maxlength="80" required autocomplete="off" placeholder="z. B. Lineare Funktionen"></label>
+<label for="datum">Datum<input id="datum" type="date" required></label><button class="main">Eintragen</button></form>
+<div id="exams" style="margin-top:28px"></div>
+</section>
+
+<section id="v-mental" hidden>
+<div class="band breath"><div class="in"><div><h1>Ruhig werden in zwei Minuten</h1><p class="lead">4 Sekunden einatmen, 6 Sekunden ausatmen. Atme bequem, nicht besonders tief. Wird dir schwindlig, hör auf und atme normal weiter.</p><p style="margin-top:18px"><button class="main" id="go" style="background:var(--dark);color:#fff">Atemübung starten</button></p></div>
+<div class="lung"><i></i><i></i><span id="phase">Bereit?</span></div></div></div>
+<div class="band sos"><h2>Blackout in der Prüfung</h2><ol><li><b>Stift ablegen</b>Zehn Sekunden Pause sind erlaubt.</li><li><b>Füsse spüren</b>Beide Füsse fest auf den Boden, Schultern sinken lassen.</li><li><b>Dreimal lang ausatmen</b>Das Ausatmen dauert länger als das Einatmen.</li><li><b>Etwas Leichtes lösen</b>Nimm eine Aufgabe, die du kannst. Der Rest kommt oft zurück.</li></ol></div>
+<div class="band"><div class="guide"><div><h2>Vorher</h2><ol><li>Früh beginnen und in kleine Portionen teilen.</li><li>Dich selber abfragen statt nur lesen.</li><li>Eine alte Prüfung mit Stoppuhr lösen.</li><li>Am Vorabend Tasche packen und genug schlafen.</li></ol></div>
+<div><h2>Währenddessen</h2><ol><li>Alles überfliegen und die Zeit einteilen.</li><li>Mit einer sicheren Aufgabe beginnen.</li><li>Wenn du feststeckst: markieren und weitergehen.</li><li>Am Schluss Vorzeichen und Einheiten prüfen.</li></ol></div>
+<div><h2>Nachher</h2><ol><li>Pause machen, Antworten nicht endlos vergleichen.</li><li>Fehler einteilen: nicht gewusst, falsch verstanden, flüchtig.</li><li>Einen Punkt für das nächste Mal festlegen.</li><li>Auch festhalten, was gut lief.</li></ol></div></div>
+<p class="lead" style="margin-top:36px;color:var(--ink)">Wenn Prüfungsangst dich oft plagt oder dir den Schlaf nimmt, sprich mit jemandem, dem du vertraust, oder mit der Beratung an deiner Schule. Bei Pro Juventute kannst du rund um die Uhr gratis und vertraulich anrufen oder schreiben: <a href="tel:147" style="color:inherit;font-weight:700">147</a>.</p></div>
+<div class="band" style="padding-top:0"><h2>Alle Mental-Tipps</h2><div class="tips" id="mentals"></div></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status" hidden><span>Prüfung gelöscht</span><button class="quiet" id="undo">Rückgängig</button></div>
+<script src="tips.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
