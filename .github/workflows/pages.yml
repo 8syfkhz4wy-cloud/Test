@@ -1,4 +1,5 @@
 # Stellt die App bei jeder Änderung auf GitHub Pages online.
+# Steht in sw.js eine neue Versionsnummer, entsteht danach der passende Release mit dem Text aus NEUES.md.
 name: App online stellen
 on:
   push:
@@ -24,3 +25,20 @@ jobs:
           path: .
       - id: deploy
         uses: actions/deploy-pages@v4
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release anlegen, falls die Version neu ist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -nE "s/.*CACHE = NAME \+ '([0-9]+\.[0-9]+\.[0-9]+)'.*/\1/p" sw.js)
+          if [ -z "$version" ]; then echo "::error::Keine Versionsnummer in sw.js gefunden"; exit 1; fi
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -qxF "v$version" <<< "$tags"; then echo "Release v$version gibt es schon."; exit 0; fi
+          awk -v h="## $version" '/^## /{on=($0==h);next} on' NEUES.md > "$RUNNER_TEMP/text.md"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Brain & Beauty $version" --notes-file "$RUNNER_TEMP/text.md"

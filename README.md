@@ -22,6 +22,8 @@ Alle Einträge, auch der Name, bleiben im Browser des Geräts. Kein Konto, kein 
 
 Die App liegt unter https://8syfkhz4wy-cloud.github.io/Test/. Dort in Safari «Teilen» und «Zum Home-Bildschirm» wählen. Jeder Push stellt sie über `.github/workflows/pages.yml` neu online.
 
+Für eine neue Version die Nummer in `sw.js` erhöhen und in `NEUES.md` einen Abschnitt `## Nummer` ergänzen. Der Release auf GitHub entsteht dann von selbst.
+
 ## Inhalte ändern
 
 | Datei | Inhalt |
