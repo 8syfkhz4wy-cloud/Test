@@ -1,5 +1,5 @@
 // Netz zuerst, damit Änderungen sofort ankommen. Ohne Netz oder nach 1.2 Sekunden Warten aus dem Cache.
-const NAME = 'brain-beauty-', CACHE = NAME + '1.5.0';
+const NAME = 'brain-beauty-', CACHE = NAME + '1.5.1';
 const FILES = ['./', 'index.html', 'style.css', 'tips.js', 'tips-matura.js', 'tips-style.js', 'quellen.js', 'tips-staerke.js', 'wusstest.js', 'wissen.js', 'wissen-natur.js', 'wissen-faecher.js', 'rechner.js', 'formeln.js', 'laender.js', 'sprachen.js', 'bot.js', 'sudoku.js', 'app.js', 'manifest.webmanifest', 'icon.png', 'apple-touch-icon.png', 'fonts/gabarito.woff2', 'fonts/figtree.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
 // Nur eigene alte Caches löschen: andere Seiten können dieselbe Adresse teilen

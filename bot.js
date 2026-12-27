@@ -153,7 +153,9 @@ function open() {
   return book;
 }
 // Bester Eintrag = deckt am meisten Wörter der Frage mit einem Suchwort ab; Wörter im Text zählen ein wenig mit
-function lookup(q) { const hits = search(terms(q)); return hits.length ? hits : search(plainTerms(q)); }
+// «Wann wurde Mozart geboren?»: gesucht ist Mozart, das Verb hilft erst im Wikipedia-Artikel
+const LIFE = /^(gebor|starb|gestorb|lebt|gelebt)/, core = keys => { const k = keys.filter(k => !LIFE.test(k)); return k.length ? k : keys; };
+function lookup(q) { const hits = search(core(terms(q))); return hits.length ? hits : search(core(plainTerms(q))); }
 function search(keys) {
   if (!keys.length) return [];
   const hits = [];

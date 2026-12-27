@@ -2,6 +2,10 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.5.1
+
+- **Lernbot:** Er versteht Fragen wie «Wann wurde Mozart geboren?» sicherer, und rund 20 Links führen zum genaueren Wikipedia-Artikel.
+
 ## 1.5.0
 
 - **Lernbot, Wissen:** 1154 statt 481 Begriffe, neu aus allen Gymi-Fächern: auch Deutsch, Fremdsprachen, Geschichte, Geografie, Wirtschaft und Recht, Informatik, Kunst, Musik, Philosophie und Psychologie.
