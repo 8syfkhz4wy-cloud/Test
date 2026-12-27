@@ -2,6 +2,10 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.6.1
+
+- **Updates:** Neue Versionen kommen zuverlässig bei installierten Apps an.
+
 ## 1.6.0
 
 - **Korrigiert:** Brüche wie «5/6 : 2/3», gemischte Zahlen, Kreise mit Durchmesser «d = 10» und Durchschnittstempo bei Hin- und Rückweg rechnete der Lernbot falsch.

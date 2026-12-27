@@ -20,10 +20,6 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      # Jede Veröffentlichung bekommt eine eigene Kennung, damit installierte Apps sie bemerken
-      - run: |
-          sed -i "s/^const BUILD = ''/const BUILD = '-${GITHUB_SHA::7}'/" sw.js
-          grep -q "^const BUILD = '-" sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
@@ -43,6 +39,13 @@ jobs:
           version=$(sed -nE "s/.*CACHE = NAME \+ '([0-9]+\.[0-9]+\.[0-9]+)'.*/\1/p" sw.js)
           if [ -z "$version" ]; then echo "::error::Keine Versionsnummer in sw.js gefunden"; exit 1; fi
           tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
-          if grep -qxF "v$version" <<< "$tags"; then echo "Release v$version gibt es schon."; exit 0; fi
+          if grep -qxF "v$version" <<< "$tags"; then
+            # Gleiche Nummer, aber andere App-Dateien: Installierte Apps würden die Änderung nie laden
+            git fetch -q --depth=1 origin "refs/tags/v$version"
+            if ! git diff --quiet FETCH_HEAD HEAD -- '*.js' '*.css' '*.html' '*.png' '*.webmanifest' fonts; then
+              echo "::error::Die App hat sich seit v$version geändert. Bitte in sw.js die Nummer erhöhen und NEUES.md ergänzen."; exit 1
+            fi
+            echo "Release v$version gibt es schon."; exit 0
+          fi
           awk -v h="## $version" '/^## /{on=($0==h);next} on' NEUES.md > "$RUNNER_TEMP/text.md"
           gh release create "v$version" --target "$GITHUB_SHA" --title "Brain & Beauty $version" --notes-file "$RUNNER_TEMP/text.md"

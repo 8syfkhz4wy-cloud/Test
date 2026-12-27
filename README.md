@@ -24,7 +24,7 @@ Die App liegt unter https://8syfkhz4wy-cloud.github.io/Test/. Dort in Safari «T
 
 Für eine neue Version die Nummer in `sw.js` erhöhen und in `NEUES.md` einen Abschnitt `## Nummer` ergänzen. Der Release auf GitHub entsteht dann von selbst.
 
-Die App startet immer aus dem Speicher des Geräts (`sw.js`). Neue Versionen lädt sie im Hintergrund als Ganzes. Beim Veröffentlichen setzt der Workflow eine Kennung in `sw.js` ein, damit auch kleine Änderungen ohne neue Nummer ankommen. Kommt eine Datei dazu, gehört sie in `sw.js` in die Liste `FILES`.
+Die App startet immer aus dem Speicher des Geräts (`sw.js`). Neue Versionen lädt sie im Hintergrund als Ganzes. Darum braucht jede Änderung an der App eine neue Nummer in `sw.js`, sonst kommt sie bei installierten Apps nicht an. Der Workflow meldet einen Fehler, wenn das vergessen geht. Kommt eine Datei dazu, gehört sie in `sw.js` in die Liste `FILES`.
 
 ## Inhalte ändern
 

@@ -1,6 +1,6 @@
 // Alles kommt sofort aus dem Speicher, auch ohne Netz. Eine neue Version lädt im Hintergrund als Ganzes und löst die alte erst ab, wenn jede Datei da ist.
-// BUILD setzt GitHub beim Veröffentlichen ein (siehe pages.yml), so kommt jede Änderung bei allen an.
-const BUILD = '', NAME = 'brain-beauty-', CACHE = NAME + '1.6.0' + BUILD;
+// Jede Änderung an der App braucht darum hier eine neue Nummer, sonst bemerken installierte Apps sie nicht. GitHub prüft das (pages.yml).
+const NAME = 'brain-beauty-', CACHE = NAME + '1.6.1';
 const FILES = ['./', 'index.html', 'style.css', 'tips.js', 'tips-matura.js', 'tips-style.js', 'quellen.js', 'tips-staerke.js', 'wusstest.js', 'wissen.js', 'wissen-natur.js', 'wissen-faecher.js', 'rechner.js', 'algebra.js', 'formeln.js', 'laender.js', 'sprachen.js', 'bot.js', 'sudoku.js', 'app.js', 'manifest.webmanifest', 'icon.png', 'apple-touch-icon.png', 'fonts/gabarito.woff2', 'fonts/figtree.woff2'];
 self.addEventListener('install', e => {
   self.skipWaiting();
