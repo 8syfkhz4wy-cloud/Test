@@ -111,7 +111,12 @@ const N = '(\\d+(?:\\.\\d+)?)', CUR = '(?:chf|franken|fr\\.?|euro|€)', money =
 function percent(q) {
   const s = q.toLowerCase().replace(/(\d),(?=\d)/g, '$1.'), u = /franken|chf|\bfr\b\.?/.test(s) ? ' Franken' : /euro|€/.test(s) ? ' Euro' : ''; let m;
   // Rabatt und Aufschlag
-  const less = /rabatt|reduktion|reduziert|günstiger|guenstiger|billiger|weniger|skonto|abzug|gesenkt|\bminus\b|-\s*\d+(?:\.\d+)?\s*(%|prozent)/.test(s), more = /aufschlag|zuschlag|teurer|mehrwertsteuer|mwst|trinkgeld|erh(ö|oe)ht|lohnerh|\bplus\b|\+\s*\d+(?:\.\d+)?\s*(%|prozent)/.test(s);
+  const less = /rabatt|reduktion|reduziert|günstiger|guenstiger|billiger|weniger|skonto|abzug|gesenkt|sinkt|sank|gesunken|gefallen|\bminus\b|-\s*\d+(?:\.\d+)?\s*(%|prozent)/.test(s), more = /aufschlag|zuschlag|teurer|mehrwertsteuer|mwst|trinkgeld|erh(ö|oe)ht|lohnerh|steigt|stieg|gestiegen|\bplus\b|\+\s*\d+(?:\.\d+)?\s*(%|prozent)/.test(s);
+  // Rückwärts: Der Preis nachher ist bekannt, gesucht ist der vorher
+  if (less !== more && !/von\s+\d[\d.]*\s*(?:chf|franken|fr\.?|euro|€)?\s*auf\s+\d/.test(s) && (/vorher|zuvor|urspr(ü|ue)nglich|davor|fr(ü|ue)her|normalpreis|alte[rn]? preis|regul(ä|ae)r|(ohne|vor) (der |dem |die |den )?(rabatt|mwst|mehrwertsteuer|erh|aufschlag|steuer|reduktion|abzug)|wie viel ohne|kostet[^\d]{0,24}\bnoch\b|nach\s+(einem|dem|der|einer)?\s*(rabatt|abzug)?\s*(von\s+)?\d[\d.]*\s*(%|prozent)\s*(rabatt|reduktion|abzug|aufschlag|erh(ö|oe)hung|skonto|\w*nachlass)?\s*(kostet|ist|sind|betr(ä|ae)gt|zahl\w*|bezahl\w*|macht)[^\d]*\d|inklusive|inkl/.test(s) || /(steigt|stieg|gestiegen|erh(ö|oe)ht|sinkt|sank|gesunken|gefallen|gesenkt)[^\d]*\d[\d.]*\s*(%|prozent)\s*auf\s*\d/.test(s))) {
+    const p = /(\d+(?:\.\d+)?)\s*(?:%|prozent)/.exec(s), g = p && [...s.matchAll(/(\d+(?:\.\d+)?)(?!\s*(?:%|prozent)|\d|\.\d)/g)].filter(z => z.index !== p.index); if (!p || g.length !== 1 || (less && +p[1] >= 100)) return null;
+    const f = less ? 1 - p[1] / 100 : 1 + p[1] / 100, y = +g[0][1], r = y / f, near = Math.abs(r - +r.toFixed(2)) < 1e-9; return { title: `Vorher: ${near ? '' : 'rund '}${money(+r.toFixed(2), u)}`, text: `Der neue Preis sind ${show(+(f * 100).toFixed(4))} % vom alten. Also teilen: ${show(y)} : ${show(+f.toFixed(6))} ${near ? '=' : '≈'} ${show(+r.toFixed(2))}.`, note: `Probe: ${show(+r.toFixed(2))} ${less ? 'minus' : 'plus'} ${p[1]} % ergibt wieder ${show(y)}. Die ${p[1]} % gelten vom alten Preis, nicht vom neuen.`, k: 'Prozent' };
+  }
   if (less !== more && (m = new RegExp(`${N}\\s*(?:%|prozent)[^\\d]*?${N}(?!\\s*(?:%|prozent|[\\d.]))[^\\d]*$`).exec(s) || (m = new RegExp(`${N}\\s*${CUR}?[^\\d]*?${N}\\s*(?:%|prozent)[^\\d]*$`).exec(s)) && [0, m[2], m[1]])) {
     const p = +m[1], g = +m[2], d = g * p / 100, r = less ? g - d : g + d; if (p > 100 && less) return null;
     return { title: `${money(r, u)}`, text: `${p} % von ${show(g)} sind ${show(+d.toFixed(6))}. ${show(g)} ${less ? '−' : '+'} ${show(+d.toFixed(6))} = ${show(+r.toFixed(6))}.`, note: `Schneller in einem Schritt: mal ${show(+(less ? 1 - p / 100 : 1 + p / 100).toFixed(6))}.`, k: 'Prozent' };
@@ -146,7 +151,7 @@ const UNIT = /(?:^|[^a-z])(?:mm|cm|dm|km|kg|mg|ml|dl|cl|ms|kj|kw|ph|m\/s)(?![a-z
 const body = s => compact(s.replace(/(\d),(?=\d)/g, '$1.').replace(/[a-zäöü]{3,}/g, w => /^(mal|plus|minus|durch)$/.test(w) ? w : ' ').replace(/(^|\s)(?:zu|in|so|es|du|an|ob|er|je)(?=\s|$)/g, ' ').replace(/[:]\s*(?=[(a-z\d])/, x => /[a-z)\d]\s*$/.test(x) ? x : x)).replace(/^[:,;]+|[:,;]+$/g, '');
 const pieces = s => { const out = []; let d = 0, t = ''; for (const c of s) { if (c === '(') d++; if (c === ')') d--; if (!d && /[+-]/.test(c) && t) { out.push(t); t = c === '-' ? '-' : ''; } else if (c !== '+' || d) t += c; } return t ? [...out, t] : out; };
 function expand(e, asked) {
-  const p = parse(e), out = write(p), src = pretty(e); if (out.replace(/\s/g, '') === src.replace(/\s/g, '').replace(/·/g, '')) return asked ? { title: `${out} ist schon vereinfacht`, text: 'Hier gibt es keine Klammern und keine gleichartigen Glieder mehr.', note: '', k: 'Term' } : null;
+  const p = parse(e), out = write(p), src = pretty(e); if (out.replace(/\s/g, '') === src.replace(/\s/g, '').replace(/·/g, '')) return asked || /[a-z]\s*[-+]\s*\d*[a-z]/.test(e) ? { title: `${out} ist schon vereinfacht`, text: 'Hier gibt es keine Klammern und keine gleichartigen Glieder mehr. Verschiedene Buchstaben lassen sich nicht zusammenzählen.', note: '', k: 'Term' } : null;
   let text = /\(/.test(e) ? 'Klammern auflösen: jeden Summanden mal den Faktor davor. Ein Minus vor der Klammer dreht alle Vorzeichen. Dann gleichartige Glieder zusammenfassen.' : 'Gleichartige Glieder zusammenfassen: nur solche mit denselben Buchstaben und Hochzahlen.', k = 'Term', m;
   const two = x => { const t = pieces(x); return t.length === 2 && t.map(z => parse(z)); }, abs = z => write(z).replace('−', ''), sq = z => { const w = abs(z); return w.length > 1 ? `(${w})²` : `${w}²`; };
   if ((m = /^\(([^()]+)\)\^2$/.exec(e)) && (m = two(m[1]))) { const [a, b] = m, minus = write(b)[0] === '−'; if (write(a)[0] !== '−') { text = `${minus ? 'Zweite' : 'Erste'} binomische Formel: (a ${minus ? '−' : '+'} b)² = a² ${minus ? '−' : '+'} 2ab + b²${abs(a) + abs(b) === 'ab' ? '.' : ` mit a = ${abs(a)} und b = ${abs(b)}. Also ${sq(a)} ${minus ? '−' : '+'} 2 · ${abs(a)} · ${abs(b)} + ${sq(b)}.`}`; k = 'Binomische Formeln'; } }
@@ -189,7 +194,7 @@ function factor(e) {
 }
 function terms(q) {
   const s = q.toLowerCase(), fac = /faktorisier|ausklammer|klammere|als produkt|zerleg|linearfaktor|faktorform/.test(s), exp = /ausmultiplizier|multiplizier|vereinfach|zusammenfass|\bfasse?\b|klammern? (auf|weg)|expandier|ausrechnen|term/.test(s);
-  if (/[=<>]/.test(s) || /ableit|integr|stammfunktion|\bsin|\bcos|\btan|\blog|\bln\b/.test(s)) return null;
+  if (/[=<>]/.test(s) || /ableit|integr|stammfunktion|\bsin|\bcos|\btan|\blo?g|\bln\b|\bl[bd]\s*\(?\d/.test(s)) return null;
   const pure = q.replace(/^(?:\p{L}{3,}\s+)+/u, ''), e = fac || exp ? body(s) : compact(s.replace(/(\d),(?=\d)/g, '$1.').replace(LEAD, ''));
   if (!/[a-z]/.test(e) || !/^[-+*/:^().\da-z_]+$/.test(e) || /[a-z]{4}/.test(e) || /\d\/\d+\/\d/.test(e) || !/[-+*/:^(]/.test(e) || UNIT.test(s)) return null;
   // Ohne Auftrag nur antworten, wenn es klar ein Term ist

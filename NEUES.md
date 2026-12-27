@@ -2,6 +2,15 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.10.0
+
+- **Kurze Fragen, direkte Antworten:** Der Lernbot kennt neu rund 650 Fakten. «Wer hat die Mona Lisa gemalt?», «Wie heiss ist Lava?» oder «Wann lebte Kant?» beantwortet er sofort und ohne Netz.
+- **Formeln umstellen:** «E = m·c² nach m umstellen» zeigt jeden Schritt. Bekannte Formeln erkennt der Bot und erklärt die Buchstaben.
+- **Rechnen:** Noten und Zielnoten, umgekehrte Prozente, Datenmengen und Brüche in Gleichungen versteht er in viel mehr Formulierungen.
+- **Schweizerdeutsch:** «Was isch Photosynthese?» funktioniert jetzt auch.
+- **Für schwere Tage:** Bei Streit, Heimweh, Prüfungsangst oder Sorgen um eine Freundin antwortet der Bot mit konkreten Schritten statt mit einem Fachbegriff.
+- **Quiz:** Zur Wiederholung kommen zuerst die Fragen, die am längsten her sind.
+
 ## 1.9.0
 
 - **Alle Begriffe genau erklärt:** Jeder der 1233 Begriffe im Lernbot hat jetzt eine Vertiefung mit Zusammenhang, Beispiel, typischem Fehler und Prüfungsfrage samt Lösung. Neu dazu kommen 302 Begriffe, vor allem aus Physik, Chemie, Erde und Weltall, Mathe, Sprachen und Geschichte.

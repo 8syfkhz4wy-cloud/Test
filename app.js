@@ -157,10 +157,10 @@ function newQuiz(what) {
   if (what === 'fehler') list = shuffle(mistakes()).slice(0, 10).map(id => { const [s, r] = split(id); return s === 'begriff' ? [s, Bot.question('', [], r)] : [s, Number(r)]; });
   else if (what === 'begriff') {
     const all = shuffle(Bot.usable().map(x => x.d.title)), open = all.filter(t => !db.ok['begriff-' + t]);
-    list = [...open, ...all.filter(t => !open.includes(t))].slice(0, 10).map(t => ['begriff', Bot.question('', [], t)]);
+    list = [...open, ...all.filter(t => db.ok['begriff-' + t]).sort((a, b) => db.ok['begriff-' + a] - db.ok['begriff-' + b])].slice(0, 10).map(t => ['begriff', Bot.question('', [], t)]);
   } else {
-    // Sieben Fragen, die noch nicht sitzen, und drei zur Wiederholung
-    const all = shuffle((what === 'alle' ? SUBJECTS : [what]).flatMap(items)), done = all.filter(x => db.ok[idOf(...x)]), open = all.filter(x => !db.ok[idOf(...x)]);
+    // Sieben Fragen, die noch nicht sitzen, und drei zur Wiederholung: die am längsten her sind (db.ok merkt sich den Tag)
+    const all = shuffle((what === 'alle' ? SUBJECTS : [what]).flatMap(items)), done = all.filter(x => db.ok[idOf(...x)]).sort((a, b) => db.ok[idOf(...a)] - db.ok[idOf(...b)]), open = all.filter(x => !db.ok[idOf(...x)]);
     const n = Math.max(7, 10 - done.length); list = shuffle([...open.slice(0, n), ...done].slice(0, 10));
   }
   if (!list.length) { quiz = null; return; }
@@ -316,7 +316,7 @@ function burst(el) {
 }
 window.burst = burst;
 const active = () => { db.act[now] = 1; };
-function rateTip(id, k) { delete db[k ? 'ok' : 'bad'][id]; db[k ? 'bad' : 'ok'][id] = 1; }
+function rateTip(id, k) { delete db[k ? 'ok' : 'bad'][id]; db[k ? 'bad' : 'ok'][id] = k ? 1 : today(); } // bei ok zählt der Tag, damit Wiederholungen bei der ältesten Frage beginnen
 // Nach dem Neuzeichnen einer Karte den Tastaturfokus auf der Karte halten
 const focusCard = (id, where) => { const el = document.querySelector(`[data-id="${id}"][data-where="${where}"]`); if (el) { el.tabIndex = -1; el.focus({ preventScroll: true }); } };
 
@@ -382,7 +382,7 @@ const plain = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const only = (x, ok) => Object.fromEntries(Object.keys(plain(x)).filter(ok).map(k => [k, 1]));
 // Fremde oder beschädigte Dateien: nur übernehmen, was die App wirklich kennt
 function tidy(x) {
-  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: only(x.ok, known), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
+  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
   n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: 'e' + Date.now() + i, s: e.s, t: String(e.t).slice(0, 80), d: e.d }));
   n.jar = (Array.isArray(x.jar) ? x.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
   for (const d of Object.keys(plain(x.a)).filter(k => /^\d+$/.test(k))) for (const s of ALL) {

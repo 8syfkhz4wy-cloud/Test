@@ -29,6 +29,7 @@ const F = [
   ['s = ½ · a · t²', { s: ['½ · a · t²', x => x.a * x.t ** 2 / 2], a: ['2 · s / t²', x => 2 * x.s / x.t ** 2], t: ['√(2 · s / a)', x => Math.sqrt(2 * x.s / x.a)] }],
   ['v² = 2 · a · s', { v: ['√(2 · a · s)', x => Math.sqrt(2 * x.a * x.s)], a: ['v² / (2 · s)', x => x.v ** 2 / 2 / x.s], s: ['v² / (2 · a)', x => x.v ** 2 / 2 / x.a] }],
   ['v = √(2 · g · h)', { v: ['√(2 · g · h)', x => Math.sqrt(2 * G * x.h)], h: ['v² / (2 · g)', x => x.v ** 2 / 2 / G] }, /fall|faellt|falle|aufprall|sturz|wirf|werf|wurf|auftreff/],
+  ['v = g · t', { v: ['g · t', x => G * x.t], t: ['v / g', x => x.v / G] }, /fall|faellt|falle|aufprall|sturz/],
   ['h = ½ · g · t²', { h: ['½ · g · t²', x => G * x.t ** 2 / 2], t: ['√(2 · h / g)', x => Math.sqrt(2 * x.h / G)] }, /fall|faellt|falle|sturz|brunnen/],
   ['F = m · a', { F: ['m · a', x => x.m * x.a], m: ['F / a', x => x.F / x.a], a: ['F / m', x => x.F / x.m] }],
   ['F = m · g', { F: ['m · g', x => x.m * G], m: ['F / g', x => x.F / G] }, /gewicht|schwerkraft|wie schwer/],
@@ -70,6 +71,9 @@ const wanted = f => {
   const hits = Object.keys(Q).map(k => { const m = new RegExp(`(?:^|[^a-z])(?:${Q[k][2]})(?:[^a-z]|$)`).exec(f); return m && { k, i: m.index, n: m[0].length }; }).filter(Boolean).sort((a, b) => a.i - b.i || b.n - a.n);
   return hits;
 };
+// «F = 10 N, m = 2 kg, a = ?», «gesucht: a»
+const MEANS = { E: ['Ek', 'Ep', 'W'], p: ['pr', 'p'], Q: ['Q', 'Th'], 'ρ': ['rho'], 'λ': ['l'] };
+const symbol = q => { const m = /(?:^|[\s,;.(])([A-Za-zρλ])\s*(?:=\s*\?|\?|(?:ist |wird )?gesucht)/.exec(q) || /(?:gesucht|berechne|bestimme|finde|wie gross ist)\s*(?:ist|wird)?\s*:?\s*([A-Za-zρλ])(?=[\s?.!,]|$)/i.exec(q); return m ? (MEANS[m[1]] || (Q[m[1]] ? [m[1]] : [])).map(k => ({ k, i: m.index, n: 1 })) : []; };
 // Welche Länge, Zeit oder Energie gemeint ist, sagt die Formel; ein Wort direkt davor entscheidet zuerst
 function assign(F, target, gs, f) {
   const need = F.vars.filter(v => v !== target), used = new Set(), x = {}, from = {};
@@ -95,7 +99,7 @@ function solve(q) {
   const f = fold(q), body = geo(f); if (body) return body;
   const gs = given(q); if (!gs.length || gs.length > 3) return null;
   if (/wasser/.test(f) && gs.some(g => g.d === 'dT')) for (const g of gs) if (g.d === 'V') { g.d = 'm'; g.x *= 1000; }
-  let want = wanted(f); const seen = new Set(gs.map(g => g.d));
+  let want = wanted(f); if (!want.length) want = symbol(q); const seen = new Set(gs.map(g => g.d));
   // Die gesuchte Grösse darf nicht schon gegeben sein
   want = want.filter(w => !seen.has(w.k) && !(['s', 'h', 'l', 'r'].includes(w.k) && seen.has('L') && /(?:hoehe|tiefe|radius|weg|strecke|wellenlaenge)[a-z]*\s*(?:von|=|:|ist|betraegt)?\s*\d/.test(f.slice(w.i))));
   if (/durchmesser|(?=.*(kreis|kugel|zylinder|kegel|dose|roehre|rohr)).*\bd\s*=\s*[\d.]+\s*(mm|cm|dm|m|km)?(?![a-z\/])/.test(f)) { const g = gs.find(g => g.d === 'L'); if (g) { g.x /= 2; g.text = `½ · ${g.text}`; } }
@@ -180,6 +184,104 @@ function geo(f) {
   const vars = [...new Set(name.match(/\b[a-zG]\b/g))], [s, y] = about(fn(...list));
   return { s: 'mathe', title: `${kind[0]} ${s} ${y}${u(kind[3])}`, text: `${kind[2]} ${shape[0]}: ${kind[0]} = ${name} mit ${vars.map((v, i) => `${v} = ${show(list[i])}${u('')}`).join(', ')}.`, note: 'Mach zuerst eine Skizze und schreib alle Masse an.', k: shape[0] };
 }
+// ---- Formeln umstellen ---- «Löse E = ½ · m · v² nach v auf»: Schritt für Schritt, solange der Buchstabe nur einmal vorkommt
+const NAMES = /^(?:Ekin|Epot|E[kpk]|F[GgRrNnZzHhAa]|Δ[a-zA-Z]|[A-Za-zα-ωΑ-Ω][₀-₉]|[A-Za-z]_?[0-9](?![0-9.]))/;
+function parseFormula(t) {
+  let i = 0; t = t.replace(/\s+/g, ' ').replace(/½/g, '(1/2)').replace(/⅓/g, '(1/3)').replace(/¼/g, '(1/4)').replace(/[·×*]/g, '*').replace(/[÷:]/g, '/').replace(/[−–]/g, '-').replace(/²/g, '^2').replace(/³/g, '^3').replace(/\bwurzel\b(?: aus)?/gi, '√').replace(/\bpi\b/gi, 'π').replace(/\bdelta ?(?=[a-zA-Z])/gi, 'Δ').replace(/ ?([-+*/^()√]) ?/g, '$1').trim();
+  const sum = () => { const l = [[1, prod(t[i] === '-' ? (i++, true) : false)]]; if (l[0][1].neg) { l[0] = [-1, l[0][1].x]; } else l[0] = [1, l[0][1].x]; while (t[i] === '+' || t[i] === '-') { const g = t[i++] === '-' ? -1 : 1; l.push([g, prod().x]); } return l.length === 1 && l[0][0] === 1 ? l[0][1] : { k: 'sum', l }; };
+  const prod = neg => { const n = [pow()], d = []; for (;;) { if (t[i] === ' ') i++; if (t[i] === '*') { i++; n.push(pow()); } else if (t[i] === '/') { i++; d.push(pow()); } else if (i < t.length && /[^-+*/^)]/.test(t[i])) n.push(pow()); else break; } return { neg, x: d.length || n.length > 1 ? { k: 'prod', n, d } : n[0] }; };
+  const pow = () => { const a = atom(); if (t[i] !== '^') return a; i++; const m = /^\(?(\d)\)?/.exec(t.slice(i)); if (!m || !+m[1]) throw 0; i += m[0].length; return { k: 'pow', a, e: +m[1] }; };
+  const atom = () => { if (t[i] === '(') { i++; const x = sum(); if (t[i++] !== ')') throw 0; return x; } if (t[i] === '√') { i++; return { k: 'root', a: atom(), e: 2 }; } let m = /^\d+(?:\.\d+)?/.exec(t.slice(i)); if (m) { i += m[0].length; return { k: 'num', v: +m[0] }; } m = NAMES.exec(t.slice(i)) || /^[A-Za-zα-ωΑ-Ω]/.exec(t.slice(i)); if (!m) throw 0; i += m[0].length; return { k: 'sym', s: m[0] }; };
+  const x = sum(); if (i < t.length) throw 0; return x;
+}
+const inTree = (x, s) => x.k === 'sym' ? +(x.s === s) : x.k === 'sum' ? x.l.reduce((a, [, y]) => a + inTree(y, s), 0) : x.k === 'prod' ? [...x.n, ...x.d].reduce((a, y) => a + inTree(y, s), 0) : x.a ? inTree(x.a, s) : 0;
+const HALF = { '1/2': '½', '1/3': '⅓', '1/4': '¼' };
+function text(x, tight) {
+  if (x.k === 'num') return show(x.v); if (x.k === 'sym') return x.s;
+  if (x.k === 'pow') return (/sum|prod|pow|root/.test(x.a.k) ? `(${text(x.a)})` : text(x.a)) + sup(x.e);
+  if (x.k === 'root') return (x.e === 2 ? '√' : x.e === 3 ? '∛' : sup(x.e) + '√') + (/sym|num/.test(x.a.k) ? text(x.a) : `(${text(x.a)})`);
+  if (x.k === 'sum') { const s = x.l.map(([g, y], i) => (i ? (g < 0 ? ' − ' : ' + ') : g < 0 ? '−' : '') + text(y, g < 0 && y.k === 'sum')).join(''); return tight ? `(${s})` : s; }
+  const flat = l => l.flatMap(y => y.k === 'prod' && !y.d.length ? flat(y.n) : [y]), n = flat(x.n).filter(y => y.k !== 'num' || y.v !== 1), d = flat(x.d), one = y => text(y, true), N = n.map(y => y.k === 'prod' ? (/^[½⅓¼]$/.test(text(y)) ? text(y) : HALF[text(y)] || (y.d.length ? `(${text(y)})` : text(y))) : one(y)).join(' · ') || '1', s = d.length ? `${N} / ${d.length > 1 || d[0].k === 'prod' ? `(${d.map(one).join(' · ')})` : one(d[0])}` : N;
+  return HALF[s.replace(/ /g, '')] || s;
+}
+// Brüche in Brüchen auflösen, damit das Ergebnis schön aussieht
+function tidy(x) {
+  if (x.k !== 'prod') return x; const n = [], d = []; const put = (y, up) => { if (y.k === 'prod') { y.n.forEach(z => put(z, up)); y.d.forEach(z => put(z, !up)); } else (up ? n : d).push(y); }; put(x, true);
+  const num = l => l.filter(y => y.k === 'num').reduce((a, y) => a * y.v, 1), a = num(n), b = num(d), rest = l => l.filter(y => y.k !== 'num'); let p = a, q = b; for (let g = 2; g <= Math.min(p, q); g++) while (Number.isInteger(p) && Number.isInteger(q) && p % g === 0 && q % g === 0) { p /= g; q /= g; }
+  const N = [...(p !== 1 ? [{ k: 'num', v: p }] : []), ...rest(n)], D = [...(q !== 1 ? [{ k: 'num', v: q }] : []), ...rest(d)]; return D.length || N.length !== 1 ? { k: 'prod', n: N.length ? N : [{ k: 'num', v: 1 }], d: D } : N[0];
+}
+const KNOWN = `a²+b²=c²|Satz des Pythagoras|Im rechtwinkligen Dreieck sind die beiden Quadrate über den Katheten zusammen so gross wie das über der Hypotenuse c.
+F=m·a|Newtonsche Gesetze|Kraft gleich Masse mal Beschleunigung. Einheit: Newton, 1 N = 1 kg · m/s².
+U=R·I|Elektrischer Widerstand|Ohmsches Gesetz: Spannung gleich Widerstand mal Stromstärke. 1 V = 1 Ω · 1 A.
+P=U·I|Elektrische Leistung|Leistung gleich Spannung mal Stromstärke. 1 W = 1 V · 1 A.
+E=m·c²|Relativitätstheorie|Masse und Energie sind ineinander umrechenbar. c ist die Lichtgeschwindigkeit, rund 300 000 km/s.
+v=s/t|Geschwindigkeit|Geschwindigkeit gleich Weg durch Zeit. Mal 3.6 macht aus m/s km/h.
+ρ=m/V|Dichte|Dichte gleich Masse durch Volumen. Wasser hat 1 g/cm³.
+p=F/A|Druck|Druck gleich Kraft durch Fläche. 1 Pa = 1 N/m².
+W=F·s|Arbeit|Arbeit gleich Kraft mal Weg, wenn beide in dieselbe Richtung zeigen. Einheit: Joule.
+E=1/2·m·v²|Energie|Kinetische Energie, die Energie der Bewegung. Doppelte Geschwindigkeit heisst vierfache Energie.
+Ekin=1/2·m·v²|Energie|Kinetische Energie, die Energie der Bewegung. Doppelte Geschwindigkeit heisst vierfache Energie.
+E=m·g·h|Energie|Potenzielle Energie, die Energie der Lage. g ist 9.81 m/s².
+Epot=m·g·h|Energie|Potenzielle Energie, die Energie der Lage. g ist 9.81 m/s².
+F=m·g|Gravitation|Gewichtskraft: Masse mal Fallbeschleunigung. Ein Kilogramm wiegt auf der Erde rund 9.81 N.
+F=G·m1·m2/r²|Gravitation|Gravitationsgesetz: Zwei Massen ziehen sich an. Doppelter Abstand heisst ein Viertel der Kraft.
+F=D·s|Hookesches Gesetz|Federkraft gleich Federkonstante mal Auslenkung.
+s=1/2·a·t²|Beschleunigung|Weg bei gleichmässiger Beschleunigung aus der Ruhe.
+v=a·t|Beschleunigung|Geschwindigkeit bei gleichmässiger Beschleunigung aus der Ruhe.
+p=m·v|Impuls|Impuls gleich Masse mal Geschwindigkeit. Er bleibt in einem abgeschlossenen System erhalten.
+Q=c·m·ΔT|Wärme|Wärme gleich Wärmekapazität mal Masse mal Temperaturänderung.
+E=h·f|Quantenphysik|Energie eines Photons: Planck-Konstante mal Frequenz. Violettes Licht hat mehr Energie als rotes.
+c=λ·f|Welle|Geschwindigkeit einer Welle gleich Wellenlänge mal Frequenz.
+v=λ·f|Welle|Geschwindigkeit einer Welle gleich Wellenlänge mal Frequenz.
+n=m/M|Mol|Stoffmenge gleich Masse durch molare Masse. Einheit: Mol.
+c=n/V|Konzentration|Konzentration gleich Stoffmenge durch Volumen. Einheit: mol/l.
+p·V=n·R·T|Ideales Gas|Gasgesetz: Druck, Volumen, Stoffmenge und Temperatur in Kelvin hängen zusammen.
+A=π·r²|Kreis|Fläche eines Kreises. Doppelter Radius heisst vierfache Fläche.
+U=2·π·r|Kreis|Umfang eines Kreises.
+V=4/3·π·r³|Kugel|Volumen einer Kugel.
+y=m·x+q|Lineare Funktion|Gerade mit der Steigung m und dem y-Achsenabschnitt q.
+y=m·x+b|Lineare Funktion|Gerade mit der Steigung m und dem y-Achsenabschnitt b. In der Schweiz schreibt man meistens q statt b.`.split('\n').map(l => l.split('|'));
+const flatten = t => t.replace(/\s+/g, '').replace(/[·×*]/g, '').replace(/½|0\.5/g, '1/2').replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/pi/gi, 'π').replace(/[₀-₉]/g, c => c.charCodeAt(0) - 8320).replace(/\(1\/2\)/g, '1/2').replace(/_/g, '');
+const LAWS = [[/ohm/, 'U=R·I'], [/pythagoras/, 'a²+b²=c²'], [/kinetisch|bewegungsenergie/, 'Ekin=1/2·m·v²'], [/potenziell|potentiell|lageenergie/, 'Epot=m·g·h'], [/zweites newton|grundgesetz der mechanik/, 'F=m·a'], [/gravitationsgesetz/, 'F=G·m1·m2/r²'], [/hooke|federkraft/, 'F=D·s'], [/gasgesetz|gasgleichung/, 'p·V=n·R·T'], [/kreisflaeche/, 'A=π·r²'], [/kreisumfang/, 'U=2·π·r'], [/kugelvolumen/, 'V=4/3·π·r³'], [/gewichtskraft/, 'F=m·g'], [/elektrische leistung/, 'P=U·I'], [/dichte/, 'ρ=m/V'], [/geschwindigkeit/, 'v=s/t'], [/druck/, 'p=F/A']];
+function known(raw) {
+  const f = fold(raw), t = raw.normalize('NFC').replace(/[?!.]+$/, '').replace(/^\s*(?:was (?:ist|bedeutet|heisst)|erkläre?|formel)\s*(?:die formel|mir)?\s*:?/i, '');
+  if (t.includes('=') && t.length < 40) { const k = KNOWN.find(r => flatten(r[0]) === flatten(t)); if (k) return { s: /^(a²|A=|U=2|V=|y=)/.test(k[0]) ? 'mathe' : /^(n=|c=n)/.test(k[0]) ? 'chemie' : 'physik', title: k[0].replace(/([=+])/g, ' $1 ').replace(/·/g, ' · ').replace(/^E = 1\/2/, 'E = ½').replace(/^(Ekin|s) = 1\/2/, '$1 = ½'), text: k[2], note: `Umstellen kann ich sie auch: «${k[0].replace(/·/g, '')} nach ${(k[0].split('=')[1].match(/Δ?[a-zA-Z]\d?/g) || ['m']).filter(x => !/[πGgcRh]/.test(x)).pop() || 'a'} auflösen».`, k: k[1] }; }
+  if (!t.includes('=') && /umstell|umform|aufloes|umgestellt|stell\w* .{0,40}\bum$/.test(f.replace(/[?!. ]+$/, ''))) {
+    const l = LAWS.find(([re]) => re.test(f)), to = /\bnach\s+([A-Za-zρ]\d?)(?=\s|$)/.exec(raw); if (l && to) return rearrange(`${l[1]} nach ${to[1]} auflösen`);
+    if (/formel/.test(f) && f.split(/\s+/).length < 9) return { s: 'mathe', title: 'Formeln umstellen', text: 'Ziel ist, dass die gesuchte Grösse allein steht. Tu auf beiden Seiten das Gleiche, und zwar von aussen nach innen: zuerst Plus und Minus weg, dann Mal und Geteilt, zuletzt Quadrate oder Wurzeln.', note: 'Schreib mir deine Formel, dann zeige ich dir jeden Schritt: «E = ½ · m · v² nach v auflösen».', k: 'Gleichung' };
+  }
+  return null;
+}
+// Der gesuchte Buchstabe kommt mehrmals vor: ausklammern, wenn jeder Teil ihn genau einmal als Faktor hat
+function several(L, R, s) {
+  const parts = (x, sign) => (x.k === 'sum' ? x.l : [[1, x]]).map(([g, y]) => [g * sign, y]), head = `${text(L)} = ${text(R)}`, has = [], rest = [], one = { k: 'num', v: 1 };
+  const factor = y => { if (y.k === 'sym') return y.s === s ? one : null; if (y.k !== 'prod') return null; const t = tidy(y); if (t.k !== 'prod') return null; const n = t.n.filter(z => !(z.k === 'sym' && z.s === s)); return t.n.length - n.length === 1 && ![...n, ...t.d].some(z => inTree(z, s)) ? (n.length || t.d.length ? tidy({ k: 'prod', n: n.length ? n : [one], d: t.d }) : one) : null; };
+  let bad = false; for (const [x, sign] of inTree(L, s) ? [[L, 1], [R, -1]] : [[R, 1], [L, -1]]) for (const [g, y] of parts(x, sign)) { if (!inTree(y, s)) rest.push([-g, y]); else { const c = factor(y); if (!c) bad = true; else has.push([g, c]); } }
+  if (bad || !rest.length) return { s: 'mathe', title: `${s} kommt mehrmals vor`, text: `${head}. Bring zuerst alles mit ${s} auf eine Seite. Steht ${s} nur einfach da, klammerst du ${s} aus und teilst durch die Klammer. Steht auch ${s}² da, ordnest du nach ${s}², ${s} und dem Rest und nimmst die Mitternachtsformel.`, note: 'Mitternachtsformel: (−b ± √(b² − 4ac)) / (2a)', k: 'Quadratische Gleichung' };
+  const up = l => l.sort((p, q) => q[0] - p[0]), sum = l => l.length === 1 && l[0][0] > 0 ? l[0][1] : { k: 'sum', l: up(l) }, top = sum(rest), low = sum(has);
+  return { s: 'mathe', title: `${s} = ${text(tidy({ k: 'prod', n: [top], d: [low] }))}`, text: `${head}. Zuerst alles mit ${s} auf eine Seite: ${text({ k: 'sum', l: up(has.map(([g, c]) => [g, c === one ? { k: 'sym', s } : tidy({ k: 'prod', n: [c, { k: 'sym', s }], d: [] })])) })} = ${text(top)}. Dann ${s} ausklammern und durch ${text(low, true)} teilen.`, note: `Kommt ein Buchstabe mehrmals vor, hilft fast immer Ausklammern.`, k: 'Faktorisieren' };
+}
+function rearrange(raw) {
+  const q = raw.normalize('NFC').replace(/[?!.]+$/, '').trim(), f = fold(q); if (!q.includes('=') || !/\bnach\b/.test(f) || !/loes|stell|form|aufl|\bauf\b|\bum\b|\bnach \S{1,3}$/.test(f)) return null;
+  const to = /\bnach\s+(?:der\s+|dem\s+|variable[n]?\s+)?([A-Za-zα-ωΑ-ΩΔ][A-Za-z0-9₀-₉_]{0,3})(?=\s|$|[:,])/u.exec(q); if (!to) return null;
+  const eq = /((?:[^\s:,=]+\s*)+?)=\s*(.+)$/u.exec(q.replace(to[0], ' ').replace(/(^|[^\p{L}])(?:kannst|du|bitte|mir|mal|löse?|loese?|lös|stelle?|forme?|die|diese|formel|gleichung|auflösen|aufloesen|umstellen|umformen|umgestellt|aufgelöst|umstell|auf|um|zu|wie|ich|man)(?=[^\p{L}]|$)/giu, '$1').replace(/^[\s:,]+|[\s:,]+$/g, '')); if (!eq) return null;
+  let L, R; try { L = parseFormula(eq[1]); R = parseFormula(eq[2].replace(/[\s:,]+$/, '')); } catch { return null; }
+  const s = to[1], a = inTree(L, s), b = inTree(R, s), names = new Set((eq[1] + eq[2]).match(/[A-Za-zα-ωΑ-ΩΔ]/gu)); if (names.size < 2 || !(a + b)) return null;
+  if (a + b > 1) return several(L, R, s);
+  let T = a ? L : R, O = a ? R : L; const how = [], head = `${text(L)} = ${text(R)}`;
+  for (let n = 0; n < 12 && T.k !== 'sym'; n++) {
+    if (T.k === 'sum') { const [g, y] = T.l.find(([, y]) => inTree(y, s)), rest = T.l.filter(([, z]) => z !== y); rest.forEach(([h, z]) => how.push(`${h > 0 ? 'minus' : 'plus'} ${text(z, true)}`)); const flip = ([h, z]) => [-h, z], base = O.k === 'sum' ? O.l : [[1, O]], l = [...base, ...rest.map(flip)]; if (g < 0) how.push('mal −1'); O = { k: 'sum', l: (g < 0 ? l.map(flip) : l).sort((p, q) => q[0] - p[0]) }; T = y; }
+    else if (T.k === 'prod') {
+      const T1 = tidy(T), up = T1.n.find(y => inTree(y, s)), y = up || T1.d.find(y => inTree(y, s)), n1 = T1.n.filter(z => z !== y && !(z.k === 'num' && z.v === 1)), d1 = T1.d.filter(z => z !== y);
+      if (up) { d1.forEach(z => how.push(`mal ${text(z, true)}`)); n1.forEach(z => how.push(`durch ${text(z, true)}`)); O = tidy({ k: 'prod', n: [...d1.filter(z => z.k === 'num'), O, ...d1.filter(z => z.k !== 'num')], d: n1 }); }
+      else { how.push(`mal ${text(y, true)}`); d1.forEach(z => how.push(`mal ${text(z, true)}`)); how.push(`durch ${text(O, true)}`); d1.forEach(() => how.splice(how.length - 2, 1)); O = tidy({ k: 'prod', n: n1.length ? n1 : [{ k: 'num', v: 1 }], d: [...d1, O] }); }
+      T = y;
+    } else if (T.k === 'pow') { how.push(T.e === 2 ? 'Wurzel ziehen' : T.e === 3 ? 'dritte Wurzel ziehen' : `${T.e}. Wurzel ziehen`); O = { k: 'root', a: O, e: T.e }; T = T.a; }
+    else if (T.k === 'root') { how.push('beide Seiten quadrieren'); O = { k: 'pow', a: O, e: 2 }; T = T.a; }
+    else return null;
+  }
+  return T.k === 'sym' ? { s: /[a-z]\s*[·*]?\s*x/i.test(head) && /y/.test(head) ? 'mathe' : 'physik', title: `${s} = ${text(O)}`, text: how.length ? `${head}. Schritte auf beiden Seiten: ${how.join(', dann ')}.` : `${head}. Hier musst du nur die Seiten tauschen.`, note: `Probe: Setz einfache Zahlen ein und schau, ob beide Formeln dasselbe ergeben.${/Wurzel ziehen/.test(how.join()) ? ' Beim Wurzelziehen gibt es auch die negative Lösung, in der Physik passt meistens die positive.' : ''}`, k: 'Gleichung' } : null;
+}
 // ---- Zahlensysteme, Zinsen, Zerfall, pH, Parabeln und Vektoren ----
 const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
 const toRoman = n => { let s = ''; for (const [v, r] of ROMAN) while (n >= v) { s += r; n -= v; } return s; };
@@ -211,6 +313,8 @@ function story(f) {
   const watt = all('kw|kilowatt|w|watt').map(z => z.n * (z.u[0] === 'k' ? 1 : .001));
   // Stromkosten
   if (/kost|preis|bezahl/.test(x) && watt.length === 1 && time.length === 1 && (m = /(\d+(?:\.\d+)?)\s*(rappen|rp\.?|franken|chf|fr\.?|cent|euro)\s*(?:pro|je|\/)\s*(?:kwh|kilowattstunde)/.exec(x)) && !/taeglich|pro (tag|woche|monat|jahr)|jeden|im (monat|jahr)/.test(x)) { const h = time[0].n * SEC(time[0]) / 3600, e = watt[0] * h, small = /^(ra|rp|ce)/.test(m[2]), c = e * m[1] * (small ? .01 : 1), cur = /^(ce|eu)/.test(m[2]) ? 'Euro' : 'Franken'; return out('physik', `Kosten: ${c.toFixed(2)} ${cur}`, `Energie: ${v4(watt[0])} kW · ${v4(h)} h = ${v4(e)} kWh. Mal ${m[1]} ${m[2][0].toUpperCase() + m[2].slice(1)} pro kWh.`, 'Eine Kilowattstunde ist die Energie von 1000 Watt während einer Stunde.', 'Elektrische Leistung'); }
+  // Stromverbrauch eines Geräts
+  if (watt.length === 1 && time.length === 1 && time[0].n && /strom|verbrauch|kwh|kilowattstunde|energie/.test(x) && /wie ?viel|verbrauch|berechne/.test(x) && !/kost|preis|stromstaerke|ampere|volt|\d\s*(v|a)\b|taeglich|pro (tag|woche|monat|jahr)|jeden/.test(x)) { const h = time[0].n * SEC(time[0]) / 3600, e = watt[0] * h; return out('physik', `E ${t4(e)} kWh`, `Energie = Leistung · Zeit: ${v4(watt[0])} kW · ${v4(h)} h ${t4(e)} kWh. In Joule: ${v4(e * 3.6e6)} J.`, 'Strom verbrauchen heisst genau genommen: elektrische Energie umwandeln.', 'Elektrische Leistung'); }
   // Widerstände zusammenzählen
   const ohm = all('ohm|ω|kω').map(z => z.n * (z.u[0] === 'k' ? 1000 : 1)), par = /parallel/.test(x), row = /serie|in reihe|reihenschaltung|hintereinander/.test(x);
   if (ohm.length > 1 && ohm.every(Boolean) && par !== row && !/\d\s*(v|volt|a|ampere)\b/.test(x)) { const r = par ? 1 / ohm.reduce((s, z) => s + 1 / z, 0) : ohm.reduce((s, z) => s + z, 0); return out('physik', `R ${t4(r)} Ω`, par ? `Parallel addieren sich die Kehrwerte: 1/R = ${ohm.map(z => `1/${show(z)}`).join(' + ')}, also R ${t4(r)} Ω.` : `In Serie addieren sich die Widerstände: ${ohm.map(show).join(' + ')} = ${v4(r)} Ω.`, par ? 'Der Ersatzwiderstand ist kleiner als der kleinste einzelne.' : 'Durch alle fliesst derselbe Strom.', 'Elektrischer Widerstand'); }
@@ -245,6 +349,7 @@ function story(f) {
 }
 function extra(raw) {
   const q = raw.normalize('NFKC').trim().replace(/[?!.]+$/, ''), f = fold(q).replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1'); let m;
+  const turned = rearrange(raw) || known(raw); if (turned) return turned;
   if (/\d/.test(f)) { const r = story(f); if (r) return r; }
   // Römische Zahlen
   if (/roemisch/.test(f)) {
@@ -253,17 +358,21 @@ function extra(raw) {
   }
   // Binär und hexadezimal
   if (/binaer|dual(zahl|system)|dezimal|\bhex/.test(f)) {
-    const hexIn = /(?:hex\w*\s+|0x)([0-9a-f]+)\b|\b([0-9a-f]+) (?:hex\w*)/.exec(f.replace(/in(s)? (hex\w*)/, '')), binIn = /\b([01]{2,24})\b/.exec(f), toBin = /(in|ins|als) (eine )?(binaer|dual)/.test(f), toHex = /(in|ins|als) (eine )?hex/.test(f), dec = /\b(\d{1,9})\b/.exec(f);
+    const hexIn = /(?:hex\w*\s+|0x)([0-9a-f]+)\b|\b([0-9a-f]+) (?:hex\w*)|\b((?=[0-9]*[a-f])[0-9a-f]{2,}) (?:in|ins|als) (?:eine )?dezimal/.exec(f.replace(/in(s)? (hex\w*)/, '')), binIn = /\b([01]{2,24})\b/.exec(f), toBin = /(in|ins|als) (eine )?(binaer|dual)/.test(f), toHex = /(in|ins|als) (eine )?hex/.test(f), dec = /\b(\d{1,9})\b/.exec(f);
     const how = (n, b) => { const out = []; while (n && out.length < 9) { out.push(`${n} : ${b} = ${Math.floor(n / b)} Rest ${n % b > 9 ? (n % b).toString(16).toUpperCase() : n % b}`); n = Math.floor(n / b); } return out.join(', ') + (n ? ' …' : '') + '. Die Reste von hinten nach vorne lesen.'; };
     if ((toBin || toHex) && dec && !(toHex && /binaer/.test(f.replace(/(in|als) (eine )?hex.*/, '')))) { const n = +dec[1], b = toBin ? 2 : 16; return { s: 'informatik', title: `${show(n)} = ${n.toString(b).toUpperCase()} (${toBin ? 'binär' : 'hexadezimal'})`, text: n ? how(n, b) : 'Null bleibt null.', note: '', k: 'Binärsystem' }; }
-    if (binIn && /binaer|dual/.test(f)) { const w = binIn[1], n = parseInt(w, 2); return { s: 'informatik', title: `${w} (binär) = ${show(n)}`, text: `Von rechts zählen die Stellen 1, 2, 4, 8 und so weiter: ${[...w].map((d, i) => d === '1' ? show(2 ** (w.length - 1 - i)) : '').filter(Boolean).join(' + ') || 0} = ${show(n)}. Hexadezimal: ${n.toString(16).toUpperCase()}.`, note: '', k: 'Binärsystem' }; }
-    const h = hexIn && (hexIn[1] || hexIn[2]); if (h && h.length < 9 && (/\d/.test(h) || /^[A-F]+$/.test(q.split(/\s+/).find(w => fold(w) === h) || ''))) { const n = parseInt(h, 16); return { s: 'informatik', title: `${h.toUpperCase()} (hexadezimal) = ${show(n)}`, text: `Von rechts zählen die Stellen 1, 16, 256 und so weiter, A bis F stehen für 10 bis 15: ${[...h].map((d, i) => `${parseInt(d, 16)} · ${show(16 ** (h.length - 1 - i))}`).join(' + ')} = ${show(n)}. Binär: ${n.toString(2)}.`, note: '', k: 'Hexadezimalsystem' }; }
+    if (binIn && (/binaer|dual/.test(f) || (binIn[1].length > 2 && /(in|ins|als) (eine )?dezimal/.test(f) && !/bruch|\//.test(f)))) { const w = binIn[1], n = parseInt(w, 2); return { s: 'informatik', title: `${w} (binär) = ${show(n)}`, text: `Von rechts zählen die Stellen 1, 2, 4, 8 und so weiter: ${[...w].map((d, i) => d === '1' ? show(2 ** (w.length - 1 - i)) : '').filter(Boolean).join(' + ') || 0} = ${show(n)}. Hexadezimal: ${n.toString(16).toUpperCase()}.`, note: '', k: 'Binärsystem' }; }
+    const h = hexIn && (hexIn[1] || hexIn[2] || hexIn[3]); if (h && h.length < 9 && (/\d/.test(h) || /^[A-F]+$/.test(q.split(/\s+/).find(w => fold(w) === h) || ''))) { const n = parseInt(h, 16); return { s: 'informatik', title: `${h.toUpperCase()} (hexadezimal) = ${show(n)}`, text: `Von rechts zählen die Stellen 1, 16, 256 und so weiter, A bis F stehen für 10 bis 15: ${[...h].map((d, i) => `${parseInt(d, 16)} · ${show(16 ** (h.length - 1 - i))}`).join(' + ')} = ${show(n)}. Binär: ${n.toString(2)}.`, note: '', k: 'Hexadezimalsystem' }; }
   }
   const x = f.replace(/(\d),(?=\d)/g, '$1.');
+  // Dauer eines Downloads
+  const load = /(\d+(?:\.\d+)?)\s*(kb|mb|gb|tb|kilobyte|megabyte|gigabyte|terabyte)\b/.exec(x), rate = /(\d+(?:\.\d+)?)\s*(k|m|g)(bit|byte|b)\s*(?:ps\b|(?:\/|pro )?\s*(?:s\b|sek))?/.exec(load ? x.replace(load[0], ' ') : '');
+  if (load && rate && /lange|dauer|zeit|minuten|sekunden/.test(x)) { const P = { k: 1e3, m: 1e6, g: 1e9, t: 1e12 }, bit = (rate[3] === 'bit' || /ps$/.test(rate[0])), B = load[1] * P[load[2][0]], v = rate[1] * P[rate[2]] / (bit ? 8 : 1), t = B / v, n = z => show(+z.toPrecision(4)), r = z => show(+z.toFixed(1)); return { s: 'informatik', title: `Rund ${t >= 5400 ? r(t / 3600) + ' Stunden' : t >= 90 ? r(t / 60) + ' Minuten' : r(t) + ' Sekunden'}`, text: `${bit ? `Zuerst Bit in Byte: ${show(+rate[1])} ${rate[2].toUpperCase()}Bit/s : 8 = ${n(rate[1] / 8)} ${rate[2].toUpperCase()}B/s. ` : ''}Zeit = Datenmenge : Datenrate = ${n(B / P[rate[2]])} ${rate[2].toUpperCase()}B : ${n(v / P[rate[2]])} ${rate[2].toUpperCase()}B/s = ${n(t)} s.`, note: 'In Wirklichkeit dauert es etwas länger, weil die Leitung selten voll ausgelastet ist.', k: 'Bit und Byte' }; }
   // Zinseszins
-  if (/zins|anleg|verzins|spare/.test(x) && (m = /(\d+(?:\.\d+)?)\s*(?:%|prozent)/.exec(x))) {
-    const y = /(\d+)\s*jahre?n?/.exec(x), k = /(?:(?:fr\.?|chf|franken|euro)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:fr\b|fr\.|chf|franken|euro))/.exec(x);
-    if (y && k) { const K = +(k[1] || k[2]), n = +y[1], e = K * (1 + m[1] / 100) ** n, money = z => show(+z.toFixed(2)); if (n < 201 && Number.isFinite(e)) return { s: 'mathe', title: `Nach ${n} Jahren: ${money(e)}`, text: `Zinseszins: K · (1 + p/100)ⁿ = ${show(K)} · ${show(1 + m[1] / 100)}${sup(n)} ≈ ${money(e)}. Davon sind ${money(e - K)} Zins.`, note: `Ohne Zinseszins wären es ${money(K + K * m[1] / 100 * n)}.`, k: 'Exponentielles Wachstum' }; }
+  if (/zins|anleg|\blege?\b.*\ban\b|verzins|spare|kapital/.test(x) && (m = /(\d+(?:\.\d+)?)\s*(?:%|prozent)/.exec(x))) {
+    const y = /(\d+)\s*jahre?n?/.exec(x), k = /(?:(?:fr\.?|chf|franken|euro)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:fr\b|fr\.|chf|franken|euro)|(?:kapital|betrag|guthaben)\D{0,12}(\d+(?:\.\d+)?)(?!\s*(?:%|prozent|jahr)))/.exec(x);
+    if (y && k) { const K = +(k[1] || k[2] || k[3]), n = +y[1]; if (/am anfang|anfangs|urspr|startkapital|anfangskapital|angelegt haben|einzahlen|einbezahl|vorher/.test(x) && /sind|jetzt|heute|haben (will|moechte)|zu haben|damit|endkapital|gewachsen|auf dem konto/.test(x)) { const f = (1 + m[1] / 100) ** n, a = K / f, w = show(+a.toFixed(2)); return { s: 'mathe', title: `Am Anfang: ${w}`, text: `Rückwärts rechnen: K₀ = Kₙ : (1 + p/100)ⁿ = ${show(K)} : ${show(1 + m[1] / 100)}${sup(n)} ≈ ${w}.`, note: `Probe: ${w} · ${show(1 + m[1] / 100)}${sup(n)} ergibt wieder ${show(K)}.`, k: 'Zinseszins' }; }
+      const e = K * (1 + m[1] / 100) ** n, money = z => show(+z.toFixed(2)); if (n < 201 && Number.isFinite(e)) return { s: 'mathe', title: `Nach ${n} Jahren: ${money(e)}`, text: `Zinseszins: K · (1 + p/100)ⁿ = ${show(K)} · ${show(1 + m[1] / 100)}${sup(n)} ≈ ${money(e)}. Davon sind ${money(e - K)} Zins.`, note: `Ohne Zinseszins wären es ${money(K + K * m[1] / 100 * n)}.`, k: 'Exponentielles Wachstum' }; }
   }
   // Zerfall
   if (/halbwertszeit/.test(x)) {

@@ -379,8 +379,8 @@ add('physik', String.raw`
 Stromkreis;Schaltkreis;Schaltplan;Schaltzeichen|Strom fliesst nur in einem geschlossenen Kreis: von der Quelle durch Leitung und Verbraucher und zurück. Ein Schalter öffnet oder schliesst ihn.|Im Schaltplan zeichnest du Geräte als Symbole. Der Strommesser kommt in Reihe, der Spannungsmesser parallel.|Stromkreis
 `);
 add('deutsch', String.raw`
-Charakterisierung;Figurencharakterisierung;Figurenanalyse;Figur beschreiben|Eine Charakterisierung beschreibt eine Figur: Äusseres, Verhalten, Gefühle, Beziehungen und Entwicklung. Jede Aussage belegst du mit einer Textstelle.|Direkt: Jemand sagt, wie die Figur ist. Indirekt: Ihr Handeln zeigt es.|Figur (Literatur)
-Aufsatz;Aufsatz schreiben;Einleitung;Hauptteil;Schlussteil;Schlussteil schreiben|Die Einleitung weckt Interesse und nennt Thema und Frage. Der Hauptteil führt pro Absatz einen Gedanken aus. Der Schluss zieht Bilanz und bringt nichts Neues.|Plane ein paar Minuten, bevor du schreibst, und lies am Ende alles nochmals durch.|Aufsatz
+Charakterisierung;Figurencharakterisierung;Figurenanalyse;Figur beschreiben|Eine Charakterisierung beschreibt eine Figur: Äusseres, Verhalten, Gefühle, Beziehungen und Entwicklung. Jede Aussage belegst du mit einer Textstelle.|Direkt: Jemand sagt, wie die Figur ist. Indirekt: Ihr Handeln zeigt es.|Literarische Figur
+Aufsatz;Aufsatz schreiben;Einleitung;Hauptteil;Schlussteil;Schlussteil schreiben|Die Einleitung weckt Interesse und nennt Thema und Frage. Der Hauptteil führt pro Absatz einen Gedanken aus. Der Schluss zieht Bilanz und bringt nichts Neues.|Plane ein paar Minuten, bevor du schreibst, und lies am Ende alles nochmals durch.|Schulaufsatz
 `);
 add('geschichte', String.raw`
 Antike;Altertum;klassische Antike|Die Antike ist die Zeit der griechischen und römischen Kultur rund ums Mittelmeer, etwa von 800 v. Chr. bis 500 n. Chr. Danach beginnt das Mittelalter.|Aus der Antike stammen Theater, Philosophie, die Olympischen Spiele und die Idee der Demokratie.|Antike
