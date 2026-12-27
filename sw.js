@@ -1,6 +1,6 @@
 // Netz zuerst, damit Änderungen sofort ankommen. Ohne Netz oder nach 1.2 Sekunden Warten aus dem Cache.
-const NAME = 'brain-beauty-', CACHE = NAME + '1.3.0';
-const FILES = ['./', 'index.html', 'style.css', 'tips.js', 'tips-matura.js', 'tips-style.js', 'quellen.js', 'tips-staerke.js', 'wusstest.js', 'wissen.js', 'bot.js', 'sudoku.js', 'app.js', 'manifest.webmanifest', 'icon.png', 'apple-touch-icon.png', 'fonts/gabarito.woff2', 'fonts/figtree.woff2'];
+const NAME = 'brain-beauty-', CACHE = NAME + '1.4.0';
+const FILES = ['./', 'index.html', 'style.css', 'tips.js', 'tips-matura.js', 'tips-style.js', 'quellen.js', 'tips-staerke.js', 'wusstest.js', 'wissen.js', 'rechner.js', 'bot.js', 'sudoku.js', 'app.js', 'manifest.webmanifest', 'icon.png', 'apple-touch-icon.png', 'fonts/gabarito.woff2', 'fonts/figtree.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
 // Nur eigene alte Caches löschen: andere Seiten können dieselbe Adresse teilen
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith(NAME) && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));

@@ -50,6 +50,7 @@
 <div class="facts" id="facts"></div>
 <div class="tips today" id="today"></div>
 <div class="set"><label for="name2">Mein Name<input id="name2" maxlength="20" autocomplete="given-name"></label><label for="stufe">Mein Niveau<select id="stufe"><option value="0">Grundlagen (1. und 2. Jahr)</option><option value="1">Matura-Stoff (ab 3. Jahr)</option></select></label></div>
+<div class="safe"><h2>Lernstand sichern</h2><p>Alles liegt nur auf diesem Gerät. Löschst du die App vom Home-Bildschirm oder bekommst du ein neues Handy, ist es weg. Speichere darum ab und zu eine Sicherung.</p><div class="row"><button class="main" id="backup">Sicherung speichern</button><button class="quiet" id="load">Sicherung laden</button><input type="file" id="restore" accept=".txt,.json,text/plain,application/json" hidden aria-label="Sicherung auswählen"></div></div>
 </div>
 </section>
 
@@ -63,11 +64,11 @@
 </section>
 
 <section id="v-fragen" class="band" hidden>
-<h1>Frag den Lernbot</h1><p class="lead">Er erklärt Begriffe sofort und führt dich zur Quelle. Er ist keine künstliche Intelligenz und löst keine Aufgaben für dich.</p>
+<h1>Frag den Lernbot</h1><p class="lead">Er erklärt, rechnet mit Rechenweg und fragt dich ab. Er ist keine künstliche Intelligenz und kann danebenliegen.</p>
 <div class="chat" id="chat" role="log" aria-label="Unterhaltung mit dem Lernbot"></div>
 <div class="chips" id="asks" role="group" aria-label="Beispielfragen"></div>
 <form id="askbot" class="ask"><label for="frage">Deine Frage<input id="frage" maxlength="160" autocomplete="off" enterkeyhint="send" required placeholder="z. B. Was ist ein Mol?"></label><button class="main">Fragen</button></form>
-<p class="src" style="margin-top:12px;color:var(--soft)">Deine Frage geht an Wikipedia. Schreib darum keine Namen oder Privates hinein.</p>
+<p class="src" style="margin-top:12px;color:var(--soft)">Fachfragen gehen auch an Wikipedia. Schreib darum keine Namen oder Privates hinein.</p>
 <h2 style="margin-top:48px">Themen zum Stöbern</h2><div id="topics"></div>
 </section>
 
@@ -120,6 +121,7 @@
 <script src="tips-staerke.js"></script>
 <script src="wusstest.js"></script>
 <script src="wissen.js"></script>
+<script src="rechner.js"></script>
 <script src="bot.js"></script>
 <script src="sudoku.js"></script>
 <script src="app.js"></script>

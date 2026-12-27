@@ -84,18 +84,18 @@ form{display:grid;gap:14px;margin-top:22px}
 .lung span{position:relative;font:700 24px/1.15 Gabarito,sans-serif}
 .guide{display:grid;gap:32px}
 .guide ol{padding-left:1.3em;margin:12px 0 0;display:grid;gap:8px}
-.sos{background:var(--hill);color:#fff}.sos ol{display:grid;gap:14px;padding:0;margin:20px 0 0;list-style:none}
+.sos{background:var(--hill);color:#fff}.sos ol{display:grid;gap:14px;padding:0;margin:20px auto 0;list-style:none}
 .sos li b{display:block;font:700 21px/1.2 Gabarito,sans-serif;color:var(--matura)}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px}.foot .row{margin-inline:-10px}.tip>.main{align-self:stretch}
 .more{grid-column:1/-1;border:1px solid var(--soft);background:none;font-weight:700;min-height:54px;border-radius:16px}
 .src{font-size:15px}.src a{display:inline-block;padding-block:8px}.src a{color:inherit;font-weight:600;text-underline-offset:3px}
-.links{list-style:none;padding:0;margin:14px 0 0}.links li{padding:12px 0;border-top:1px solid var(--line);color:var(--soft)}.links a{display:block;padding-block:8px;color:var(--ink);font-weight:700;font-size:19px}
+.links{list-style:none;padding:0;margin:14px auto 0}.links li{padding:12px 0;border-top:1px solid var(--line);color:var(--soft)}.links a{display:block;padding-block:8px;color:var(--ink);font-weight:700;font-size:19px}
 .qbox{color:var(--dark);border-radius:26px;padding:clamp(22px,4vw,40px);margin-top:22px;display:grid;gap:16px;max-width:760px!important}
 .qbox h2{font-size:clamp(24px,3.4vw,32px)}.qbox .main{background:var(--dark);color:#fff;justify-self:start}
 .bar{height:10px;border-radius:5px;background:#ffffff80;overflow:hidden}.bar i{display:block;height:100%;background:var(--dark);border-radius:5px}
 .score{font:800 72px/1 Gabarito,sans-serif}.wrong{margin:0;padding-left:1.2em;display:grid;gap:10px}
 .pick{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:22px}.pick button{color:var(--dark);font:700 20px Gabarito,sans-serif;min-height:92px;border-radius:20px;padding:16px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;overflow:hidden}
-.pick .pic{width:40px;height:40px;flex:none}.pick>:first-child{grid-column:1/-1;background:linear-gradient(100deg,#ff5fa2,#ffb07a)}
+.pick small{display:block;font:500 14px/1.3 Figtree,sans-serif;margin-top:4px}.pick .pic{width:40px;height:40px;flex:none}.pick>:first-child{grid-column:1/-1;background:linear-gradient(100deg,#ff5fa2,#ffb07a)}
 .bit{position:fixed;z-index:9;width:9px;height:14px;border-radius:3px;pointer-events:none}
 .su{display:grid;gap:18px;margin-top:20px;justify-items:center}.side{width:100%;max-width:520px;display:grid;gap:14px;align-content:start}
 .grid{width:100%;max-width:520px;aspect-ratio:1;display:grid;grid-template:repeat(9,1fr)/repeat(9,1fr);gap:1px;background:#c98bb6;border:3px solid #ff5fa2;border-radius:14px;overflow:hidden}
@@ -141,6 +141,13 @@ button{transition:transform .15s}@media(hover:hover){button:not(:disabled):hover
 .jar{background:var(--hill)}.jar .lead{color:#fff}#note{background:var(--matura);color:var(--dark);border-radius:18px;padding:20px;margin:18px 0 0;max-width:640px;font:700 22px/1.3 Gabarito,sans-serif;overflow-wrap:anywhere}
 #jarrow{margin:18px 0 0}#jarall{margin:12px 0 0;max-width:640px}#jarall summary{cursor:pointer;padding:10px 0;font-weight:600}#jarlist{list-style:none;margin:0;padding:0}#jarlist li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #ffffff40}#jarlist span{overflow-wrap:anywhere}
 @media(min-width:700px){.facts{grid-template-columns:1fr 1fr}}
-@media(max-width:480px){#jarform,#askbot{display:grid}}
+@media(max-width:480px){#jarform{display:grid}}
 .hit .note{font-weight:700;border-top:1px solid #2b0b3340;padding-top:8px}.msg .chips button{font-size:15px;padding:6px 14px}.load{color:var(--soft)}
 #topics details{border-top:1px solid var(--line)}#topics summary{cursor:pointer;padding:14px 0;font:700 20px/1.2 Gabarito,sans-serif}#topics .chips{padding:4px 0 20px}#topics .chips button{font-size:15px;padding:6px 14px;max-width:100%}
+.def{font-size:18px}.msg ol{margin:0;padding-left:22px;display:grid;gap:6px}
+.safe{margin-top:36px;display:grid;gap:10px}.safe h2{font-size:22px}.safe p{color:var(--soft);max-width:640px}#jarform{margin-left:max(0px,(100% - 1160px)/2)}
+.msg .opts{display:grid}.msg .opts button{background:var(--ink);color:var(--dark);border:0;border-radius:12px;padding:10px 16px;text-align:left}.msg .end button{border:0;text-decoration:underline;text-underline-offset:3px;padding-left:2px;font-weight:500}
+.pick>:last-child:nth-child(even){grid-column:1/-1}
+/* Eingabe bleibt beim Lesen langer Antworten in Reichweite */
+@media(min-height:481px){#askbot{position:sticky;bottom:0;margin-inline:auto;width:100%;max-width:760px;z-index:4;background:var(--bg);padding-block:12px}#askbot label{font-size:0;gap:0}#askbot input{font-size:17px}}
+@media(max-width:899px) and (min-height:481px){#askbot{bottom:calc(66px + env(safe-area-inset-bottom,0px));max-width:none}}

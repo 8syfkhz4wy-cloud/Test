@@ -9,8 +9,9 @@ const PICS = {
   biologie: 'M8 44C10 20 20 6 42 5c1 24-12 36-30 32M8 44c6-12 13-20 23-28M18 28v-9M24 23h9',
   physik: 'M6 6h36M24 6 38 34M24 6v32M44 38a6 6 0 1 1-12 0 6 6 0 0 1 12 0M12 34c6 6 12 7 18 5',
   mental: 'M24 44c-9 0-18-5-20-14 6-1 11 1 15 5-4-8-2-17 5-25 7 8 9 17 5 25 4-4 9-6 15-5-2 9-11 14-20 14z',
-  style: 'M17 5 5 11l4 10 5-2v24h20V19l5 2 4-10-12-6a7 7 0 0 1-14 0z'
-
+  style: 'M17 5 5 11l4 10 5-2v24h20V19l5 2 4-10-12-6a7 7 0 0 1-14 0z',
+  begriff: 'M6 8c8-3 14-2 18 3 4-5 10-6 18-3v30c-8-3-14-2-18 3-4-5-10-6-18-3zM24 11v30',
+  fehler: 'M40 24a16 16 0 1 1-5-11.5M36 4v9h-9'
 };
 // Style hat pro Thema eine eigene Farbe und ein eigenes Symbol
 const LOOK = { Beauty: ['beauty', 'M18 22h12v22H18zM20 22v-8l8-7v15M18 30h12'], Styling: ['styling', 'M24 14v-3a5 5 0 1 1 5-5M24 14 4 32c-2 2-1 5 2 5h36c3 0 4-3 2-5z'] };
@@ -31,7 +32,7 @@ const given = (s, d) => { const v = (db.a[d] || {})[s]; return typeof v === 'num
 
 // Speicher: a = Antworten pro Tag, act = aktive Tage, fav = gemerkt, bad = nochmals üben, ex = Prüfungen
 const KEY = 'gipfelroute';
-let db = { a: {}, act: {}, fav: {}, bad: {}, ex: [], stufe: null, name: '', quiz: null, jar: [] }; // jar = Mutglas
+let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name: '', quiz: null, jar: [] }; // ok = sitzt, jar = Mutglas
 try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
@@ -40,7 +41,8 @@ const stage = () => db.stufe ?? (today() >= Date.UTC(2028, 7, 14) / DAY ? 1 : 0)
 
 window.levelNow = stage;
 let now = today(), day = now, filter = 'alle', styleFilter = 'Alle', quiz = db.quiz; // angefangene Runde übersteht App-Wechsel
-if (quiz && !quiz.list?.every(([s, i]) => TIPS[s]?.[i])) quiz = null;
+if (quiz && !quiz.list?.every(([s, i]) => s === 'begriff' ? i?.t && i.x?.length === 2 : TIPS[s]?.[i])) quiz = null;
+if (!db.ok) { db.ok = {}; for (const d in db.a) for (const s in db.a[d]) { const g = given(s, +d); if (g?.k === 0) db.ok[s + '-' + g.i] = 1; } } // Fortschritt aus älteren Versionen
 const practice = {}; // Antworten in «Wissen», nur für diesen Besuch
 
 // Feste Reihenfolge pro Frage, damit die richtige Antwort nicht immer oben steht
@@ -55,7 +57,10 @@ function source(s, i) {
   return `<p class="src">Nachschlagen: <a target="_blank" rel="noopener" href="${esc(url)}">${esc(name)}</a></p>`;
 }
 // Einheitliche Quizfrage: { f: Frage, a: [richtig, falsch, falsch], w: Erklärung }
-const question = (s, i) => { const t = TIPS[s][i].map(nb), o = s === 'mental' ? 4 : 3; return { f: t[o], a: t.slice(o + 1, o + 4), w: t[o + 4] }; };
+// Bei Begriffen ist i keine Nummer, sondern die Frage aus dem Nachschlagewerk { t, s, f, x }
+const idOf = (s, i) => s + '-' + (s === 'begriff' ? i.t : i);
+const question = (s, i) => { if (s === 'begriff') return { f: 'Welcher Begriff passt?', p: nb(i.f), a: [i.t, ...i.x], w: '' }; const t = TIPS[s][i].map(nb), o = s === 'mental' ? 4 : 3; return { f: t[o], a: t.slice(o + 1, o + 4), w: t[o + 4] }; };
+const explain = (s, i) => { if (s !== 'begriff') return `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${source(s, i)}`; const d = Bot.byTitle(i.t); return d ? `<div class="try"><b>${d.title}.</b> ${nb(d.text)}${d.note ? ` <b>Merke:</b> ${nb(d.note)}` : ''}</div>${wikiLink(d.src)}` : ''; };
 function answers(s, i, picked, sorted = order(s, i)) {
   const q = question(s, i), open = picked == null;
   return `<div class="ans">` + sorted.map(k => {
@@ -128,27 +133,48 @@ function drawToday() {
   $('today').innerHTML = ALL.map((s, n) => card(s, got[s] ? got[s].i : tipIndex(s, day), got[s]?.k, 'today', [...ALL.slice(n + 1), ...ALL.slice(0, n)].find(x => !got[x]))).join('');
 }
 
-const PICK = { alle: 'Gemischte Runde', mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', mental: 'Mental', style: 'Style' };
+const PICK = { alle: 'Gemischte Runde', mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', mental: 'Mental', style: 'Style', begriff: 'Fachbegriffe', fehler: 'Meine Fehler' };
 // Antworten in jeder Runde neu mischen, damit man sich nicht die Position merkt
 const mix = () => { quiz.order = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][Math.floor(Math.random() * 6)]; };
+const shuffle = list => { for (let k = list.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [list[k], list[r]] = [list[r], list[k]]; } return list; };
+const items = s => { const [from, n] = pool(s); return Array.from({ length: n }, (_, k) => [s, from + k]); };
+// Falsch beantwortete Fragen, auch Fachbegriffe; was es nicht mehr gibt, fällt weg
+const split = id => { const n = id.indexOf('-'); return [id.slice(0, n), id.slice(n + 1)]; };
+const known = id => { const [s, r] = split(id); return s === 'begriff' ? Bot.usable().some(x => x.d.title === r) : /^\d+$/.test(r) && !!TIPS[s]?.[r]; };
+const mistakes = () => Object.keys(db.bad).filter(known);
 function newQuiz(what) {
-  const list = (what === 'alle' ? SUBJECTS : [what]).flatMap(s => { const [from, n] = pool(s); return Array.from({ length: n }, (_, k) => [s, from + k]); });
-  for (let k = list.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [list[k], list[r]] = [list[r], list[k]]; }
-  quiz = { what, list: list.slice(0, 10), n: 0, picked: null, wrong: [], order: null };
+  let list;
+  if (what === 'fehler') list = shuffle(mistakes()).slice(0, 10).map(id => { const [s, r] = split(id); return s === 'begriff' ? [s, Bot.question('', [], r)] : [s, Number(r)]; });
+  else if (what === 'begriff') {
+    const all = shuffle(Bot.usable().map(x => x.d.title)), open = all.filter(t => !db.ok['begriff-' + t]);
+    list = [...open, ...all.filter(t => !open.includes(t))].slice(0, 10).map(t => ['begriff', Bot.question('', [], t)]);
+  } else {
+    // Sieben Fragen, die noch nicht sitzen, und drei zur Wiederholung
+    const all = shuffle((what === 'alle' ? SUBJECTS : [what]).flatMap(items)), done = all.filter(x => db.ok[idOf(...x)]), open = all.filter(x => !db.ok[idOf(...x)]);
+    const n = Math.max(7, 10 - done.length); list = shuffle([...open.slice(0, n), ...done].slice(0, 10));
+  }
+  if (!list.length) { quiz = null; return; }
+  quiz = { what, list, n: 0, picked: null, wrong: [], order: null };
   mix();
+}
+// Wie viel sitzt schon? Zuletzt richtig beantwortet zählt.
+function progress(k) {
+  if (k === 'fehler') { const n = mistakes().length; return n === 1 ? '1 Frage zum Üben' : `${n} Fragen zum Üben`; }
+  const ids = k === 'begriff' ? Bot.usable().map(x => 'begriff-' + x.d.title) : (k === 'alle' ? SUBJECTS : [k]).flatMap(items).map(x => idOf(...x));
+  return `${ids.filter(id => db.ok[id]).length} von ${ids.length} sitzen`;
 }
 function drawQuiz() {
   db.quiz = quiz; save();
   const box = $('quiz');
   if (!quiz) {
-    box.innerHTML = `<h1>Quiz</h1><p class="lead">Zehn Fragen, drei Antworten zur Auswahl, Lösung sofort. Womit fängst du an?</p><div class="pick">${Object.entries(PICK).map(([k, l]) => `<button data-quiz="${k}" ${k === 'alle' ? '' : `style="background:var(--${k})"`}>${l}${k === 'alle' ? '' : pic(k)}</button>`).join('')}</div>`;
+    box.innerHTML = `<h1>Quiz</h1><p class="lead">Zehn Fragen, drei Antworten zur Auswahl, Lösung sofort. Womit fängst du an?</p><div class="pick">${Object.entries(PICK).filter(([k]) => k !== 'fehler' || mistakes().length).map(([k, l]) => `<button data-quiz="${k}" ${k === 'alle' ? '' : `style="background:var(--${{ begriff: 'matura', fehler: 'beauty' }[k] || k})"`}><span>${l}<small>${progress(k)}</small></span>${PICS[k] ? pic(k) : ''}</button>`).join('')}</div>`;
   } else if (quiz.n >= quiz.list.length) {
     const right = quiz.list.length - quiz.wrong.length;
-    box.innerHTML = `<h1>Geschafft</h1><div class="qbox" style="background:var(--matura)"><p class="score">${right} von ${quiz.list.length}</p><p>${right === 10 ? 'Alles richtig!' : right >= 7 ? 'Stark. Schau dir nur noch die Lücken an.' : 'Guter Anfang. Jede Lücke hier ist eine weniger in der Prüfung.'}</p>
-${quiz.wrong.length ? `<h3>Das solltest du nochmals ansehen</h3><ul class="wrong">${quiz.wrong.map(([s, i]) => { const q = question(s, i); return `<li>${q.f} <b>${q.a[0]}</b>${source(s, i)}</li>`; }).join('')}</ul>` : ''}<div class="row"><button class="main" data-quiz="${quiz.what}">Neue Runde</button><button class="quiet" data-quiz="">Anderes Thema</button></div></div>`;
+    box.innerHTML = `<h1>Geschafft</h1><div class="qbox" style="background:var(--matura)"><p class="score">${right} von ${quiz.list.length}</p><p>${right === quiz.list.length ? 'Alles richtig!' : right >= quiz.list.length * .7 ? 'Stark. Schau dir nur noch die Lücken an.' : 'Guter Anfang. Jede Lücke hier ist eine weniger in der Prüfung.'}</p>
+${quiz.wrong.length ? `<h3>Das solltest du nochmals ansehen</h3><ul class="wrong">${quiz.wrong.map(([s, i]) => { const q = question(s, i); return `<li>${q.p || q.f} <b>${q.a[0]}</b>${s === 'begriff' ? wikiLink(Bot.byTitle(i.t)?.src || i.t) : source(s, i)}</li>`; }).join('')}</ul>` : ''}<div class="row">${quiz.wrong.length ? `<button class="main" data-quiz="fehler">Fehler nochmals üben</button><button class="quiet" data-quiz="${quiz.what}">Neue Runde</button>` : quiz.what === 'fehler' && !mistakes().length ? '' : `<button class="main" data-quiz="${quiz.what}">Neue Runde</button>`}<button class="quiet" data-quiz="">Anderes Thema</button></div></div>`;
   } else {
     const [s, i] = quiz.list[quiz.n], open = quiz.picked == null;
-    box.innerHTML = `<h1>Quiz</h1><div class="qbox" style="${tint(s, i)}"><p>Frage ${quiz.n + 1} von ${quiz.list.length}, ${NAMES[s]}</p><div class="bar"><i style="width:${(quiz.n + !open) / quiz.list.length * 100}%"></i></div><h2>${question(s, i).f}</h2>${answers(s, i, quiz.picked, quiz.order || undefined)}${open ? '' : `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${source(s, i)}<button class="main" data-step="1">${quiz.n + 1 < quiz.list.length ? 'Weiter' : 'Ergebnis ansehen'}</button>`}<button class="quiet" style="justify-self:start" data-quiz="">Quiz beenden</button></div>`;
+    box.innerHTML = `<h1>Quiz</h1><div class="qbox" style="${s === 'begriff' ? `background:var(--${Bot.color(i.s)})` : tint(s, i)}"><p>Frage ${quiz.n + 1} von ${quiz.list.length}, ${s === 'begriff' ? Bot.area(i.s) : NAMES[s]}</p><div class="bar"><i style="width:${(quiz.n + !open) / quiz.list.length * 100}%"></i></div><h2>${question(s, i).f}</h2>${s === 'begriff' ? `<p class="def">${question(s, i).p}</p>` : ''}${answers(s, i, quiz.picked, quiz.order || undefined)}${open ? '' : `${explain(s, i)}<button class="main" data-step="1">${quiz.n + 1 < quiz.list.length ? 'Weiter' : 'Ergebnis ansehen'}</button>`}<button class="quiet" style="justify-self:start" data-quiz="">Quiz beenden</button></div>`;
   }
 }
 
@@ -166,7 +192,7 @@ function drawList() {
     return f && (!q || (NAMES[s] + ' ' + t.slice(0, 4).join(' ')).toLowerCase().includes(q));
   });
   fill('list', hits.map(([s, i]) => card(s, i, practice[s + '-' + i], 'list')));
-  if (!hits.length) $('list').innerHTML = `<p class="empty">${q ? 'Dazu gibt es noch keinen Tipp. Versuch ein kürzeres Wort.' : filter === 'fav' ? 'Noch nichts gemerkt. Tippe bei einem Tipp auf «Merken».' : 'Hier ist alles erledigt. Falsch beantwortete Fragen erscheinen hier.'}</p>`;
+  if (!hits.length) $('list').innerHTML = `<p class="empty">${q ? 'Dazu gibt es noch keinen Tipp. Versuch ein kürzeres Wort oder frag den Lernbot.' : filter === 'fav' ? 'Noch nichts gemerkt. Tippe bei einem Tipp auf «Merken».' : 'Hier ist alles erledigt. Falsch beantwortete Fragen erscheinen hier.'}</p>${q ? '<button class="main" data-bot="1">Lernbot fragen</button>' : ''}`;
 }
 
 const MATURA = [
@@ -274,7 +300,7 @@ function burst(el) {
 }
 window.burst = burst;
 const active = () => { db.act[now] = 1; };
-function rateTip(id, k) { if (k === 0) delete db.bad[id]; else db.bad[id] = 1; }
+function rateTip(id, k) { delete db[k ? 'ok' : 'bad'][id]; db[k ? 'bad' : 'ok'][id] = 1; }
 // Nach dem Neuzeichnen einer Karte den Tastaturfokus auf der Karte halten
 const focusCard = (id, where) => { const el = document.querySelector(`[data-id="${id}"][data-where="${where}"]`); if (el) { el.tabIndex = -1; el.focus({ preventScroll: true }); } };
 
@@ -287,6 +313,7 @@ document.addEventListener('click', e => {
     ({ list: drawList, styles: drawStyle, mentals: drawMental })[box]();
     const el = $(box).children[first]; el.tabIndex = -1; return el.focus({ preventScroll: true });
   }
+  if (d.bot) { const q = $('search').value.trim(); location.hash = '#fragen'; return Bot.ask(q); }
   if (d.filter) { filter = d.filter; shown.list = 6; if (filter === 'bad') for (const k in practice) delete practice[k]; drawList(); return document.querySelector(`[data-filter="${filter}"]`).focus(); }
   if ('quiz' in d) { quiz = null; if (d.quiz) newQuiz(d.quiz); drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
   if (d.step) { quiz.n++; quiz.picked = null; mix(); drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
@@ -296,14 +323,13 @@ document.addEventListener('click', e => {
   if (d.ans && b.closest('#quiz')) {
     const [s, i] = quiz.list[quiz.n], k = Number(d.ans);
     quiz.picked = k; if (k) quiz.wrong.push([s, i]); else burst(b);
-    rateTip(s + '-' + i, k); active(); save(); drawQuiz(); drawList();
+    rateTip(idOf(s, i), k); active(); save(); drawQuiz(); drawList();
     return $('quiz').querySelector('[data-step]').focus({ preventScroll: true });
   }
   if (d.del) {
     const gone = db.ex.find(x => x.id === d.del);
     db.ex = db.ex.filter(x => x !== gone); save(); drawExams();
-    $('toast').hidden = false; clearTimeout(undo.t); undo.t = setTimeout(() => { $('toast').hidden = true; }, 7000);
-    undo.last = gone; return;
+    return toast('Prüfung gelöscht', () => { db.ex.push(gone); save(); drawExams(); });
   }
   if (!box) return;
   const { id, where } = box.dataset, s = id.split('-')[0];
@@ -321,8 +347,39 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.go) { e.preventDefault(); $('t-' + e.target.dataset.go).scrollIntoView(); }
 });
-const undo = {};
-$('undo').onclick = () => { if (undo.last) db.ex.push(undo.last); undo.last = null; save(); drawExams(); $('toast').hidden = true; };
+function toast(text, back) {
+  $('msg').textContent = text; $('undo').hidden = !back; $('undo').onclick = () => { $('toast').hidden = true; back(); };
+  $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true; }, 7000);
+}
+// Lernstand als Datei sichern und wieder laden
+$('backup').onclick = async () => {
+  const file = new File([JSON.stringify({ app: 'brain-beauty', db: { ...db, quiz: null } })], `brain-beauty-${new Date(today() * DAY).toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
+  // Auf dem Handy das Teilen-Menü: dort «In Dateien sichern» wählen
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+  toast('Sicherung gespeichert');
+};
+const plain = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+const only = (x, ok) => Object.fromEntries(Object.keys(plain(x)).filter(ok).map(k => [k, 1]));
+// Fremde oder beschädigte Dateien: nur übernehmen, was die App wirklich kennt
+function tidy(x) {
+  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: only(x.ok, known), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
+  n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && [...SUBJECTS, 'matura'].includes(e.s)).map((e, i) => ({ id: 'e' + Date.now() + i, s: e.s, t: String(e.t).slice(0, 80), d: e.d }));
+  n.jar = (Array.isArray(x.jar) ? x.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
+  for (const d of Object.keys(plain(x.a)).filter(k => /^\d+$/.test(k))) for (const s of ALL) {
+    const v = plain(x.a)[d]?.[s], g = typeof v === 'number' ? { i: mod(d - START, 28), k: v } : v;
+    if (g && TIPS[s][g.i] && [0, 1, 2].includes(g.k)) (n.a[d] ||= {})[s] = { i: g.i, k: g.k };
+  }
+  return n;
+}
+$('load').onclick = () => $('restore').click();
+$('restore').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  let x; try { x = JSON.parse(await file.text()); } catch {}
+  if (x?.app !== 'brain-beauty') return toast('Das ist keine Sicherung dieser App.');
+  const old = db, use = v => { db = v; quiz = null; save(); show(); };
+  use(tidy(plain(x.db))); toast('Sicherung geladen', () => use(old));
+};
 $('prev').onclick = () => { day--; drawToday(); };
 $('next').onclick = () => { day++; drawToday(); };
 // Der Name bleibt auf dem Gerät und steht nirgends im Code

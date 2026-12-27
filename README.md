@@ -3,8 +3,8 @@
 Lern-App fürs Gymnasium (Schweiz), vom 1. Jahr bis zur Matura. Animierter Look mit pinkem Sonnenuntergang.
 
 - **Heute:** je ein Tipp mit Quizfrage zu Mathematik, Chemie, Biologie, Physik und Mental, dazu ein Style-Tipp und zweimal «Wusstest du?» (Mindset und Naturwissenschaften). Das Auto fährt mit jeder Etappe weiter Richtung Strand.
-- **Quiz:** Runden mit zehn Fragen, sofortiger Lösung und Auswertung. Darunter alle Tipps mit Suche, Merkliste und «Nochmals üben».
-- **Fragen:** Lernbot (`bot.js`). Antwortet sofort und offline aus `wissen.js` (275 Begriffe, 118 Elemente), vergleicht Begriffe, erkennt Tippfehler, rechnet molare Massen und ergänzt live von Wikipedia. Kein Sprachmodell, kein Schlüssel nötig. Bei Notlagen verweist er auf 147.
+- **Quiz:** Runden mit zehn Fragen, sofortiger Lösung und Auswertung. Neue Fragen kommen zuerst, «Meine Fehler» wiederholt falsch Beantwortetes, «Fachbegriffe» fragt das Nachschlagewerk ab. Darunter alle Tipps mit Suche, Merkliste und «Nochmals üben».
+- **Fragen:** Lernbot (`bot.js`). Antwortet sofort und offline aus `wissen.js` (481 Begriffe, 118 Elemente), vergleicht Begriffe, erkennt Tippfehler, fragt ab, gibt Lernhilfe und ergänzt live von Wikipedia. `rechner.js` rechnet Einheiten, Prozente, Terme und Gleichungen mit Rechenweg. Kein Sprachmodell, kein Schlüssel nötig. Bei Notlagen verweist er auf 147.
 - **Style:** Modetrends, Beauty und Styling
 - **Prüfungen:** Countdown und Lernplan, auch langfristig für die Matura
 - **Mental:** Atemübung, Blackout-Plan, Übungen zu Resilienz, Mut und Selbstbewusstsein, Mutglas
@@ -12,7 +12,7 @@ Lern-App fürs Gymnasium (Schweiz), vom 1. Jahr bis zur Matura. Animierter Look 
 
 Es gibt zwei Niveaus: Grundlagen und Matura-Stoff. Ab August 2028 wechselt die App von selbst, unter «Heute» lässt es sich jederzeit umstellen.
 
-Alle Einträge, auch der Name, bleiben im Browser des Geräts. Kein Konto, kein Tracking. Nur Fragen an den Lernbot gehen an Wikipedia.
+Alle Einträge, auch der Name, bleiben im Browser des Geräts. Kein Konto, kein Tracking. Nur Fachfragen an den Lernbot gehen an Wikipedia. Unter «Heute» lässt sich der Lernstand als Datei sichern und wieder laden.
 
 ## Starten
 
