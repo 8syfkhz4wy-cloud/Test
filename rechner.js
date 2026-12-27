@@ -131,10 +131,95 @@ function func(q) {
   const y = +Math[f](x * Math.PI / 180).toFixed(12) || 0;
   return { title: `${f}(${show(x)}°) ${sign6(y)} ${show(y)}`, text: 'Gerechnet in Grad.', note: 'Stell den Taschenrechner auf DEG. Für Bogenmass brauchst du RAD.' };
 }
-function solve(q) {
-  q = q.trim().replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.').replace(/[?!.]+$/, '').trim()
-    .replace(/^wie ?viele?\s+(\S+)\s+(?:hat|haben|sind|ist|gibt)\s+(\d\S*|eine?)\s+(\S+)$/i, (_, b, n, a) => `${/^ein/i.test(n) ? 1 : n} ${a} in ${b}`);
-  return /\d/.test(q) ? percent(q) || convert(q) || (q.includes('=') && equation(q)) || whole(q) || func(q) || term(q) : null;
+// ---- Ableiten und Integrieren: Summen aus Potenzen und den Grundfunktionen ----
+const split = s => { const out = []; let d = 0, t = ''; for (const c of s) { if (c === '(') d++; if (c === ')') d--; if (!d && /[+-]/.test(c) && t && !/[\^*/(]$/.test(t)) { out.push(t); t = c === '-' ? '-' : ''; } else if (!(c === '+' && !t)) t += c; } return t ? [...out, t] : out; };
+const num = x => x === '' || x === '+' ? 1 : x === '-' ? -1 : /^-?\d+(\.\d+)?(\/\d+)?$/.test(x) ? (([a, b = 1]) => a / b)(x.split('/').map(Number)) : NaN;
+const frac = x => { if (Number.isInteger(+x.toFixed(9))) return show(+x.toFixed(9)); for (let d = 2; d < 13; d++) if (near(x * d, Math.round(x * d))) return `${x < 0 ? '−' : ''}${Math.abs(Math.round(x * d))}/${d}`; return show(x); };
+// Ein Summand: { k, n } für k·xⁿ oder { k, f, a } für k·f(ax)
+function piece(t) {
+  t = t.replace(/\*/g, '').replace(/\(x\)/g, 'x'); let m;
+  if ((m = /^(-?[\d./]*)(?:\/x(?:\^(\d+))?)$/.exec(t)) && m[1] !== '' && m[1] !== '-') return { k: num(m[1]), n: -(m[2] || 1) };
+  if ((m = /^(-?[\d./]*)√x$/.exec(t))) return { k: num(m[1]), n: .5 };
+  if ((m = /^(-?[\d./]*)x(?:\^\(?(-?\d+(?:\.\d+)?)\)?)?(?:\/(\d+))?$/.exec(t))) return { k: num(m[1]) / (m[3] || 1), n: +(m[2] ?? 1) };
+  if ((m = /^(-?[\d./]*)(sin|cos|ln)\(?(\d*)x\)?$/.exec(t)) || (m = /^(-?[\d./]*)(e)\^\(?(-?\d*)x\)?$/.exec(t))) return { k: num(m[1]), f: m[2], a: num(m[3]) };
+  return /^-?[\d./]+$/.test(t) ? { k: num(t), n: 0 } : null;
 }
-window.Rechner = { solve };
+const inner = a => a === 1 ? 'x' : a === -1 ? '−x' : show(a) + 'x';
+function write(list) {
+  const out = list.filter(p => p.k).map(p => { const k = Math.abs(p.k), body = p.f === 'e' ? `e^(${inner(p.a)})`.replace('^(x)', 'ˣ') : p.f ? `${p.f}(${inner(p.a)})` : p.n === 0 ? '' : p.n === .5 ? '√x' : p.n === 1 ? 'x' : 'x' + (Number.isInteger(p.n) ? sup(p.n) : `^(${frac(p.n)})`); const f = frac(k); return [p.k < 0, body ? (near(k, 1) ? '' : /\//.test(f) ? f + ' · ' : f) + body : f]; });
+  return out.map(([neg, t], i) => (i ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + t).join('') || '0';
+}
+function calculus(q) {
+  const f = q.toLowerCase().replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4').replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/wurzel(?: (?:aus|von))? ?/g, '√');
+  const dif = /ableitung|ableiten|\bleite\b|differenzier|f['′]\s*\(/.test(f), int = /integral|integrier|stammfunktion|aufleiten/.test(f); if (!dif && !int) return null;
+  const range = int && /von\s+(-?\d+(?:\.\d+)?)\s+bis\s+(-?\d+(?:\.\d+)?)/.exec(f), second = /zweite|2\. ableitung/.test(f);
+  const body = f.replace(/(?:in den grenzen )?von\s+-?\d+(?:\.\d+)?\s+bis\s+-?\d+(?:\.\d+)?/, '').replace(/f['′]*\s*\(x\)\s*=?|y\s*=|\bdx\b|2\. ableitung|[a-zäöü]{3,}/g, x => x === 'sin' || x === 'cos' ? x : ' ').replace(/\b(?:ab|zu|ist|die|der|das|von|was)\b|[?:,;]/g, ' ').replace(/\s+/g, '');
+  if (!/x/.test(body) || !/^[-+*/^√().\dxesincoln]+$/.test(body)) return null;
+  const list = split(body).map(piece); if (list.some(p => !p || !Number.isFinite(p.k))) return null;
+  const orig = write(list), D = l => l.map(p => p.f === 'sin' ? { k: p.k * p.a, f: 'cos', a: p.a } : p.f === 'cos' ? { k: -p.k * p.a, f: 'sin', a: p.a } : p.f === 'e' ? { k: p.k * p.a, f: 'e', a: p.a } : p.f === 'ln' ? { k: p.k, n: -1 } : { k: p.k * p.n, n: p.n - 1 });
+  if (dif) {
+    const one = D(list), two = second ? D(one) : null;
+    return { title: `f${second ? '″' : '′'}(x) = ${write(two || one)}`, text: `f(x) = ${orig}. Jeden Summanden einzeln ableiten.${two ? ` Erste Ableitung: f′(x) = ${write(one)}.` : ''}`, note: list.some(p => p.f) ? '(sin x)′ = cos x, (cos x)′ = −sin x, (eˣ)′ = eˣ, (ln x)′ = 1/x. Ein Faktor vor dem x kommt nach vorne.' : 'Potenzregel: Exponent nach vorne, dann um 1 verkleinern. Konstanten fallen weg.' };
+  }
+  if (list.some(p => p.f === 'ln' || p.n === -1)) return null;
+  const F = list.map(p => p.f === 'sin' ? { k: -p.k / p.a, f: 'cos', a: p.a } : p.f === 'cos' ? { k: p.k / p.a, f: 'sin', a: p.a } : p.f ? { k: p.k / p.a, f: 'e', a: p.a } : { k: p.k / (p.n + 1), n: p.n + 1 });
+  if (!range) return { title: `F(x) = ${write(F)} + C`, text: `f(x) = ${orig}. Jeden Summanden einzeln integrieren.`, note: 'Potenzen: Exponent um 1 erhöhen, dann durch den neuen Exponenten teilen. Probe: F ableiten.' };
+  const [a, b] = [+range[1], +range[2]], at = x => F.reduce((s, p) => s + p.k * (p.f === 'e' ? Math.exp(p.a * x) : p.f ? Math[p.f](p.a * x) : x ** p.n), 0), y = +(at(b) - at(a)).toPrecision(12);
+  if (!Number.isFinite(y) || (Math.min(a, b) <= 0 && Math.max(a, b) >= 0 && list.some(p => p.n < 0))) return null;
+  return { title: `Integral ${sign6(y)} ${/\//.test(frac(y)) ? `${frac(y)} ≈ ${show(y)}` : show(y)}`.replace('≈ ' + frac(y), '= ' + frac(y)), text: `Stammfunktion: F(x) = ${write(F)}. Dann F(${show(b)}) − F(${show(a)}) = ${show(at(b))} − ${par(+at(a).toPrecision(12) || 0)}.`, note: 'Flächen unter der x-Achse zählen negativ.' };
+}
+// ---- Zwei Gleichungen mit x und y ----
+function away([a, b, c], [d, g, h]) {
+  const gcd = (x, y) => y > 1e-9 ? gcd(y, x % y) : x, t = [b, g].every(Number.isInteger) ? gcd(Math.abs(b), Math.abs(g)) : 1, p = Math.abs(g) / t, r = Math.abs(b) / t, k = b * g > 0 ? -1 : 1;
+  const times = [p !== 1 && `die erste Gleichung mal ${show(p)}`, r !== 1 && `die zweite mal ${show(r)}`].filter(Boolean).join(' und ');
+  return `Damit y wegfällt: ${times ? times + ', dann ' : ''}beide ${k > 0 ? 'addieren' : 'voneinander abziehen'}. Es bleibt ${show(+(a * p + k * d * r).toPrecision(12))}x = ${show(+(c * p + k * h * r).toPrecision(12))}.`;
+}
+function system(q) {
+  const m = q.toLowerCase().replace(LEAD, '').replace(/^.*?(?:gleichungssystem|system)[: ]*/, '').replace(/[−–]/g, '-').replace(/[·×]/g, '*').split(/\s*(?:;|,|\bund\b|\n)\s*/).filter(Boolean); if (m.length !== 2 || !m.every(x => /^[-+*/().\dxy\s]+=[-+*/().\dxy\s]+$/.test(x))) return null;
+  // Eine Seite [Zahl, x, y] lesen; nur lineare Summanden
+  const lin = s => { const r = [0, 0, 0]; for (const t of split(s.replace(/\s+/g, ''))) { const p = /^(-?[\d./]*)\*?([xy]?)(?:\/(\d+))?$/.exec(t), k = p && (p[2] ? num(p[1]) : p[1] === '' || p[1] === '-' ? NaN : num(p[1])) / (p[3] || 1); if (!p || !Number.isFinite(k)) return null; r[p[2] ? (p[2] === 'x' ? 1 : 2) : 0] += k; } return r; };
+  const e = m.map(x => { const [l, r] = x.split('=').map(lin); return l && r && [l[1] - r[1], l[2] - r[2], r[0] - l[0]]; }); if (e.some(x => !x)) return null;
+  const [[a, b, c], [d, g, h]] = e, det = a * g - b * d; if ([a, d].every(x => !x) || [b, g].every(x => !x)) return null;
+  const eq = ([p, r, s]) => `${[[p, 'x'], [r, 'y']].filter(([n]) => n).map(([n, v], i) => `${n < 0 ? (i ? ' − ' : '−') : i ? ' + ' : ''}${Math.abs(n) === 1 ? '' : show(Math.abs(n))}${v}`).join('')} = ${show(s)}`;
+  if (near(det, 0)) return near(a * h, c * d) && near(b * h, c * g) ? { title: 'Unendlich viele Lösungen', text: `${eq(e[0])} und ${eq(e[1])} beschreiben dieselbe Gerade.`, note: '' } : { title: 'Keine Lösung', text: `${eq(e[0])} und ${eq(e[1])} sind parallele Geraden, sie schneiden sich nie.`, note: '' };
+  const x = +((c * g - b * h) / det).toPrecision(12) || 0, y = +((a * h - c * d) / det).toPrecision(12) || 0;
+  return { title: `x ${sign6(x)} ${show(x)} und y ${sign6(y)} ${show(y)}`, text: `Geordnet: ${eq(e[0])} und ${eq(e[1])}. ${b && g ? away([a, b, c], [d, g, h]) : 'In einer Gleichung kommt nur eine Unbekannte vor: Dort anfangen und einsetzen.'}`, note: 'Setz beide Werte zur Probe in beide Gleichungen ein. Im Bild ist das der Schnittpunkt zweier Geraden.' };
+}
+// ---- Mittelwert, Median, Noten, Fakultät ----
+function stats(raw) {
+  const f = raw.toLowerCase().replace(/[−–]/g, '-'), kind = /median|zentralwert/.test(f) ? 'Median' : /standardabweichung|varianz/.test(f) ? 'Standardabweichung' : /mittelwert|durchschnitt|notenschnitt/.test(f) ? 'Mittelwert' : '', note = /welche note|was muss ich (?:schreiben|haben|machen)|brauche ich|note (?:bei|mit|fuer|für)/.test(f);
+  if (!kind && !note) return null;
+  let m = /(\d+(?:\.\d+)?)\s*(?:von|\/|aus)\s*(\d+(?:\.\d+)?)\s*punkte?n?/.exec(f);
+  if (m && note && +m[2] && +m[1] <= +m[2]) { const n = +(m[1] / m[2] * 5 + 1).toFixed(2); return { title: `Note ${show(n)}`, text: `Lineare Skala: Punkte : Maximum · 5 + 1 = ${show(+m[1])} : ${show(+m[2])} · 5 + 1 = ${show(n)}.`, note: 'Deine Lehrperson kann eine andere Skala verwenden.' }; }
+  const goal = note && /(?:für|fuer|auf|um|damit).{0,40}?(\d(?:\.\d+)?)[^\d]*$/.exec(f), body = goal ? f.slice(0, goal.index) : f;
+  const commas = /\d,\d+,\d/.test(body) && !/\.\d/.test(body), list = (body.replace(/(\d),(\d)/g, commas ? '$1 , $2' : '$1.$2').match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  if (goal) {
+    if (!list.length || list.some(n => n < 1 || n > 6) || +goal[1] > 6) return null;
+    const n = +(+goal[1] * (list.length + 1) - list.reduce((a, b) => a + b, 0)).toFixed(4);
+    return { title: n > 6 ? 'Mit einer Prüfung geht das nicht' : n <= 1 ? 'Das hast du schon' : `Du brauchst eine ${show(n)}`, text: `${show(+goal[1])} · ${list.length + 1} Noten = ${show(+goal[1] * (list.length + 1))}, minus deine bisherigen ${show(+list.reduce((a, b) => a + b, 0).toFixed(4))} ergibt ${show(n)}.`, note: `Gerechnet mit gleich zählenden Noten und ohne Runden.${n > 6 ? ' Mit einer weiteren guten Note kommst du näher heran.' : ''}` };
+  }
+  if (!kind || list.length < 2) return null;
+  const sum = +list.reduce((a, b) => a + b, 0).toPrecision(12), avg = sum / list.length, sorted = [...list].sort((a, b) => a - b), n = list.length, med = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  if (kind === 'Median') return { title: `Median = ${show(med)}`, text: `Sortiert: ${sorted.map(show).join(', ')}. ${n % 2 ? 'Der mittlere Wert ist der Median.' : `Bei ${n} Werten: Durchschnitt der beiden mittleren, also ${show(sorted[n / 2 - 1])} und ${show(sorted[n / 2])}.`}`, note: `Zum Vergleich der Mittelwert: ${show(avg)}` };
+  if (kind === 'Mittelwert') return { title: `Mittelwert ${sign6(avg)} ${show(avg)}`, text: `Summe durch Anzahl: ${show(sum)} : ${n} ${sign6(avg)} ${show(avg)}.`, note: `Zum Vergleich der Median: ${show(med)}` };
+  const v = list.reduce((a, x) => a + (x - avg) ** 2, 0) / n, sd = Math.sqrt(v);
+  return { title: `Standardabweichung ${sign6(sd)} ${show(sd)}`, text: `Mittelwert ${show(avg)}. Durchschnitt der quadrierten Abweichungen (Varianz): ${show(v)}. Daraus die Wurzel: ${show(sd)}.`, note: `Bei einer Stichprobe teilt man durch n − 1 statt durch n, dann sind es ${show(Math.sqrt(v * n / (n - 1)))}.` };
+}
+function counting(q) {
+  const f = q.toLowerCase().replace(LEAD, ''); let m = /^(\d{1,3})\s*!$|^(\d{1,3}) fakultät$|^fakultät (?:von )?(\d{1,3})$/.exec(f);
+  const fac = n => { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
+  if (m) { const n = +(m[1] || m[2] || m[3]); return n > 170 ? null : { title: `${n}! = ${show(fac(n))}`, text: n ? `${n < 11 ? Array.from({ length: n }, (_, i) => n - i).join(' · ') : `${n} · ${n - 1} · … · 1`} = ${show(fac(n))}` : 'Es ist festgelegt, dass 0! = 1 ist.', note: `So viele Reihenfolgen gibt es für ${n} verschiedene Dinge.` }; }
+  m = /^(\d{1,3}) (?:über|ueber|tief|choose) (\d{1,3})$/.exec(f); if (!m || +m[2] > +m[1] || +m[1] > 170) return null;
+  const n = +m[1], k = +m[2], r = Math.round(fac(n) / fac(k) / fac(n - k));
+  return { title: `${n} über ${k} = ${show(r)}`, text: `n! / (k! · (n − k)!) = ${n}! / (${k}! · ${n - k}!) = ${show(r)}`, note: `So viele Möglichkeiten gibt es, ${k} aus ${n} auszuwählen, ohne Reihenfolge. Lotto geht genauso.` };
+}
+function solve(q) {
+  const raw = q.trim().replace(/[?.]+$/, '');
+  if (/\d/.test(raw)) { const r = stats(raw) || counting(raw); if (r) return r; }
+  q = q.trim().replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/=[^=]*,[^=]*=/, x => x.replace(',', ';')).replace(/(\d),(?=\d)/g, '$1.').replace(/[?!.]+$/, '').trim()
+    .replace(/^wie ?viele?\s+(\S+)\s+(?:hat|haben|sind|ist|gibt)\s+(\d\S*|eine?)\s+(\S+)$/i, (_, b, n, a) => `${/^ein/i.test(n) ? 1 : n} ${a} in ${b}`);
+  if (/x/i.test(q)) { const r = calculus(q); if (r) return r; }
+  return /\d/.test(q) ? (/=.*=/.test(q) && system(q)) || percent(q) || convert(q) || (q.includes('=') && equation(q)) || whole(q) || func(q) || term(q) : null;
+}
+window.Rechner = { solve, show, sup };
 }

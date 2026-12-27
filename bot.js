@@ -8,14 +8,14 @@ const WIKI = 'https://de.wikipedia.org/w/';
 const link = (url, text) => `<a target="_blank" rel="noopener" href="${esc(url)}">${esc(text)}</a>`;
 const wikiLink = (title, text = title) => link(WIKI + 'index.php?title=Spezial:Suche&go=Artikel&search=' + encodeURIComponent(title), text);
 
-const STOP = new Set(('werde werd hilft gut besser loesen loese loest leicht was wie wo wer wen wem wann warum wieso weshalb welche welcher welches woher wohin wozu ist sind war waren wird werden wurde bin bist sein hat habe haben hatte kann kannst koennen koennte soll sollte muss muessen darf will gibt geht macht machen mache mach tun tut funktioniert funktionieren bedeutet heisst nennt man entsteht entstehen passiert berechnet berechne berechnen rechnet rechne erklaer erklaere erklaeren erklaerung definition bitte mal mir mich mein meine meinen meinem meiner dir dich dein deine du ich er sie es wir ihr ihre uns der die das den dem des ein eine einen einem einer eines kein keine und oder aber als auch auf an am im in ins zu zum zur von vom mit ohne fuer gegen bei beim nach vor aus ueber unter um ab bis durch zwischen so sehr viel viele mehr nicht noch nur schon denn doch dann wenn ob dass eigentlich genau einfach kurz frage unterschied hilfe hilf brauche verstehe weiss wissen sag sagen zeig beispiel etwas alles immer oft hallo hoi').split(' '));
+const STOP = new Set(('kostet kosten werde werd hilft gut besser loesen loese loest leicht was wie wo wer wen wem wann warum wieso weshalb welche welcher welches woher wohin wozu ist sind war waren wird werden wurde bin bist sein hat habe haben hatte kann kannst koennen koennte soll sollte muss muessen darf will gibt geht macht machen mache mach tun tut funktioniert funktionieren bedeutet heisst nennt man entsteht entstehen passiert berechnet berechne berechnen rechnet rechne erklaer erklaere erklaeren erklaerung definition bitte mal mir mich mein meine meinen meinem meiner dir dich dein deine du ich er sie es wir ihr ihre uns der die das den dem des ein eine einen einem einer eines kein keine und oder aber als auch auf an am im in ins zu zum zur von vom mit ohne fuer gegen bei beim nach vor aus ueber unter um ab bis durch zwischen so sehr viel viele mehr nicht noch nur schon denn doch dann wenn ob dass eigentlich genau einfach kurz frage unterschied hilfe hilf brauche verstehe weiss wissen sag sagen zeig beispiel etwas alles immer oft hallo hoi').split(' '));
 const fold = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const words = s => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
 const stem = w => w.length > 5 ? w.replace(/(en|er|es|em|e|n|s)$/, '') : w;
 // Alltagswörter auf die Begriffe der Tipps lenken
 const ALIAS = [[/^mitternachtsformel|^abc-?formel/, 'quadratische gleichung'], [/^mutig/, 'mut'], [/^selbst(bewusst|sicher|vertrau)/, 'selbstbewusstsein'], [/^photosynth/, 'fotosynthese'], [/^(aufgeregt|nervoes|nervos)/, 'nervositaet'], [/^(aufschieb|prokrastin)/, 'prokrastination'], [/^(schiebe|schieb|verschieb)/, 'prokrastination'], [/^pickel/, 'akne'], [/^(gestresst|stress)/, 'ausatmen'], [/^mued/, 'schlaf']];
 const expand = w => { const a = ALIAS.find(([re]) => re.test(w)); return a ? a[1].split(' ') : [w]; };
-const AREAS = [['mathe', /\bmath/], ['chemie', /\bchemi/], ['biologie', /\bbio/], ['physik', /\bphysik/], ['erde', /\berde\b|weltall|\bgeo|astronomie/]];
+const AREAS = [['mathe', /\bmath/], ['chemie', /\bchemi/], ['biologie', /\bbio/], ['physik', /\bphysik/], ['geschichte', /\bgeschicht/], ['deutsch', /\bdeutsch/], ['sprachen', /\b(englisch|franz|latein|spanisch|italienisch|sprachen)/], ['informatik', /\b(informatik|programmier)/], ['wirtschaft', /\b(wirtschaft|recht\b|politik|staatskunde)/], ['kultur', /\b(kunst\b|musik|philosoph|psycholog|religion|kultur)/], ['erde', /\berde\b|weltall|\bgeolog|astronomie/], ['geografie', /\bgeo/]];
 const areaOf = f => (AREAS.find(([, re]) => re.test(f)) || [''])[0];
 const useful = w => (w.length > 2 || /\d|^ph$/.test(w)) && !STOP.has(w);
 
@@ -41,13 +41,13 @@ function ownTips(keys, level) {
 }
 
 // Einleitung auf ganze Sätze kürzen; Formel-Quelltext von Wikipedia weglassen
-function shorten(x) {
+function shorten(x, min = 260) {
   x = x.replace(/ß/g, 'ss');
   const tex = x.indexOf('{\\');
   if (tex >= 0) x = x.slice(0, tex);
   const raw = x.replace(/\s+/g, ' ').trim();
   let end = 0;
-  for (const m of raw.matchAll(/[a-zäöü0-9)\]]{3}[.!?](?= [A-ZÄÖÜ]|$)/g)) { const e = m.index + m[0].length; if (e > 420 && end) break; end = e; if (end > 260) break; }
+  for (const m of raw.matchAll(/[a-zäöü0-9)\]]{3}[.!?](?= [A-ZÄÖÜ]|$)/g)) { const e = m.index + m[0].length; if (e > min + 160 && end) break; end = e; if (end > min) break; }
   return end > 40 ? raw.slice(0, end) : tex >= 0 ? '' : raw.slice(0, 320) + (raw.length > 320 ? ' …' : '');
 }
 // Artikel, deren Titel aus Wörtern der Frage besteht, nach vorne; sonst Reihenfolge der Suche
@@ -55,38 +55,79 @@ function rank(list, keys) {
   const score = (p, n) => { const t = bag(p.title.replace(/ \(.*\)$/, '')), hit = t.filter(w => keys.some(k => same(k, w))).length; return hit - (t.length - hit) * .7 - n * .05; };
   return list.map((p, n) => ({ ...p, v: score(p, n) })).sort((a, b) => b.v - a.v);
 }
-async function wiki(params) {
+async function api(params) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
   try {
-    const r = await fetch(WIKI + 'api.php?origin=*&action=query&format=json&formatversion=2&redirects=1&prop=extracts%7Cpageprops&ppprop=disambiguation&exintro=1&explaintext=1&exlimit=max&' + params, { signal: stop.signal });
+    const r = await fetch(WIKI + 'api.php?origin=*&action=query&format=json&formatversion=2&' + params, { signal: stop.signal });
     if (!r.ok) throw Error(r.status);
     const j = await r.json(); if (j.error) throw Error(j.error.code);
-    return (j.query?.pages || []).filter(p => !p.missing && !p.pageprops).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => ({ title: p.title, text: shorten(p.extract || '') }));
+    return (j.query?.pages || []).filter(p => !p.missing);
   } finally { clearTimeout(t); }
 }
+const wiki = async params => (await api('redirects=1&prop=extracts%7Cpageprops&ppprop=disambiguation&exintro=1&explaintext=1&exlimit=max&' + params)).filter(p => !p.pageprops).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => ({ title: p.title, text: shorten(p.extract || '') }));
+// Ganzer Artikel als [{ head, text }], ohne Anhang
+async function article(title) {
+  const p = (await api('redirects=1&prop=extracts%7Cpageprops&ppprop=disambiguation&explaintext=1&titles=' + encodeURIComponent(title))).find(p => !p.pageprops), out = [{ head: '', text: '' }];
+  for (const l of (p?.extract || '').split('\n')) { const h = /^(=+)\s*(.+?)\s*=+$/.exec(l); if (h) out.push({ head: h[2], top: h[1].length === 2, text: '' }); else out[out.length - 1].text += l + '\n'; }
+  const end = out.findIndex(x => /^(Literatur|Weblinks|Einzelnachweise|Siehe auch|Quellen|Anmerkungen)/.test(x.head)); return end > 0 ? out.slice(0, end) : out;
+}
+// Was für eine Antwort die Frage sucht: Der Satz muss dazu passen
+const num = re => t => /\d/.test(t) && re.test(t);
+const KIND = [[/\bwie alt\b/, num(/Alter|Jahre|entst|Jahrhundert/), /alter|lebenserw|entstehung/i], [/\bwann\b|welchem jahr|seit wann/, t => /\b(1\d{3}|20\d\d|\d{3})\b|v\. Chr|Jahrhundert|Millionen Jahre|Milliarden Jahre/.test(t)],
+  [/\bwie gross\b/, num(/Durchmesser|Fläche|Größe|gro(ß|ss)|Radius|km²|Zentimeter|Meter| cm| m\b/), /merkmale|aussehen|größe|geografie/i], [/\bwie hoch\b/, num(/hoch|Höhe|Meter| m\b/)], [/\bwie lange?\b/, num(/lang|Länge|Dauer|dauer|Stunden|Tage|Jahre|km/)], [/\bwie schnell\b/, num(/km\/h|m\/s|Geschwindigkeit/)], [/\bwie schwer\b/, num(/Masse|Gewicht|wieg|kg|Kilogramm|Tonnen/), /merkmale|aussehen|gewicht|eigenschaft/i], [/\bwie weit\b/, num(/entfern|Abstand|Lichtjahr|km/i)], [/\bwie tief\b/, num(/[Tt]ief|Meter/)], [/\bwie (heiss|kalt|warm)\b/, num(/Temperatur|°C|Kelvin/)], [/\bwie viele?\b/, t => /\d|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|zwölf/.test(t)],
+  [/\b(warum|wieso|weshalb|wozu)\b/, t => /\b(weil|da|denn|deshalb|daher|dadurch|aufgrund|wegen|Ursache|Grund|dient|damit)\b/.test(t)], [/\bwer\b/, t => /\p{Lu}\p{Ll}+ (von |van |de )?\p{Lu}\p{Ll}+/u.test(t)], [/\bwo\b/, t => /\b(in|im|bei|auf|an|am) (der |den |dem )?\p{Lu}/u.test(t), /lebensraum|vorkommen|verbreitung|geografie|lage/i]];
+const MEASURE = /^(schw$|alt|gross|hoch|schwer|lang|schnell|weit|tief|heiss|kalt|warm|jahr|leb|geleb|gibt|statt|genau|find)/;
+function sentences(t) {
+  const x = t.replace(/\{\\displaystyle[^\n]*/g, ' ').replace(/\s+/g, ' ').trim(), out = []; let from = 0;
+  for (const m of x.matchAll(/[a-zäöüß0-9)\]»“]{3}[.!?](?= [A-ZÄÖÜ«„]|$)/g)) { const to = m.index + m[0].length; out.push(x.slice(from, to).trim()); from = to; }
+  return out;
+}
+// Stelle im Artikel, die am besten zur Frage passt
+function passage(parts, keys, f, names) {
+  const kind = KIND.find(([re]) => re.test(f)), own = bag(names), soft = keys.filter(k => MEASURE.test(k)), want = keys.filter(k => !MEASURE.test(k) && !own.some(n => same(n, k) || same(k, n)));
+  if (!kind && !want.length) return null;
+  let best = null;
+  parts.forEach((p, a) => { const head = bag(p.head); sentences(p.text).forEach((t, i, all) => {
+    if (t.length < 30 || t.length > 420 || /[{}\\]/.test(t)) return;
+    const b = bag(t), hit = want.filter(k => b.some(w => same(k, w) || same(w, k))).length, near = want.filter(k => head.some(w => same(k, w))).length, fits = !!kind?.[1](t);
+    if (want.length ? !hit && !(near && fits) : !fits) return;
+    const v = hit * 2 + near + (fits ? 1.5 : 0) + (kind?.[2]?.test(p.head) ? .8 : 0) + (soft.some(k => b.some(w => w.startsWith(k))) ? .4 : 0) + (own.some(n => b.some(w => same(n, w) || same(w, n))) ? .3 : 0) - a * .04 - i * .01; if (!best || v > best.v) best = { v, t, next: all[i + 1] || '', head: p.head, hit: hit + near, fits };
+  }); });
+  if (!best || (want.length && best.hit / want.length < .5) || (kind && !best.fits && want.length < 2)) return null;
+  return { head: best.head, text: (best.t + (best.t.length < 160 && best.next.length < 220 && !/[{}\\]/.test(best.next) ? ' ' + best.next : '')).replace(/ß/g, 'ss') };
+}
+
 
 const HELP = /suizid|selbstmord|umbringen|bring mich um|nicht mehr leben|(lust|kraft|sinn).{0,12}zu leben|kann nicht mehr$|(will|moechte|wuerde).{0,20}sterben|ritze mich|mich.{0,12}ritz|selbstverletz|verletze mich|missbrauch|vergewaltig|magersucht|bulimie|schlaegt mich|werde.{0,12}geschlagen|gemobbt|mobbing|bin.{0,15}wertlos|hasse mich/;
 const HELPTEXT = `<p><b>Das klingt wichtig. Du musst damit nicht allein bleiben.</b></p><p>Sprich mit einem Menschen, dem du vertraust. Bei Pro Juventute ist rund um die Uhr jemand für dich da, gratis und vertraulich:</p><p class="call"><a href="tel:147">147 anrufen</a><a target="_blank" rel="noopener" href="https://www.147.ch">147.ch öffnen</a></p><p>Bist du oder jemand anderes gerade in Gefahr, ruf <a href="tel:144">144</a> (Ambulanz) oder <a href="tel:117">117</a> (Polizei) an.</p>`;
 
-const START = ['Teste mich', 'Unterschied Mitose und Meiose', 'Warum schwimmt Eis?', '72 km/h in m/s', 'Ich bin nervös vor der Prüfung'];
+const START = ['Teste mich', 'Französische Revolution', 'Warum schwimmt Eis?', 'Ableitung von x³ + 2x', 'Ich bin nervös vor der Prüfung'];
 const log = [];
 let busy = false;
 const say = (who, html) => { log.push({ who, html }); draw(); };
+let warm = 0; // Nachschlagewerk vorbereiten, sobald der Bot offen ist: Die erste Antwort kommt sonst spürbar später
 function draw() {
+  if (!warm && !$('v-fragen').hidden) warm = setTimeout(() => { lookup('zelle'); ownTips(['zell'], 0); setTimeout(usable, 200); }, 350);
   $('chat').innerHTML = log.map(m => `<div class="msg ${m.who}">${m.html}</div>`).join('');
   $('asks').hidden = log.length > 1;
 }
 const web = q => `<p class="src">Weitersuchen: ${link('https://de.serlo.org/search?q=' + encodeURIComponent(q), 'Serlo')} ${link('https://duckduckgo.com/?kp=1&kl=ch-de&q=' + encodeURIComponent(q), 'im Internet')}</p>`;
 
 // ---- Nachschlagewerk ----
-const COLOR = { biologie: 'biologie', chemie: 'chemie', physik: 'physik', mathe: 'mathe', erde: 'matura' };
-const AREA = { biologie: 'Biologie', chemie: 'Chemie', physik: 'Physik', erde: 'Erde und Weltall', mathe: 'Mathematik' };
+const COLOR = { biologie: 'biologie', chemie: 'chemie', physik: 'physik', mathe: 'mathe', erde: 'matura', geografie: 'matura', geschichte: 'style', deutsch: 'beauty', sprachen: 'styling', wirtschaft: 'mathe', informatik: 'physik', kultur: 'mental' };
+const AREA = { biologie: 'Biologie', chemie: 'Chemie', physik: 'Physik', erde: 'Erde und Weltall', mathe: 'Mathematik', deutsch: 'Deutsch', sprachen: 'Fremdsprachen', geschichte: 'Geschichte', geografie: 'Geografie', wirtschaft: 'Wirtschaft, Recht und Politik', informatik: 'Informatik', kultur: 'Kunst, Musik, Philosophie und Psychologie' };
 const norm = w => w.replace(/([aou])e/g, '$1');
-const terms = x => [...new Set(words(x.normalize('NFKC')).filter(w => w.length > 1 && !STOP.has(w)).map(norm))];
+// «X-Chromosom», «C-14» und «Vitamin C» als ein Wort lesen, sonst ginge der einzelne Buchstabe verloren
+const glue = x => x.replace(/\b(?:1\.|erste[nrs]?|i\.) ?weltkrieg(?:e?s)?/i, 'ersterweltkrieg weltkrieg').replace(/\b(?:2\.|zweite[nrs]?|ii\.) ?weltkrieg(?:e?s)?/i, 'zweiterweltkrieg weltkrieg').replace(/\bww ?(1|2)\b/i, (_, n) => (n === '1' ? 'erster' : 'zweiter') + 'weltkrieg weltkrieg').replace(/über-ich/gi, 'ueberich').replace(/\b([svaxy])-t-(?=diagramm)/gi, '$1t').replace(/(^|[^\p{L}\d-])([a-z\d])-(?=\p{L}{3}|\d)/giu, '$1$2').replace(/\b(vitamin) ([a-ek]\d{0,2})(?![\p{L}\d])/giu, '$1$2').replace(/(^|\D)9\/11(?!\d)/, '$111 september 2001');
+const plainTerms = x => [...new Set(words(x.normalize('NFKC')).filter(w => w.length > 1 && !STOP.has(w)).map(norm))];
+const terms = x => plainTerms(glue(x));
 // Gleiches Wort trotz Beugung: Zelle/Zellen, Kraft/Kräfte, ableiten/Ableitung. Leber/Leben bleibt verschieden.
 const END = ['', 'e', 'n', 'en', 's', 'es', 'er', 'ern', 'em', 'ung', 'ungen', 't', 'et'];
+// Eigennamen nur genau: Kant ist keine Kante, der Inn nicht innen
+const EXACT = new Set(['alt', 'kant', 'bach', 'mill', 'klee', 'asch', 'keller', 'rom', 'inn', 'marx', 'karl', 'dur']);
 function eq(a, b) {
   if (a === b) return true;
+  if (EXACT.has(a) || EXACT.has(b)) return false;
   let i = 0; while (a[i] && a[i] === b[i]) i++;
   const x = a.slice(i), y = b.slice(i);
   if (i < 3 || !END.includes(x) || !END.includes(y)) return false;
@@ -112,8 +153,9 @@ function open() {
   return book;
 }
 // Bester Eintrag = deckt am meisten Wörter der Frage mit einem Suchwort ab; Wörter im Text zählen ein wenig mit
-function lookup(q) {
-  const keys = terms(q); if (!keys.length) return [];
+function lookup(q) { const hits = search(terms(q)); return hits.length ? hits : search(plainTerms(q)); }
+function search(keys) {
+  if (!keys.length) return [];
   const hits = [];
   for (const d of open()) {
     let best = null;
@@ -180,13 +222,48 @@ function molar(q) {
   const name = SUBSTANCE[f];
   return `<div class="hit" style="background:var(--chemie)"><b>Molare Masse von ${sub(f)}: ${sum.toFixed(2)} g/mol</b>${name ? `<p>${sub(f)} ist ${name}.</p>` : ''}<p>${Object.entries(c).map(([k, n]) => `${n} · ${MASS[k]} (${k})`).join(' + ')}</p><p>1 Mol ${sub(f)} wiegt also rund ${sum.toFixed(1)} g.</p></div>`;
 }
+// Wie viel Mol sind 36 g Wasser? Wie schwer sind 2 mol NaCl?
+function amount(q) {
+  open();
+  const text = q.normalize('NFKC').replace(/(\d),(?=\d)/g, '$1.'), f = fold(text), g = /(\d+(?:\.\d+)?)\s*(kg|mg|g|gramm)\b/.exec(f), mol = /(\d+(?:\.\d+)?)\s*mol\b/.exec(f);
+  const toMol = g && /\bmol\b|stoffmenge/.test(f) && !mol, toGram = mol && !g && /gramm|masse|wie schwer|wieg|wie ?viel g\b/.test(f); if (!toMol && !toGram) return '';
+  const el = words(text).map(w => open().find(d => d.el && fold(d.src) === w)).find(Boolean), sub1 = words(text).map(w => FORMULA[w]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z]/.test(t) && !/^(Mol|In|Wie|Was)$/.test(t) && parse(t)) || el?.sym; if (!sub1) return '';
+  const c = parse(sub1), M = Object.entries(c).reduce((a, [k, n]) => a + MASS[k] * n, 0), m = g && +g[1] * { kg: 1000, mg: .001 }[g[2]] || g && +g[1], y = toMol ? m / M : +mol[1] * M, r = x => window.Rechner.show(+x.toPrecision(4));
+  return block({ s: 'chemie', title: toMol ? `${r(m)} g ${sub(sub1)} sind ${r(y)} mol` : `${r(+mol[1])} mol ${sub(sub1)} wiegen ${r(y)} g`, text: `Molare Masse von ${sub(sub1)}: M = ${M.toFixed(2)} g/mol. ${toMol ? `n = m / M = ${r(m)} g : ${M.toFixed(2)} g/mol = ${r(y)} mol.` : `m = n · M = ${r(+mol[1])} mol · ${M.toFixed(2)} g/mol = ${r(y)} g.`}`, note: 'Das Mol ist die Brücke: Gramm durch molare Masse ergibt Mol.' });
+}
+// Reaktionsgleichung ausgleichen: H2 + O2 -> H2O
+function balance(q) {
+  open();
+  const m = /^(?:.*?(?:[Gg]leiche?|[Aa]usgleichen|[Rr]eaktionsgleichung|[Gg]leichung|[Bb]alanciere?)\b[^A-Z(\d]*)?(.+?)\s*(?:-+>|→|⇌|=+>|=|\b(?:wird zu|werden zu|reagier(?:t|en) zu|zu)\b)\s*(.+?)(?:\s*(?:aus|ausgleichen|bitte))*[?.!]*$/.exec(q.normalize('NFKC').trim()); if (!m) return '';
+  const side = x => x.split(/\s*\+\s*/).map(t => t.trim().replace(/^\d+\s*(?=[A-Z(])/, '').replace(/\((?:aq|g|l|s)\)$/, '')), L = side(m[1]), R = side(m[2]), all = [...L, ...R];
+  if (all.length < 2 || all.length > 8 || new Set(all).size < all.length || all.some(t => !/^[A-Z][A-Za-z0-9()]*$/.test(t))) return '';
+  const c = all.map(parse); if (c.some(x => !x)) return '';
+  const els = [...new Set(c.flatMap(Object.keys))], A = els.map(e => c.map((x, i) => (x[e] || 0) * (i < L.length ? 1 : -1))), bad = html => `<p>${html}</p>`;
+  const miss = els.find(e => !c.slice(0, L.length).some(x => x[e]) || !c.slice(L.length).some(x => x[e])); if (miss) return bad(`So geht die Gleichung nicht auf: ${miss} kommt nur auf einer Seite vor. Prüf die Formeln.`);
+  // Gauss: Es muss genau eine freie Unbekannte übrig bleiben
+  const n = all.length, piv = []; let row = 0;
+  for (let col = 0; col < n && row < A.length; col++) {
+    let p = row; for (let i = row; i < A.length; i++) if (Math.abs(A[i][col]) > Math.abs(A[p][col])) p = i;
+    if (Math.abs(A[p][col]) < 1e-9) continue;
+    [A[row], A[p]] = [A[p], A[row]]; const d = A[row][col]; A[row] = A[row].map(x => x / d);
+    A.forEach((r, i) => { if (i !== row && r[col]) { const k = r[col]; A[i] = r.map((x, j) => x - k * A[row][j]); } });
+    piv.push(col); row++;
+  }
+  if (piv.length !== n - 1) return bad(piv.length === n ? 'Diese Gleichung lässt sich nicht ausgleichen. Prüf die Formeln.' : 'Diese Gleichung hat mehrere Lösungen. Schreib mir eine einzelne Teilreaktion.');
+  const free = all.findIndex((_, i) => !piv.includes(i)), x = Array(n).fill(0); x[free] = 1; piv.forEach((col, i) => { x[col] = -A[i][free]; });
+  if (x.some(v => v < 1e-9)) return bad('Diese Gleichung lässt sich so nicht ausgleichen. Prüf, ob alle Stoffe auf der richtigen Seite stehen.');
+  let k = 1; while (k < 2000 && x.some(v => Math.abs(v * k - Math.round(v * k)) > 1e-6)) k++;
+  const z = x.map(v => Math.round(v * k)), show = (list, o) => list.map((t, i) => `${z[i + o] > 1 ? z[i + o] + ' ' : ''}${sub(t)}`).join(' + '), count = e => z.slice(0, L.length).reduce((a, v, i) => a + v * (c[i][e] || 0), 0);
+  return block({ s: 'chemie', title: `${show(L, 0)} → ${show(R, L.length)}`, text: `Probe, auf beiden Seiten gleich viele Atome: ${els.map(e => `${count(e)} ${e}`).join(', ')}.`, note: 'Nur die Zahlen vor den Stoffen ändern, nie die kleinen Zahlen in den Formeln. Zuerst Metalle, dann Nichtmetalle, Wasserstoff und Sauerstoff am Schluss.' });
+}
 const block = d => `<div class="hit" style="background:var(--${COLOR[d.s]})"><b>${d.title}</b><p>${d.text}</p>${d.note ? `<p class="note">${d.note}</p>` : ''}</div>`;
 // Verwandte Begriffe: Einträge, deren Name im Text vorkommt
 function related(list) {
   // nur Hauptwörter, sonst wird aus «strömt» der elektrische Strom
   const body = [...new Set(list.flatMap(d => terms((d.text + ' ' + d.note).replace(/(^|[.:] )\S+/g, ' ').split(/[^\p{L}-]+/u).filter(w => /^\p{Lu}/u.test(w)).join(' '))))], out = [];
-  for (const d of open()) if (!d.el && !list.includes(d) && out.length < 4 && d.alias.slice(0, 2).some(a => a.length === 1 && a[0].length > 3 && body.some(w => eq(w, a[0])))) out.push(d);
-  return out;
+  for (const d of open()) if (!d.el && !list.includes(d) && d.alias.slice(0, 2).some(a => a.length === 1 && a[0].length > 3 && body.some(w => eq(w, a[0])))) out.push(d);
+  // Begriffe aus demselben Fach zuerst
+  return out.sort((a, b) => (b.s === list[0].s) - (a.s === list[0].s)).slice(0, 4);
 }
 const chips = (list, kind = '') => list.length ? `<div class="chips ${kind}">${list.map(d => `<button type="button" data-ask="${esc(d)}">${esc(d)}</button>`).join('')}</div>` : '';
 
@@ -237,9 +314,13 @@ const LEARN = {
   chemie: ['Karteikarten in beide Richtungen: vom Namen zur Formel und zurück.', 'Zu jeder Reaktion die Gleichung aufschreiben und ausgleichen.', 'Rechnungen immer über das Mol führen und Einheiten mitschreiben.'],
   biologie: ['Heft zu, Zelle oder Herz aus dem Kopf zeichnen und beschriften, dann vergleichen.', 'Abläufe in eigenen Worten erklären, zum Beispiel jemandem zu Hause.', 'Fachwörter kurz und oft abfragen, lieber fünfmal 10 Minuten als einmal 50.'],
   physik: ['Fester Ablauf: gegeben, gesucht, Formel, umstellen, einsetzen, Antwort.', 'Zu jeder Formel sagen können, was jeder Buchstabe bedeutet und welche Einheit er hat.', 'Schau, ob das Ergebnis im Alltag überhaupt möglich ist.'],
+  sprachen: ['Zehn Wörter auf einmal, in beide Richtungen, am nächsten Tag und nach einer Woche nochmals.', 'Jede Regel mit drei eigenen Sätzen üben, nicht nur lesen.', 'Serien, Lieder und Chats in der Sprache zählen auch: jeden Tag zehn Minuten.'],
+  geschichte: ['Zu jedem Thema: Ursache, Verlauf, Folge in je einem Satz.', 'Einen Zeitstrahl zeichnen und nur wenige Schlüsseldaten auswendig lernen.', 'Bei Quellen immer fragen: Wer schreibt, für wen und warum?'],
+  deutsch: ['Texte mit Stift lesen: Unbekanntes und Auffälliges anstreichen.', 'Bei Aufsätzen zuerst fünf Minuten planen, dann schreiben.', 'Eigene häufige Fehler sammeln und vor dem Abgeben gezielt danach suchen.'],
+  informatik: ['Selber tippen statt kopieren, und danach etwas verändern.', 'Bei Fehlern die Meldung genau lesen und Zwischenwerte ausgeben.', 'Zuerst auf Papier beschreiben, was das Programm tun soll.'],
   '': ['Dich selber abfragen bringt mehr als nochmals lesen.', 'Kleine Portionen an mehreren Tagen, dazwischen schlafen.', 'Erklär den Stoff laut. Wo du stockst, liegt die Lücke.']
 };
-const TOPICS = { mathe: ['Funktion', 'Quadratische Gleichung', 'Satz des Pythagoras', 'Prozentrechnung'], chemie: ['Atom', 'Mol', 'Säure', 'Redoxreaktion'], biologie: ['Zelle', 'DNA', 'Enzym', 'Fotosynthese'], physik: ['Kraft', 'Energie', 'Elektrischer Strom', 'Beschleunigung'], erde: ['Plattentektonik', 'Treibhauseffekt', 'Mond', 'Stern'] };
+const TOPICS = { mathe: ['Funktion', 'Quadratische Gleichung', 'Satz des Pythagoras', 'Prozentrechnung'], chemie: ['Atom', 'Mol', 'Säure', 'Redoxreaktion'], biologie: ['Zelle', 'DNA', 'Enzym', 'Fotosynthese'], physik: ['Kraft', 'Energie', 'Elektrischer Strom', 'Beschleunigung'], erde: ['Plattentektonik', 'Treibhauseffekt', 'Mond', 'Stern'], deutsch: ['Kommaregeln', 'Die vier Fälle', 'Stilmittel', 'Erörterung'], sprachen: ['If-Sätze', 'Present Perfect', 'Passé composé', 'Subjonctif'], geschichte: ['Französische Revolution', 'Industrielle Revolution', 'Erster Weltkrieg', 'Kalter Krieg'], geografie: ['Schweiz', 'Migration', 'Globalisierung', 'Bevölkerungspyramide'], wirtschaft: ['Angebot und Nachfrage', 'Inflation', 'Direkte Demokratie', 'Vertrag'], informatik: ['Algorithmus', 'Binärsystem', 'Schleife Programmieren', 'Internet'], kultur: ['Kunstepochen', 'Sokrates', 'Dur und Moll', 'Motivation'] };
 const testLabel = a => a ? `Teste mich in ${AREA[a]}` : 'Teste mich';
 const steps = list => `<ol>${list.map(x => `<li>${x}</li>`).join('')}</ol>`;
 const JOKES = ['Zwei Magnete treffen sich. Sagt der eine: «Was soll ich heute bloss anziehen?»', 'Warum kann man Atomen nicht trauen? Weil sie alles ausmachen.', 'Treffen sich zwei Geraden. Sagt die eine: «Beim nächsten Mal gibst du einen aus.»', 'Was macht ein Mathebuch traurig? Seine vielen Probleme.', 'Helium kommt in eine Bar. Der Wirt sagt: «Edelgase bedienen wir nicht.» Helium reagiert nicht.'];
@@ -252,7 +333,7 @@ function modeTips(f) {
   return all.slice(0, 2).map(x => x.d);
 }
 function talk(f, level) {
-  const area = areaOf(f), topic = lookup(f.replace(/\b(mathe\w*|chemie|bio\w*|physik)\b/g, '')).length > 0, short = f.split(/\s+/).length;
+  const area = areaOf(f), topic = lookup(f.replace(/\b(mathe\w*|chemie|bio\w*|physik|deutsch|englisch|franz\w*|geschichte|geografie|latein|informatik|wirtschaft|recht|kunst|musik)\b/g, '')).length > 0, short = f.split(/\s+/).length;
   if (/^(hallo|hoi|hi|hey|salut|sali|ciao|gruezi|guten (tag|morgen|abend))\b/.test(f) && short < 4) return '<p>Hoi! Womit fangen wir an?</p>' + chips(['Teste mich', 'Wie lerne ich am besten?', 'Was kannst du?']);
   if (/^wie geht( e)?s|^wie gehts/.test(f)) return '<p>Als Programm geht es mir immer gleich. Wie geht es dir? Wenn dich etwas stresst, habe ich Tipps dagegen.</p>' + chips(['Ich bin nervös vor der Prüfung', 'Mir ist langweilig']);
   if (/^(tschuess|bye|ciao|bis (bald|morgen|spaeter)|gute nacht|ade)\b/.test(f)) return '<p>Bis bald! Kurz wiederholen, dann eine Pause: So bleibt es hängen.</p>';
@@ -269,8 +350,24 @@ function talk(f, level) {
   if (/konzentrier|konzentration/.test(f) && /\b(ich|mich|mir|besser|lernen)\b/.test(f)) return `<p>Konzentration ist vor allem eine Frage der Umgebung:</p>${steps(['Handy in ein anderes Zimmer, nicht nur umdrehen.', '25 Minuten an einer Sache, dann 5 Minuten bewegen.', 'Vorher aufschreiben, was genau fertig werden soll.', 'Trinken, lüften, und bei Müdigkeit lieber schlafen.'])}` + chips(['Teste mich', 'Ich schiebe alles auf']);
   if (MODE.test(f)) { const t = modeTips(f); return t.map(x => `<div class="hit" style="background:var(--styling)"><b>${x.title}</b><p>${x.text}</p></div>`).join('') + '<p class="src"><a href="#style">Mehr dazu unter Style</a></p>'; }
   if (/was .{0,30}(anziehen|soll ich tragen)|outfit fuer (heute|morgen)/.test(f)) { const l = TIPS.style.filter(t => t[0] === 'Styling'), t = l[Math.floor(Math.random() * l.length)]; return `<div class="hit" style="background:var(--styling)"><b>${t[1]}</b><p>${t[2]}</p></div><p class="src"><a href="#style">Mehr Outfit-Ideen</a></p>`; }
+  if (/(keine|null|fehlt|wenig|mehr) (lust|motivation|bock)|unmotiviert|(motivier|aufraffen).{0,20}(mich|mir)|(mich|mir).{0,20}(motivier|aufraffen)/.test(f) && /\b(ich|mir|mich)\b/.test(f)) return `<p>Lust kommt oft erst nach dem Anfangen. Mach den Anfang darum winzig:</p>${steps(['Nur 5 Minuten, Wecker stellen. Danach darfst du aufhören.', 'Leg alles bereit und fang mit der leichtesten Aufgabe an.', 'Schreib auf, wofür du es machst: ein Ziel, das dir gehört.', 'Danach etwas Schönes, fest eingeplant.'])}` + chips(['Teste mich', 'Was ist Motivation?', 'Wie lerne ich am besten?']);
+  if (/(schlechte|miese|ungenuegende?) (note|noten|pruefung)|(note|pruefung|test).{0,20}(verhauen|vergeigt|versaut|ungenuegend|schlecht)|durchgefallen|provisor/.test(f) && /\b(ich|mir|mich|mein|meine)\b/.test(f)) return `<p>Das ist ärgerlich. Eine Note sagt aber nur etwas über diese eine Prüfung.</p>${steps(['Heute: ärgern erlaubt, dann etwas machen, das guttut.', 'Morgen: Fehler sortieren. Nicht gewusst, nicht verstanden oder verschrieben?', 'Zum häufigsten Fehlertyp drei Aufgaben lösen und die Lehrperson nach dem Rest fragen.', 'Ausrechnen, was du brauchst: «Ich habe 3.5 und 4, welche Note brauche ich für eine 4?»'])}` + chips(['Wie lerne ich am besten?', 'Ich bin nervös vor der Prüfung']);
+  if (/(freunde?|freundinnen?|leute|anschluss|kollegen).{0,20}(finde|gewinn|kennenlern|kennen lern)|(finde|gewinn).{0,20}(freunde?|freundinnen?|anschluss)/.test(f)) return `<p>Freundschaft entsteht meistens durch Zeit, die man oft nebenbei zusammen verbringt.</p>${steps(['Geh dorthin, wo man sich regelmässig sieht: Verein, Freifach, Lerngruppe.', 'Stell eine Frage und hör wirklich zu. Das mögen fast alle.', 'Schlag etwas Kleines vor, zum Beispiel zusammen Mittag essen.', 'Ein Nein heisst selten «Ich mag dich nicht». Versuch es bei jemand anderem nochmals.'])}` + '<p class="src"><a href="#mental">Übungen für Mut und Selbstvertrauen</a></p>';
+  if (/\b(wie spaet|welche uhrzeit|wie viel uhr)/.test(f)) return `<p>Es ist ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })} Uhr.</p>`;
+  if (/\b(welcher tag|welches datum|der wievielte|welchen tag)\b/.test(f)) return `<p>Heute ist ${new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.</p>`;
+  if (/wann (ist|sind|war) .{0,12}(ostern|karfreitag|auffahrt|pfingsten)/.test(f)) {
+    // Osterdatum nach Gauss, Feiertage davon abgezählt
+    const y = +(/\b(19|20)\d\d\b/.exec(f)?.[0] || new Date().getFullYear()), easter = y => { const a = y % 19, d = (19 * a + 24) % 30, e = (2 * (y % 4) + 4 * (y % 7) + 6 * d + 5) % 7; let n = 22 + d + e; if (n === 57 || (d === 28 && e === 6 && a > 10)) n -= 7; return n; }, day = (y, n) => new Date(y, 2, easter(y) + n);
+    const n = /karfreitag/.test(f) ? -2 : /auffahrt/.test(f) ? 39 : /pfingsten/.test(f) ? 49 : 0, name = { 0: 'Ostern', '-2': 'Karfreitag', 39: 'Auffahrt', 49: 'Pfingsten' }[n], year = /\d{4}/.test(f) || day(y, n + 1) > new Date() ? y : y + 1;
+    return `<p>${name} ${year}: ${day(year, n).toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. Ostern ist der erste Sonntag nach dem ersten Vollmond im Frühling.</p>`;
+  }
+  if (/\bangst vor (der |dem |den )?(mathe|chemie|bio|physik|franz|englisch|deutsch|geschichte|latein|schule|vortrag|vortraegen)|(mathe|schul|pruefungs|vortrags)angst/.test(f)) return `<p>Damit bist du nicht allein, und Angst sagt nichts über dein Können.</p>${steps(['Atme vor dem Start zehnmal lang aus: 4 Sekunden ein, 6 Sekunden aus.', 'Fang mit einer Aufgabe an, die du sicher kannst. Der Kopf merkt sich: Es geht.', 'Übe in kleinen Portionen, dafür oft, und ein paarmal mit Wecker wie in der Prüfung.', 'Sag es der Lehrperson. Bleibt die Angst gross, hilft auch der schulpsychologische Dienst.'])}<p class="src"><a href="#mental">Übungen unter Mental</a></p>` + chips([area ? testLabel(area) : 'Teste mich', 'Wie lerne ich am besten?']);
+  if (/\bberufe?n?\b|was (kann|soll|will) ich (werden|studieren)|\bstudium\b|\bstudieren\b/.test(f) && !/was ist ein beruf/.test(f)) return `<p>Mit der Matura kannst du an alle Schweizer Universitäten, für Medizin meist mit Eignungstest. Entscheiden musst du dich noch lange nicht. So findest du heraus, was passt:</p>${steps(['Schreib auf, bei welchen Themen du die Zeit vergisst.', 'Such auf berufsberatung.ch nach Berufen und Studienrichtungen zu diesem Fach.', 'Geh an Besuchstage von Universität, ETH und Fachhochschule oder schnuppere einen Tag.'])}<p class="src">${link('https://www.berufsberatung.ch', 'berufsberatung.ch')}</p>`;
+  if (/\bsex\b|sexualitaet|kuess|kondom|verhuet|erstes mal|selbstbefriedigung/.test(f) && !topic) return '<p>Dazu gibt es Seiten, die für Jugendliche gemacht und fachlich geprüft sind. Bei lilli.ch kannst du auch anonym fragen:</p><p class="src"><a target="_blank" rel="noopener" href="https://www.lilli.ch">lilli.ch</a> <a target="_blank" rel="noopener" href="https://www.feel-ok.ch">feel-ok.ch</a></p>';
+  if (/vergift|verschluckt|giftig.{0,15}gegessen/.test(f) && !/lebensmittel|was ist|kohlen/.test(f)) return '<p>Ist gerade etwas passiert? Ruf sofort Tox Info Suisse an, rund um die Uhr: <a href="tel:145">145</a>. Bei Atemnot oder Bewusstlosigkeit zuerst die <a href="tel:144">144</a>.</p><p>Geht es um die Schule, schreib mir den Namen des Stoffs, zum Beispiel «Kohlenstoffmonoxid».</p>';
+  if (area && !topic && short < 6 && /pruefung|tipps?\b|hilfe|\bhilf|\btest\b|besser|schwierig|schwer\b|muehe|^(mathe(matik)?|chemie|bio(logie)?|physik|deutsch|englisch|franz(i|oesisch)?|geschichte|geo(grafie)?|informatik|musik|kunst|wirtschaft|recht)$/.test(f.replace(/[?!. ]+$/, ''))) return `<p>${LEARN[area] ? `So lernst du ${AREA[area]} am besten:` : 'Das hilft in jedem Fach:'}</p>${steps(LEARN[area] || LEARN[''])}<p>Oder fang mit einem Thema an:</p>` + chips([...TOPICS[area], testLabel(area)]);
   if (/hausaufgabe|\bufzgi|\bhuusi/.test(f)) return `<p>Gern, ich mache sie aber nicht für dich. Das kann ich:</p>${steps(['Fachwörter erklären: Schreib das Wort, das du nicht verstehst.', 'Einheiten umrechnen, Prozente, Terme und Gleichungen mit Rechenweg.', 'Molare Massen berechnen, zum Beispiel von CaCO3.', 'Dich abfragen.'])}` + chips(['72 km/h in m/s', '3x − 7 = 11', testLabel(area)]);
-  if (/(verstehe|kapiere|checke|verstoh|begreife).{0,30}(nicht|nichts|null|gar nicht)|\b(bin|zu) (schlecht|dumm|bloed) (in|fuer)|hasse (mathe|chemie|bio|physik)/.test(f) && !topic && (area || /(verstehe|kapiere|checke) (es |das |gar |einfach )*(nicht|nichts)/.test(f))) return area || !last ? `<p>Das geht vielen so, und meistens fehlt nur ein Baustein. So findest du ihn:</p>${steps(['Such die erste Stelle, an der du aussteigst. Davor liegt die Lücke.', 'Schreib mir das Wort oder den Aufgabentyp, zum Beispiel «Steigung» oder «Mol».', LEARN[area]?.[0] || LEARN[''][2], 'Bleibt es unklar, frag die Lehrperson genau diese Stelle.'])}` + chips([...(TOPICS[area] || ['Teste mich']), ...(area ? [testLabel(area)] : [])]) : simpler(level);
+  if (/(verstehe|kapiere|checke|verstoh|begreife).{0,30}(nicht|nichts|null|gar nicht)|\b(bin|zu) (schlecht|dumm|bloed) (in|fuer)|hasse (mathe|chemie|bio|physik|franz|englisch|deutsch|geschichte|latein)/.test(f) && !topic && (area || /(verstehe|kapiere|checke) (es |das |gar |einfach )*(nicht|nichts)/.test(f))) return area || !last ? `<p>Das geht vielen so, und meistens fehlt nur ein Baustein. So findest du ihn:</p>${steps(['Such die erste Stelle, an der du aussteigst. Davor liegt die Lücke.', 'Schreib mir das Wort oder den Aufgabentyp, zum Beispiel «Steigung» oder «Mol».', LEARN[area]?.[0] || LEARN[''][2], 'Bleibt es unklar, frag die Lehrperson genau diese Stelle.'])}` + chips([...(TOPICS[area] || ['Teste mich']), ...(area ? [testLabel(area)] : [])]) : simpler(level);
   if (/wie (lerne|lern|uebe|repetiere)|lerntipp|lernmethode|besser lernen|richtig lernen|wie .{0,20}\blernen\b/.test(f)) return `<p>${area && LEARN[area] ? `So lernst du ${AREA[area]} am besten:` : 'Das hilft in jedem Fach:'}</p>${steps(LEARN[area] || LEARN[''])}` + chips([testLabel(area), ...(area ? [] : ['Wie lerne ich Mathe?', 'Wie lerne ich Bio?'])]);
   if (last && /einfacher|leichter erklaer|(nochmal|noch einmal|nochmals)|kuerzer|zusammenfass|(verstehe|kapiere|checke) (es|das|ich|gar)|beispiel/.test(f) && !lookup(f).length) return simpler(level);
   return '';
@@ -281,38 +378,65 @@ function simpler(level) {
   return `<p>Nochmals ganz kurz: <b>${esc(d.title)}</b></p><p>${d.text.split(/[.!?] (?=[A-ZÄÖÜ])/)[0].replace(/[.!?]?$/, '.')}</p>${d.note ? `<p><b>Merke:</b> ${d.note}</p>` : ''}${tip ? `<p><b>Beispiel:</b> ${tip.quiz[0]} ${tip.quiz[1]}. ${tip.quiz[4]}</p>` : ''}` + chips(related([d]).map(x => x.title));
 }
 
+// Fragen, die fast nur aus Füllwörtern bestehen
+const SPECIAL = [[/\bdass?\b.{0,12}\b(oder|und)\b.{0,12}\bdass?\b|^das dass$|(schreib|braucht|kommt|nimmt).{0,24}\b(dass|das mit (einem|zwei|doppel).?s)$/, 'Das oder dass'], [/\bseit\b.{0,12}\b(oder|und)\b.{0,12}\bseid\b|\bseid\b.{0,12}\b(oder|und)\b.{0,12}\bseit\b/, 'Seid oder seit'], [/^was ist (das )?leben$|^wann lebt etwas/, 'Kennzeichen des Lebens'], [/durch (null|0) teilen|geteilt durch (null|0)$/, 'Durch null teilen'], [/^(was ist )?(das )?es ich ueber-?ich/, 'Sigmund Freud'], [/^(wie|warum) (muss|soll) man .{0,20}abstimmen/, 'Direkte Demokratie']];
+const LANG = { englisch: ['en', 'englisch-deutsch'], franzoesisch: ['fr', 'französisch-deutsch'], italienisch: ['it', 'italienisch-deutsch'], spanisch: ['es', 'spanisch-deutsch'], latein: ['la', ''] };
+// «Was heisst Zelle auf Englisch?»: Wörterbuch verlinken, Fachwörter über die Sprachlinks von Wikipedia
+function translate(q) {
+  const m = /^(?:was heisst|was heißt|wie heisst|wie heißt|wie sagt man|übersetz\w*|uebersetz\w*|was ist)?\s*(?:das wort |auf (?:englisch|französisch|italienisch|spanisch|latein) )?[«"„]?(.+?)[»"“]?\s+(?:auf|in|ins)\s+(englisch|französisch|franzoesisch|italienisch|spanisch|latein|deutsch)\w*[?.! ]*$/i.exec(q.trim()); if (!m || m[1].length > 60 || (!/^(was|wie|übersetz|uebersetz)/i.test(q.trim()) && !/\sauf\s+\S+$/.test(q.trim().replace(/[?.! ]+$/, ''))) || /^(wie|warum|was|wer|teste|ich|unterschied)\b/i.test(m[1])) return null;
+  const word = m[1].trim(), to = fold(m[2]), book = word => open().find(d => !d.el && d.names.some(n => fold(n) === fold(word))), leo = (dir, name) => link(`https://dict.leo.org/${encodeURI(dir)}/${encodeURIComponent(word)}`, name);
+  if (to === 'deutsch') return { html: `<p>«${esc(word)}» schlägst du am besten im Wörterbuch nach:</p><p class="src">${leo('englisch-deutsch', 'Englisch')} ${leo('französisch-deutsch', 'Französisch')} ${leo('italienisch-deutsch', 'Italienisch')} ${leo('spanisch-deutsch', 'Spanisch')}</p>` };
+  const [code, dir] = LANG[to], d = book(word), name = m[2][0].toUpperCase() + m[2].slice(1).toLowerCase(), dict = dir ? leo(dir, `${name} bei Leo`) : link('https://de.pons.com/%C3%BCbersetzung/deutsch-latein/' + encodeURIComponent(word), 'Latein bei Pons');
+  return { html: `<p>«${esc(word)}» auf ${name}:</p><p class="src">Wörterbuch: ${dict}</p>`, online: async () => {
+    try { const p = (await api('redirects=1&prop=langlinks&lllang=' + code + '&titles=' + encodeURIComponent(d ? d.src : word[0].toUpperCase() + word.slice(1)))).find(p => p.langlinks?.length); return p ? `<div class="hit web"><b>${esc(p.langlinks[0].title.replace(/ \(.*\)$/, ''))}</b><p>So heisst der Wikipedia-Artikel zu «${esc(p.title)}». Bei Fachwörtern stimmt das meistens. Für Alltagswörter nimm das Wörterbuch.</p></div>` : ''; } catch { return ''; }
+  } };
+}
+
 // Sofortige Antwort ohne Netz: { html, online: Funktion für die Ergänzung oder null }
+const keysOf = q => [...new Set(words(q).filter(useful).flatMap(expand).map(stem))];
 function quick(q, level) {
   q = q.replace(/\bleite(?:t|n|st)?\b(.*)\bab\b/i, 'ableiten $1');
+  q = q.replace(/^(?:was ist |wie (?:heisst|lautet|ist) )?(?:das |die )?(?:element|chemische |chemisches )?(?:symbol|abkürzung|zeichen) (?:von|für) (?=\p{Lu}\p{Ll}+[?. ]*$)/iu, '');
   const f = fold(q);
   if (HELP.test(f)) return { html: HELPTEXT };
-  if (HARM.test(f)) return { html: '<p>Dabei helfe ich nicht, das ist gefährlich. Bei Vergiftungen hilft Tox Info Suisse rund um die Uhr: <a href="tel:145">145</a>.</p>' };
+  if (HARM.test(f) && !/^(wann|wer|warum|wo)\b/.test(f)) return { html: '<p>Dabei helfe ich nicht, das ist gefährlich. Bei Vergiftungen hilft Tox Info Suisse rund um die Uhr: <a href="tel:145">145</a>.</p>' };
   if (test) { const a = checkTest(q); if (a) return a; test = null; }
   if (/^(teste|quiz|frag|pruef)\w* (mich|mi)\b|^(quiz|abfragen)$|^mach (ein|mit mir ein) quiz/.test(f)) return nextTest(areaOf(f));
   if (/^(danke|merci|super|cool|ok|okay)\b/.test(f) && f.split(' ').length < 5) return { html: '<p>Gern! Was möchtest du als Nächstes wissen?</p>' + chips(last ? ['Teste mich in ' + AREA[last.s]] : ['Teste mich']) };
+  const eqn = balance(q); if (eqn) return { html: eqn };
+  const calc = window.Formeln?.extra(q); if (calc) return { html: block({ ...calc, title: esc(calc.title), text: esc(calc.text) }) + (calc.k && byTitle(calc.k) ? chips([calc.k]) : '') };
   const sum = window.Rechner?.solve(q);
   if (sum) return { html: block({ ...sum, title: esc(sum.title), s: 'mathe' }) };
-  if (/was (kannst|weisst) du|wer bist du/.test(f)) return { html: `<p>Ich kenne ${open().length} Begriffe aus Biologie, Chemie, Physik, Erde und Weltall und Mathematik, auch alle 118 Elemente. Ich vergleiche Begriffe, frage dich ab, rechne Einheiten, Prozente, Gleichungen und molare Massen mit Rechenweg und suche bei Wikipedia. Ich bin keine künstliche Intelligenz.</p>` + chips(['Teste mich', '25 °C in Kelvin', '3x − 7 = 11', 'Unterschied Bakterien und Viren']) };
+  const mole = amount(q); if (mole) return { html: mole };
+  const task = window.Formeln?.solve(q); if (task) return { html: block({ ...task, title: esc(task.title), text: esc(task.text) }) + (task.k && byTitle(task.k) ? chips([task.k]) : '') };
+  const place = window.Laender?.find(q); if (place) { last = { title: place.title, src: place.src, s: place.s, names: [place.title], alias: [], text: place.text, note: place.note }; return { html: block(place), online: () => online(place.src, [], { src: place.src }) }; }
+  const verb = window.Sprachen?.find(q); if (verb) return { html: block(verb) + chips([verb.k]) + `<p class="src">Nachschlagen: ${wikiLink(verb.src, verb.src + ' (Wikipedia)')}</p>` };
+  const other = translate(q); if (other) return other;
+  const known = SPECIAL.find(([re]) => re.test(f.replace(/[?!. ]+$/, ''))); if (known) { last = byTitle(known[1]); return { html: block(last) + `<p class="src">Nachschlagen: ${wikiLink(last.src, last.src.replace(/ \(.*\)$/, '') + ' (Wikipedia)')}</p>` }; }
+  if (/^(der |die )?weltkriege?$/.test(f.replace(/[?!. ]+$/, ''))) return { html: ['Erster Weltkrieg', 'Zweiter Weltkrieg'].map(t => block(last = byTitle(t))).join('') };
+  if (/was (kannst|weisst) du|wer bist du/.test(f)) return { html: `<p>Ich kenne ${open().length} Begriffe aus allen Gymi-Fächern, auch alle 118 Elemente. Das kann ich:</p>${steps(['Begriffe erklären und vergleichen.', 'Dich abfragen, zum Beispiel «Teste mich in Geschichte».', 'Rechnen mit Rechenweg: Einheiten, Prozente, Gleichungen, Ableitungen, Integrale, Mittelwerte und Noten.', 'Textaufgaben mit Formeln, zum Beispiel «Kraft bei 5 kg und 2 m/s²».', 'Chemie: molare Massen, Stoffmengen und Reaktionsgleichungen ausgleichen.', 'Nachschlagen: alle Hauptstädte, die 26 Kantone, Verbformen in Englisch und Französisch.', 'Bei Wikipedia die passende Stelle suchen.'])}<p>Ich bin keine künstliche Intelligenz und kann danebenliegen.</p>` + chips(['Teste mich', '2x + y = 5, x − y = 1', 'H2 + O2 → H2O', 'Unterschied Bakterien und Viren']) };
   const chat = talk(f, level);
   if (chat) return { html: chat };
   // Persönliche Sätze ohne Fachwort: nicht ins Netz schicken und keinen Fachtipp erzwingen
   const mood = /\bich (bin|fuehle|fuehl|habe|hab|will|mag|werde)\b|^(mir|mich) /.test(f) && !/^(was|wie|warum|wieso|wer|wo)\b/.test(f);
-  const mass = molar(q);
+  const mass = /\bww ?[12]\b/.test(f) ? '' : molar(q);
   let list = pickTerms(q);
   if (!terms(q).length || (/^(mehr|genauer|noch mehr|weiter|ausfuehrlich)/.test(f) && !list.length)) {
     if (!last) return { html: '<p>Schreib mir ein Stichwort oder eine ganze Frage, zum Beispiel «Was ist eine Säure?».</p>' };
-    return { html: `<p>Mehr zu ${esc(last.title)}:</p>` + chips(related([last]).map(d => d.title)), online: () => online(last.title, [], { src: last.src }) };
+    return { html: `<p>Mehr zu ${esc(last.title)}:</p>` + chips(related([last]).map(d => d.title)), online: () => online(last.title, [], { src: last.src, long: true }) };
   }
+  // Nachfrage zum letzten Begriff: «Wann lebte er?», «Wo findet das statt?»
+  if (last && !list.length && f.split(/\s+/).length < 9 && /^(und )?(was|wie|wer|wann|wo|warum|wieso|woher|welche\w*|wozu)\b/.test(f) && /\b(er|sie|es|das|dies\w*|dabei|davon|dafuer|damit|daran|darin|dort|ihn|ihm|ihr|sein|seine)\b/.test(f.replace(/\b(gibt|geht) es\b|\bes (gibt|geht)\b/g, ''))) { const d = last; return { html: `<p>Zu <b>${esc(d.title)}</b>:</p>`, online: () => online(d.title, keysOf(q), { src: d.src, ask: f }) }; }
   // «Element 79», «Ordnungszahl 26»
   const no = /\b(?:element|ordnungszahl|protonen)\D{0,12}(\d{1,3})$|(\d{1,3}) protonen/.exec(f.replace(/[?!. ]+$/, ''));
   if (no && !mass) { const d = open().filter(d => d.el)[(no[1] || no[2]) - 1]; if (d) list = [{ d, cover: 1 }]; }
   // Elementsymbol allein: «Fe», «Was ist Na?»
   if (!list.length && !mass) { const w = q.trim().split(/[^\p{L}]+/u).filter(Boolean), d = open().find(d => d.el && w.some((x, n) => x === d.sym && (w.length === 1 || n > 0) && !STOP.has(x.toLowerCase()))); if (d) list = [{ d, cover: 1 }]; }
-  const keys = [...new Set(words(q).filter(useful).flatMap(expand).map(stem))], own = ownTips(keys, level).filter(d => !mood || d.s === 'mental' || d.s === 'style'), top = own[0];
+  const keys = keysOf(q), own = ownTips(keys, level).filter(d => !mood || d.s === 'mental' || d.s === 'style'), top = own[0];
   if (mood && !top && !list.length && !mass) return { html: '<p>Das verstehe ich nicht genau. Geht es um dich, findest du Übungen unter <a href="#mental">Mental</a>. Reden kannst du mit jemandem, dem du vertraust, oder rund um die Uhr mit Pro Juventute: <a href="tel:147">147</a>.</p><p>Geht es um die Schule, schreib mir ein Fachwort.</p>' };
-  const feel = top && (top.s === 'mental' || top.s === 'style') && !(list.length && list[0].cover >= .5) && !mass;
+  const feel = top && (top.s === 'mental' || top.s === 'style') && (mood || !(list.length && list[0].cover >= .5)) && !mass;
   // Treffer nur an einem Nebenwort: ein passender Tipp ist dann besser
-  if (list.length && list[0].cover < .5 && top) list = [];
+  if (list.length === 1 && list[0].cover < .5 && top) list = [];
   if (feel) list = [];
   if (!list.length && !mass && !feel && (!top || terms(q).length === 1)) {
     const t = typo(q);
@@ -322,8 +446,10 @@ function quick(q, level) {
   if (found.length) last = found[0];
   const asked = /molar|molmasse|g\/mol/.test(f); // nur nach der Masse gefragt: Rechnung zuerst
   let html = asked ? mass : '';
-  if (found.length) html += (list[0].cover < .5 ? '<p>Vielleicht hilft dir das:</p>' : '') + found.map(block).join('');
+  if (found.length) html += (list[0].cover < .51 && !own.length ? '<p>Vielleicht hilft dir das:</p>' : '') + found.map(block).join('');
   if (!asked) html += mass;
+  const sheet = window.Formeln?.find(q);
+  if (sheet && (/\bformeln?\b/.test(f) || !found.length)) html += block({ s: sheet.s, title: 'Formeln: ' + sheet.k, text: sheet.list.map(esc).join('<br>'), note: 'Schreib mir die Werte mit Einheiten, dann rechne ich es vor.' });
   // Neben einem sicheren Begriff nur ein Tipp aus demselben Fach, der wirklich davon handelt
   const tips = own.filter(d => !found.length || (d.title !== 'Wusstest du?' && d.s === found[0].s && d.p > .8)).slice(0, found.length ? 1 : 2);
   if (tips.length && found.length < 2 && !mass) html += `<p>${found.length ? 'Aus deinen Tipps:' : 'Dazu habe ich etwas in deinen Tipps:'}</p>` + tips.map(d => `<div class="hit" style="background:var(--${d.s})"><b>${d.title}</b><p>${d.text}</p>${d.ex ? `<p><b>Übung:</b> ${d.ex}</p>` : ''}</div>`).join('');
@@ -333,13 +459,21 @@ function quick(q, level) {
   if (found.length > 1) return { html: html + `<p class="src">Nachschlagen: ${found.map(d => wikiLink(d.src, d.src.replace(/ \(.*\)$/, ''))).join(' ')}</p>` };
   if (mass) return { html: html + (found.length ? `<p class="src">Nachschlagen: ${wikiLink(found[0].src, found[0].src.replace(/ \(.*\)$/, '') + ' (Wikipedia)')}</p>` : '') };
   html += chips(related(found).map(d => d.title));
-  const sure = found.length && list[0].cover >= .5;
-  return { html, online: () => online(plain, keys, sure ? { src: found[0].src } : top && !top.url ? { src: top.src, search: true } : { search: true }) };
+  const sure = found.length && list[0].cover > .5;
+  return { html, online: () => online(plain, keys, sure ? { src: found[0].src, ask: f, names: found[0].names.join(' ') } : found.length ? { search: true, ask: f } : top && !top.url ? { src: top.src, search: true, ask: f } : { search: true, ask: f }) };
 }
 
-// Ergänzung von Wikipedia. opt.src = bekannter Artikel, opt.search = zusätzlich suchen
+// Ergänzung von Wikipedia. opt.src = bekannter Artikel, opt.search = zusätzlich suchen, opt.ask = Frage für die passende Stelle, opt.long = ausführlich
 async function online(plain, keys, opt) {
+  const quote = (hit, title) => hit ? `<p>Passende Stelle im Artikel${hit.head ? `, Abschnitt «${esc(hit.head)}»` : ''}:</p><div class="hit web"><b>${esc(title)}</b><p>${esc(hit.text)}</p><p>${wikiLink(title, 'Ganzen Artikel auf Wikipedia lesen')}</p></div>` : '';
   try {
+    if (opt.long || (opt.src && opt.ask && !opt.search)) {
+      const parts = await article(opt.src), name = opt.src.replace(/ \(.*\)$/, ''), hit = opt.long ? null : passage(parts, keys, opt.ask, name + ' ' + (opt.names || plain)), intro = shorten(parts[0].text, opt.long ? 900 : 260);
+      if (!hit && !intro) return online(plain, keys, { search: true, ask: opt.ask }); // falscher Titel oder mehrdeutig: suchen
+      if (hit) return quote(hit, opt.src) + web(plain);
+      const heads = opt.long ? parts.filter(p => p.top).slice(0, 8) : [];
+      return `<p>Online dazu:</p><div class="hit web"><b>${esc(opt.src)}</b><p>${esc(intro)}</p><p>${wikiLink(opt.src, 'Ganzen Artikel auf Wikipedia lesen')}</p></div>${heads.length ? `<p class="src">Abschnitte: ${heads.map(p => link(WIKI + 'index.php?title=' + encodeURIComponent(opt.src) + '#' + encodeURIComponent(p.head.replace(/ /g, '_')), p.head)).join(' ')}</p>` : ''}` + web(plain);
+    }
     // Artikel direkt nachschlagen und zugleich suchen: Fällt eines aus, trägt das andere
     const title = opt.src || (keys.length === 1 ? plain[0].toUpperCase() + plain.slice(1) : '');
     const find = () => wiki('generator=search&gsrlimit=5&gsrsearch=' + encodeURIComponent(plain));
@@ -351,7 +485,9 @@ async function online(plain, keys, opt) {
     if (fail && !exact.length && !hits.length) throw fail.reason;
     const list = [...exact, ...(keys.length > 1 ? rank(hits, keys) : hits)].filter((p, i, a) => a.findIndex(x => x.title === p.title) === i);
     const best = list.find(p => p.text), sure = best && (exact.includes(best) || keys.length === 1 || best.v > .5), more = list.filter(p => p !== best).slice(0, 3);
-    let html = best ? `<p>${sure ? 'Online dazu:' : 'Ich bin nicht sicher, aber das könnte passen:'}</p><div class="hit web"><b>${esc(best.title)}</b><p>${esc(best.text)}</p><p>${wikiLink(best.title, 'Ganzen Artikel auf Wikipedia lesen')}</p></div>`
+    // Erst im besten Artikel nach der genauen Stelle suchen, sonst seine Einleitung zeigen
+    let hit = null; if (best && opt.ask && (keys.length > 1 || KIND.some(([re]) => re.test(opt.ask)))) try { hit = passage(await article(best.title), keys, opt.ask, best.title); } catch { /* Einleitung genügt */ }
+    let html = hit ? quote(hit, best.title) : best ? `<p>${sure ? 'Online dazu:' : 'Ich bin nicht sicher, aber das könnte passen:'}</p><div class="hit web"><b>${esc(best.title)}</b><p>${esc(best.text)}</p><p>${wikiLink(best.title, 'Ganzen Artikel auf Wikipedia lesen')}</p></div>`
       : opt.src ? `<p class="src">Nachschlagen: ${wikiLink(opt.src, opt.src.replace(/ \(.*\)$/, '') + ' (Wikipedia)')}</p>` : '<p>Online habe ich dazu nichts gefunden. Versuch es mit einem einzelnen Stichwort.</p>';
     if (more.length) html += `<p class="src">Auch möglich: ${more.map(p => wikiLink(p.title)).join(' ')}</p>`;
     return html + web(plain);
@@ -377,7 +513,7 @@ async function ask(q) {
 $('askbot').onsubmit = e => { e.preventDefault(); $('frage').blur(); ask($('frage').value); };
 $('asks').innerHTML = START.map(q => `<button type="button">${q}</button>`).join('');
 $('asks').onclick = e => { const b = e.target.closest('button'); if (b) ask(b.textContent); };
-log.push({ who: 'bot', html: `<p>Hoi! Ich kenne über ${Math.floor(Object.values(WISSEN).reduce((n, t) => n + t.trim().split('\n').length, 118) / 50) * 50} Begriffe aus Bio, Chemie, Physik, Erde und Weltall und Mathe. Frag mich etwas, lass mich rechnen oder schreib «Teste mich».</p>` });
+log.push({ who: 'bot', html: `<p>Hoi! Ich kenne über ${Math.floor(Object.values(WISSEN).reduce((n, t) => n + t.trim().split('\n').length, 118) / 50) * 50} Begriffe aus allen Gymi-Fächern. Frag mich etwas, lass mich rechnen oder schreib «Teste mich».</p>` });
 draw();
 document.addEventListener('click', e => { const b = e.target.closest('[data-ask]'); if (b) ask(b.dataset.ask); });
 // Themenliste zum Stöbern, erst beim Aufklappen gefüllt
