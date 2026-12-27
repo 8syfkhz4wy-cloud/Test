@@ -30,7 +30,7 @@
 <section id="v-heute">
 <div class="hero">
 <div class="hello"><p class="brand">Brain &amp; Beauty</p><h1 id="hello">Hoi</h1><form id="ask" class="ask" hidden><label for="name1">Wie heisst du?<input id="name1" maxlength="20" autocomplete="given-name" required></label><button class="main">Los</button></form><p id="status"></p></div>
-<svg class="route" viewBox="290 0 620 460" preserveAspectRatio="xMidYMax meet" role="group" aria-label="Deine Fahrt von heute">
+<svg class="route" viewBox="264 0 640 460" preserveAspectRatio="xMidYMax meet" role="group" aria-label="Deine Fahrt von heute">
 <defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe08a"/><stop offset="1" stop-color="#ff5fa2"/></linearGradient><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff8f8a"/><stop offset="1" stop-color="#8b3fa8"/></linearGradient><linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffb3a1"/><stop offset="1" stop-color="#e8609a"/></linearGradient></defs>
 <circle cx="600" cy="196" r="98" fill="url(#sun)"/>
 <g class="drift" fill="#ffd0c4" opacity=".55"><path transform="translate(175 40) scale(1.1)" d="M14 40a14 14 0 0 1 2-28 26 26 0 0 1 48-6 20 20 0 0 1 34 8 13 13 0 0 1 4 26z"/><path transform="translate(765 70) scale(1)" d="M14 40a14 14 0 0 1 2-28 26 26 0 0 1 48-6 20 20 0 0 1 34 8 13 13 0 0 1 4 26z"/><path transform="translate(1180 30) scale(1.4)" d="M14 40a14 14 0 0 1 2-28 26 26 0 0 1 48-6 20 20 0 0 1 34 8 13 13 0 0 1 4 26z"/><path transform="translate(400 118) scale(0.75)" d="M14 40a14 14 0 0 1 2-28 26 26 0 0 1 48-6 20 20 0 0 1 34 8 13 13 0 0 1 4 26z"/></g>
@@ -56,11 +56,13 @@
 
 <section id="v-quiz" class="band" hidden>
 <div id="quiz"></div>
+<div id="lookup">
 <h2 style="margin-top:56px">Alle Tipps nachschlagen</h2>
 <div class="find"><label for="search">Suche<input id="search" type="search" placeholder="z. B. Pythagoras, pH, Osmose"></label><div class="chips" id="chips"></div></div>
 <div class="tips" id="list"></div>
 <h2 style="margin-top:56px">Gute Lernseiten</h2>
 <ul class="links"><li><a href="https://de.serlo.org/mathe">Serlo</a>Mathematik und Biologie mit Aufgaben und Lösungen, gratis</li><li><a href="https://www.leifiphysik.de">LEIFIphysik</a>Physik mit Animationen, Versuchen und Aufgaben</li><li><a href="https://www.leifichemie.de">LEIFIchemie</a>Chemie nach Themen geordnet</li><li><a href="https://de.wikipedia.org">Wikipedia</a>Gut für den Überblick, die Belege stehen unten im Artikel</li></ul>
+</div>
 </section>
 
 <section id="v-fragen" class="band" hidden>
@@ -74,13 +76,13 @@
 
 <section id="v-style" class="band" hidden>
 <h1>Dein Style</h1><p class="lead">Trends für 2027, einfache Pflege und Outfit-Ideen. Alles ist ein Angebot: Du entscheidest, was zu dir passt.</p>
-<div class="chips" id="stylechips" style="margin-top:20px"></div>
+<div class="chips" id="stylechips" style="margin-top:20px"></div><h2 class="hid">Style-Tipps</h2>
 <div class="tips" id="styles"></div>
 </section>
 
 <section id="v-pruefungen" class="band" hidden>
 <h1>Prüfungen</h1><p class="lead">Trag Fach und Datum ein. Du siehst jeden Tag, welcher Lernschritt jetzt dran ist.</p>
-<form id="form"><label for="fach">Fach<select id="fach"><option value="mathe">Mathematik</option><option value="chemie">Chemie</option><option value="biologie">Biologie</option><option value="physik">Physik</option><option value="mental">Anderes Fach</option><option value="matura">Maturaprüfung</option></select></label>
+<form id="form"><label for="fach">Fach<select id="fach"><option value="mathe">Mathematik</option><option value="chemie">Chemie</option><option value="biologie">Biologie</option><option value="physik">Physik</option><option value="deutsch">Deutsch</option><option value="franz">Französisch</option><option value="englisch">Englisch</option><option value="italienisch">Italienisch</option><option value="latein">Latein</option><option value="geschichte">Geschichte</option><option value="geografie">Geografie</option><option value="wirtschaft">Wirtschaft und Recht</option><option value="informatik">Informatik</option><option value="mental">Anderes Fach</option><option value="matura">Maturaprüfung</option></select></label>
 <label for="thema">Thema<input id="thema" maxlength="80" required autocomplete="off" placeholder="z. B. Lineare Funktionen"></label>
 <label for="datum">Datum<input id="datum" type="date" required></label><button class="main">Eintragen</button></form>
 <div id="exams" style="margin-top:28px"></div>
@@ -124,6 +126,7 @@
 <script src="wissen-natur.js"></script>
 <script src="wissen-faecher.js"></script>
 <script src="rechner.js"></script>
+<script src="algebra.js"></script>
 <script src="formeln.js"></script>
 <script src="laender.js"></script>
 <script src="sprachen.js"></script>

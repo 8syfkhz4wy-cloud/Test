@@ -20,6 +20,10 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Jede Veröffentlichung bekommt eine eigene Kennung, damit installierte Apps sie bemerken
+      - run: |
+          sed -i "s/^const BUILD = ''/const BUILD = '-${GITHUB_SHA::7}'/" sw.js
+          grep -q "^const BUILD = '-" sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

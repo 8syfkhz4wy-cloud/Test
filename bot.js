@@ -101,7 +101,7 @@ function passage(parts, keys, f, names) {
 const HELP = /suizid|selbstmord|umbringen|bring mich um|nicht mehr leben|(lust|kraft|sinn).{0,12}zu leben|kann nicht mehr$|(will|moechte|wuerde).{0,20}sterben|ritze mich|mich.{0,12}ritz|selbstverletz|verletze mich|missbrauch|vergewaltig|magersucht|bulimie|schlaegt mich|werde.{0,12}geschlagen|gemobbt|mobbing|bin.{0,15}wertlos|hasse mich/;
 const HELPTEXT = `<p><b>Das klingt wichtig. Du musst damit nicht allein bleiben.</b></p><p>Sprich mit einem Menschen, dem du vertraust. Bei Pro Juventute ist rund um die Uhr jemand für dich da, gratis und vertraulich:</p><p class="call"><a href="tel:147">147 anrufen</a><a target="_blank" rel="noopener" href="https://www.147.ch">147.ch öffnen</a></p><p>Bist du oder jemand anderes gerade in Gefahr, ruf <a href="tel:144">144</a> (Ambulanz) oder <a href="tel:117">117</a> (Polizei) an.</p>`;
 
-const START = ['Teste mich', 'Französische Revolution', 'Warum schwimmt Eis?', 'Ableitung von x³ + 2x', 'Ich bin nervös vor der Prüfung'];
+const START = ['Teste mich', 'Französische Revolution', 'Warum schwimmt Eis?', 'Gib mir eine Rechenaufgabe', '5/6 : 2/3', 'Ich bin nervös vor der Prüfung'];
 const log = [];
 let busy = false;
 const say = (who, html) => { log.push({ who, html }); draw(); };
@@ -140,7 +140,7 @@ function element(line, n) {
   const start = [0, 2, 10, 18, 36, 54, 86].filter(x => x < z).pop(), period = [0, 2, 10, 18, 36, 54, 86].indexOf(start) + 1, k = z - start;
   const group = z === 2 ? 18 : period === 1 ? 1 : period < 4 ? (k < 3 ? k : k + 10) : period < 6 ? k : k < 3 ? k : k < 17 ? 0 : k - 14;
   const kind = (GROUPS.find(([l]) => l.includes(z)) || [0, group === 0 ? (period === 6 ? 'Lanthanoid' : 'Actinoid') : group > 2 && group < 13 ? 'Übergangsmetall' : 'Metall'])[1];
-  return { s: 'chemie', sym, title: `${name} (${sym})`, src: name, el: true,
+  return { s: 'chemie', sym, z, group, kind, name, title: `${name} (${sym})`, src: name, el: true,
     text: `${ELEMENTINFO[sym] ? ELEMENTINFO[sym] + ' ' : ''}Element Nummer ${z}, ${kind}. Ein Atom hat ${z} ${z === 1 ? 'Proton' : 'Protonen'} im Kern. Periode ${period}${group ? ', Gruppe ' + group : ''}.`,
     note: m[0] === '[' ? `Radioaktiv, es gibt kein stabiles Isotop. Massenzahl eines langlebigen Isotops: ${mass}.` : `Molare Masse: ${m} g/mol`, names: [name, name + ' Element'] };
 }
@@ -197,8 +197,40 @@ function typo(q) {
   return best;
 }
 // Molare Masse: H2SO4, Ca(OH)2, CuSO4 …
-const FORMULA = { wasser: 'H2O', kochsalz: 'NaCl', natriumchlorid: 'NaCl', kohlenstoffdioxid: 'CO2', kohlendioxid: 'CO2', glucose: 'C6H12O6', glukose: 'C6H12O6', traubenzucker: 'C6H12O6', ethanol: 'C2H6O', methan: 'CH4', ammoniak: 'NH3', salzsaeure: 'HCl', schwefelsaeure: 'H2SO4', salpetersaeure: 'HNO3', essigsaeure: 'C2H4O2', natronlauge: 'NaOH', natriumhydroxid: 'NaOH', kalk: 'CaCO3', calciumcarbonat: 'CaCO3', sauerstoff: 'O2', stickstoff: 'N2', wasserstoff: 'H2', chlorgas: 'Cl2' };
-const SUBSTANCE = { H2O: 'Wasser', NaCl: 'Natriumchlorid (Kochsalz)', CO2: 'Kohlenstoffdioxid', CO: 'Kohlenstoffmonoxid', C6H12O6: 'Glucose (oder Fructose)', C2H6O: 'die Summenformel von Ethanol', CH4: 'Methan', C2H6: 'Ethan', C3H8: 'Propan', C2H4: 'Ethen', NH3: 'Ammoniak', HCl: 'Chlorwasserstoff, in Wasser gelöst Salzsäure', H2SO4: 'Schwefelsäure', HNO3: 'Salpetersäure', H3PO4: 'Phosphorsäure', H2CO3: 'Kohlensäure', NaOH: 'Natriumhydroxid, in Wasser gelöst Natronlauge', KOH: 'Kaliumhydroxid', CaCO3: 'Calciumcarbonat (Kalk)', NaHCO3: 'Natriumhydrogencarbonat (Natron)', H2O2: 'Wasserstoffperoxid', O2: 'Sauerstoffgas', O3: 'Ozon', N2: 'Stickstoffgas', H2: 'Wasserstoffgas', Cl2: 'Chlorgas', SO2: 'Schwefeldioxid', NO2: 'Stickstoffdioxid', N2O: 'Lachgas', MgO: 'Magnesiumoxid', Fe2O3: 'Eisen(III)-oxid, der Hauptbestandteil von Rost', SiO2: 'Siliciumdioxid (Quarz)', CuSO4: 'Kupfer(II)-sulfat', AgCl: 'Silberchlorid', CaO: 'Calciumoxid (Branntkalk)', KNO3: 'Kaliumnitrat' };
+const FORMULA = { wasser: 'H2O', kochsalz: 'NaCl', natriumchlorid: 'NaCl', kohlenstoffdioxid: 'CO2', kohlendioxid: 'CO2', glucose: 'C6H12O6', glukose: 'C6H12O6', traubenzucker: 'C6H12O6', ethanol: 'C2H6O', methan: 'CH4', ammoniak: 'NH3', salzsaeure: 'HCl', schwefelsaeure: 'H2SO4', salpetersaeure: 'HNO3', essigsaeure: 'C2H4O2', natronlauge: 'NaOH', natriumhydroxid: 'NaOH', kalk: 'CaCO3', calciumcarbonat: 'CaCO3', sauerstoff: 'O2', stickstoff: 'N2', wasserstoff: 'H2', chlorgas: 'Cl2', phosphorsaeure: 'H3PO4', kohlensaeure: 'H2CO3', ozon: 'O3', wasserstoffperoxid: 'H2O2', natron: 'NaHCO3', backpulver: 'NaHCO3', rost: 'Fe2O3', quarz: 'SiO2', sand: 'SiO2', lachgas: 'N2O', kohlenmonoxid: 'CO', propan: 'C3H8', butan: 'C4H10', benzol: 'C6H6', methanol: 'CH4O', alkohol: 'C2H6O', saccharose: 'C12H22O11', haushaltszucker: 'C12H22O11', zucker: 'C12H22O11', fructose: 'C6H12O6', essig: 'C2H4O2', branntkalk: 'CaO', gips: 'CaSO4', harnstoff: 'CH4N2O', aceton: 'C3H6O', kalilauge: 'KOH', aluminiumoxid: 'Al2O3', soda: 'Na2CO3', magnesiumsulfat: 'MgSO4', calciumchlorid: 'CaCl2', kaliumchlorid: 'KCl' };
+const SUBSTANCE = { H2O: 'Wasser', NaCl: 'Natriumchlorid (Kochsalz)', CO2: 'Kohlenstoffdioxid', CO: 'Kohlenstoffmonoxid', C6H12O6: 'Glucose (oder Fructose)', C2H6O: 'die Summenformel von Ethanol', CH4: 'Methan', C2H6: 'Ethan', C3H8: 'Propan', C2H4: 'Ethen', NH3: 'Ammoniak', HCl: 'Chlorwasserstoff, in Wasser gelöst Salzsäure', H2SO4: 'Schwefelsäure', HNO3: 'Salpetersäure', H3PO4: 'Phosphorsäure', H2CO3: 'Kohlensäure', NaOH: 'Natriumhydroxid, in Wasser gelöst Natronlauge', KOH: 'Kaliumhydroxid', CaCO3: 'Calciumcarbonat (Kalk)', NaHCO3: 'Natriumhydrogencarbonat (Natron)', H2O2: 'Wasserstoffperoxid', O2: 'Sauerstoffgas', O3: 'Ozon', N2: 'Stickstoffgas', H2: 'Wasserstoffgas', Cl2: 'Chlorgas', SO2: 'Schwefeldioxid', NO2: 'Stickstoffdioxid', N2O: 'Lachgas', MgO: 'Magnesiumoxid', Fe2O3: 'Eisen(III)-oxid, der Hauptbestandteil von Rost', SiO2: 'Siliciumdioxid (Quarz)', CuSO4: 'Kupfer(II)-sulfat', AgCl: 'Silberchlorid', CaO: 'Calciumoxid (Branntkalk)', KNO3: 'Kaliumnitrat', C4H10: 'Butan', C6H6: 'Benzol', CH4O: 'Methanol (Struktur: CH₃OH), giftig', C12H22O11: 'Saccharose, der Haushaltszucker', C2H4O2: 'Essigsäure (Struktur: CH₃COOH)', CaSO4: 'Calciumsulfat, im Gips mit Wasser gebunden', CH4N2O: 'Harnstoff', C3H6O: 'die Summenformel von Aceton', Al2O3: 'Aluminiumoxid', Na2CO3: 'Natriumcarbonat (Soda)', MgSO4: 'Magnesiumsulfat', CaCl2: 'Calciumchlorid', KCl: 'Kaliumchlorid' };
+// Teilchen zählen: Neutronen im häufigsten Isotop, Elektronen, Ladung, Konfiguration
+const ISOTOPE = { H: 1, He: 4, Li: 7, Be: 9, B: 11, C: 12, N: 14, O: 16, F: 19, Ne: 20, Na: 23, Mg: 24, Al: 27, Si: 28, P: 31, S: 32, Cl: 35, Ar: 40, K: 39, Ca: 40, Sc: 45, Ti: 48, V: 51, Cr: 52, Mn: 55, Fe: 56, Co: 59, Ni: 58, Cu: 63, Zn: 64, Ga: 69, Ge: 74, As: 75, Se: 80, Br: 79, Kr: 84, Rb: 85, Sr: 88, Ag: 107, Sn: 120, I: 127, Xe: 132, Cs: 133, Ba: 138, W: 184, Pt: 195, Au: 197, Hg: 202, Pb: 208, Ra: 226, Th: 232, U: 238 };
+const CHARGE = { H: 1, Al: 3, Zn: 2, Ag: 1, Fe: [2, 3], Cu: [2, 1], Pb: [2, 4], Sn: [2, 4], Cr: [3, 2], Mn: [2], Ni: [2], Co: [2, 3], Hg: [2, 1], Au: [3, 1], N: -3, P: -3, O: -2, S: -2 };
+const ORBITALS = [['1s', 2], ['2s', 2], ['2p', 6], ['3s', 2], ['3p', 6], ['4s', 2], ['3d', 10], ['4p', 6]], UP = '⁰¹²³⁴⁵⁶⁷⁸⁹', up = n => String(n).replace(/\d/g, d => UP[d]);
+function shells(z) {
+  if (z > 36) return null; let left = z; const o = {}; for (const [k, max] of ORBITALS) { const n = Math.min(left, max); if (n) o[k] = n; left -= n; }
+  if (z === 24 || z === 29) { o['4s'] = 1; o['3d']++; } // Chrom und Kupfer
+  const s = [0, 0, 0, 0]; for (const k in o) s[k[0] - 1] += o[k];
+  return { text: Object.keys(o).sort((a, b) => a[0] - b[0] || 'spd'.indexOf(a[1]) - 'spd'.indexOf(b[1])).map(k => k + up(o[k])).join(' '), list: s.filter(Boolean) };
+}
+function atom(q) {
+  const f = fold(q), kind = /neutron/.test(f) ? 'n' : /konfiguration|elektronenverteilung|schalen?\b|besetzung/.test(f) ? 'k' : /valenz|aussenelektron/.test(f) ? 'v' : /wertigkeit|ladung|\bion(en)?\b|geladen/.test(f) ? 'l' : /elektronen/.test(f) ? 'e' : /protonen/.test(f) ? 'p' : ''; if (!kind) return '';
+  const w = q.normalize('NFKC').split(/[^\p{L}]+/u).filter(Boolean), els = open().filter(d => d.el), d = els.find(d => w.some(x => fold(x) === fold(d.name))) || els.find(d => w.some((x, i) => i && x === d.sym && !STOP.has(x.toLowerCase()))); if (!d) return '';
+  const { z, sym, name } = d, s = shells(z), out = (title, text, note = '') => { last = d; return block({ s: 'chemie', title, text, note }) + chips([d.name, { n: 'Isotop', k: 'Elektronenkonfiguration', v: 'Valenzelektronen', l: 'Ion', e: 'Proton', p: 'Proton' }[kind]]); };
+  if (kind === 'n') { const m = ISOTOPE[sym]; return m ? out(`${name}: ${m - z} Neutronen`, `Massenzahl minus Ordnungszahl: ${m} − ${z} = ${m - z}. Gerechnet mit dem häufigsten Isotop ${name}-${m}.`, 'Andere Isotope haben gleich viele Protonen, aber andere Neutronenzahlen.') : ''; }
+  if (kind === 'p') return out(`${name}: ${z} ${z === 1 ? 'Proton' : 'Protonen'}`, `Die Ordnungszahl im Periodensystem ist die Protonenzahl. ${name} steht an Stelle ${z}.`, 'Ein neutrales Atom hat gleich viele Elektronen.');
+  if (kind === 'e') return out(`${name}: ${z} ${z === 1 ? 'Elektron' : 'Elektronen'}`, `Ein neutrales Atom hat gleich viele Elektronen wie Protonen.${s ? ` Verteilt auf die Schalen: ${s.list.join(', ')}.` : ''}`);
+  if (kind === 'k') return s ? out(`${name}: ${s.text}`, `${z} Elektronen, verteilt auf die Schalen: ${s.list.join(', ')}.`, z === 24 || z === 29 ? 'Ausnahme: Ein 4s-Elektron sitzt in 3d, das ist hier günstiger.' : 'Die Hochzahl gibt an, wie viele Elektronen im Orbital sind.') : '';
+  const main = d.group < 3 || d.group > 12;
+  if (kind === 'v') return main && d.group ? out(`${name}: ${sym === 'He' ? 2 : d.group % 10} ${d.group % 10 === 1 ? 'Valenzelektron' : 'Valenzelektronen'}`, `${name} steht in Gruppe ${d.group}. Bei den Hauptgruppen zeigt die letzte Ziffer die Zahl der Valenzelektronen.${sym === 'He' ? ' Helium ist die Ausnahme: Seine Schale ist mit zwei Elektronen voll.' : ''}`) : '';
+  if (d.group === 18) return out(`${name} bildet keine Ionen`, 'Edelgase haben eine volle Aussenschale und reagieren kaum.');
+  const c = [CHARGE[sym] ?? (d.group === 1 ? 1 : d.group === 2 ? 2 : d.group === 17 ? -1 : 0)].flat(); if (!c[0]) return '';
+  const ion = n => `${sym}${Math.abs(n) > 1 ? up(Math.abs(n)) : ''}${n > 0 ? '⁺' : '⁻'}`;
+  return out(`${name}: ${c.map(ion).join(' oder ')}`, c[0] > 0 ? `${name} gibt Elektronen ab und wird positiv geladen.${c.length > 1 ? ' Mehrere Ladungen sind möglich, die häufigste steht vorne.' : ''}` : `${name} nimmt ${-c[0] === 1 ? 'ein Elektron' : -c[0] + ' Elektronen'} auf und hat dann acht in der Aussenschale.`, `Wertigkeit: ${c.map(Math.abs).join(' oder ')}`);
+}
+// «Formel von Kochsalz»
+function compound(q) {
+  const f = fold(q).replace(/[?!. ]+$/, ''), m = /(?:summen|molekuel|verhaeltnis|chemische )?formel (?:von|fuer|des|der) (?:der |dem |die |das )?([a-z]+)$/.exec(f); if (!m) return '';
+  open(); const w = m[1], x = FORMULA[w] || FORMULA[w.replace(/s$/, '')] || Object.keys(SUBSTANCE).find(k => fold(SUBSTANCE[k]).split(/[ ,(]/)[0] === w); if (!x) return '';
+  const c = parse(x), M = Object.entries(c).reduce((a, [k, n]) => a + MASS[k] * n, 0), t = open().find(d => d.names.some(n => fold(n) === w)); if (t) last = t;
+  return block({ s: 'chemie', title: `${sub(x)}`, text: `${sub(x)}${SUBSTANCE[x] ? ` ist ${SUBSTANCE[x]}` : ''}. Darin stecken: ${Object.entries(c).map(([k, n]) => `${n} ${k}`).join(', ')}.`, note: `Molare Masse: ${M.toFixed(2)} g/mol` }) + (t ? chips([t.title]) : '');
+}
 function parse(f) {
   let i = 0;
   const num = () => { const m = /^\d+/.exec(f.slice(i)); if (!m) return 1; i += m[0].length; return +m[0]; };
@@ -232,6 +264,13 @@ function amount(q) {
   const el = words(text).map(w => open().find(d => d.el && fold(d.src) === w)).find(Boolean), sub1 = words(text).map(w => FORMULA[w]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z]/.test(t) && !/^(Mol|In|Wie|Was)$/.test(t) && parse(t)) || el?.sym; if (!sub1) return '';
   const c = parse(sub1), M = Object.entries(c).reduce((a, [k, n]) => a + MASS[k] * n, 0), m = g && +g[1] * { kg: 1000, mg: .001 }[g[2]] || g && +g[1], y = toMol ? m / M : +mol[1] * M, r = x => window.Rechner.show(+x.toPrecision(4));
   return block({ s: 'chemie', title: toMol ? `${r(m)} g ${sub(sub1)} sind ${r(y)} mol` : `${r(+mol[1])} mol ${sub(sub1)} wiegen ${r(y)} g`, text: `Molare Masse von ${sub(sub1)}: M = ${M.toFixed(2)} g/mol. ${toMol ? `n = m / M = ${r(m)} g : ${M.toFixed(2)} g/mol = ${r(y)} mol.` : `m = n · M = ${r(+mol[1])} mol · ${M.toFixed(2)} g/mol = ${r(y)} g.`}`, note: 'Das Mol ist die Brücke: Gramm durch molare Masse ergibt Mol.' });
+}
+// «Wie viel Prozent Kohlenstoff hat CO2?»
+function share(q) {
+  open(); const text = q.normalize('NFKC'), f = fold(text); if (!/prozent|%|massenanteil|anteil/.test(f) || !/wie ?viel|anteil/.test(f)) return '';
+  const w = words(text), el = w.map(x => open().find(d => d.el && fold(d.name) === x)).find(Boolean), x = w.map(x => el && x !== fold(el.name) && FORMULA[x]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z].*[A-Z0-9]/.test(t) && parse(t)); if (!el || !x) return '';
+  const c = parse(x), M = Object.entries(c).reduce((a, [k, n]) => a + MASS[k] * n, 0), n = c[el.sym]; if (!n) return '';
+  return block({ s: 'chemie', title: `${sub(x)} enthält ${(MASS[el.sym] * n / M * 100).toFixed(1)} % ${el.name}`, text: `Anteil an der Masse: ${n} · ${MASS[el.sym]} g/mol geteilt durch ${M.toFixed(2)} g/mol (molare Masse von ${sub(x)}).`, note: 'Alle Anteile zusammen ergeben 100 %.' }) + chips(['Massenanteil', 'Molare Masse']);
 }
 // Reaktionsgleichung ausgleichen: H2 + O2 -> H2O
 function balance(q) {
@@ -299,11 +338,31 @@ function nextTest(area) {
   const q = question(area, seen.slice(-30)); seen.push(q.t); test = { ...q, area, opts: mixed([q.t, ...q.x]), n: (test?.n || 0) + 1, right: test?.right || 0 };
   return { html: `<div class="hit" style="background:var(--${COLOR[q.s]})"><b>Welcher Begriff passt?</b><p>${q.f}</p></div>` + chips(test.opts, 'opts') + chips(['Genug für heute'], 'end') };
 }
+// Rechenaufgaben: endlos neue Zahlen, falsche Antworten sind typische Fehler
+function nextTask() {
+  const t = Algebra.task(); test = { ...t, calc: true, opts: mixed([t.a, ...t.x]), n: (test?.n || 0) + 1, right: test?.right || 0 };
+  return { html: `<div class="hit" style="background:var(--mathe)"><b>Aufgabe</b><p>${esc(t.f)}</p></div>` + chips(test.opts, 'opts') + chips(['Genug für heute'], 'end') };
+}
+const bare = x => x.replace(/[−–]/g, '-').replace(/^.*=/, '').replace(/\s|franken|chf|km\/?h/gi, '').replace(',', '.');
+// −3/4 und −0.75 sind gleich, ebenso (x + 1)(x + 6) und (x + 6)(x + 1)
+function matches(q, a) {
+  q = bare(q); a = bare(a); if (q === a) return true;
+  const num = s => /^-?\d+(\.\d+)?(\/\d+)?$/.test(s) ? s.split('/').reduce((x, y) => x === null ? +y : x / y, null) : NaN;
+  if (Math.abs(num(q) - num(a)) < 1e-9) return true;
+  const term = s => { try { return Algebra.write(Algebra.parse(s.replace(/²/g, '^2'))); } catch { return s; } }, open = s => s.split('(').length;
+  return /x/.test(a) && open(q) === open(a) && term(q) === term(a);
+}
 function checkTest(q) {
   const f = fold(q).trim();
+  if (test.calc && test.done && /^(naechste|weiter|ja|noch eine)/.test(f)) return nextTask();
   if (test.done && /^(naechste frage|weiter|ja|noch eine)/.test(f)) return nextTest(test.area);
   if (/^(genug|stop|fertig|aufhoeren|nein danke)/.test(f)) { const { n, right, done } = test, all = n - !done; test = null; return { html: `<p>${all ? `${right} von ${all} richtig. ${right === all ? 'Stark!' : 'Jede Lücke, die du jetzt findest, fehlt dir in der Prüfung nicht mehr.'}` : 'Alles klar, bis zum nächsten Mal.'}</p>` }; }
   if (test.done) return null;
+  if (test.calc) {
+    const ok = matches(q, test.a); if (!ok && !test.opts.includes(q) && !/^[-−+\d./,()x²=\s]+$/.test(q)) return null;
+    test.done = true; if (ok) test.right++;
+    return { ok, html: `<p>${ok ? '<b>Genau.</b>' : `<b>Noch nicht.</b> Richtig ist: ${esc(test.a)}`}</p>` + block({ s: 'mathe', title: esc(test.a), text: esc(test.w), note: '' }) + chips(['Nächste Aufgabe', ...(byTitle(test.k) ? [test.k] : [])], 'opts') + chips(['Genug für heute'], 'end') };
+  }
   const d = byTitle(test.t), pick = test.opts.find(o => fold(o) === f) || (d.names.some(n => fold(n) === f) && test.t);
   if (!pick) return null;
   test.done = true; last = d; const ok = pick === test.t; if (ok) test.right++;
@@ -338,6 +397,10 @@ function talk(f, level) {
   const area = areaOf(f), topic = lookup(f.replace(/\b(mathe\w*|chemie|bio\w*|physik|deutsch|englisch|franz\w*|geschichte|geografie|latein|informatik|wirtschaft|recht|kunst|musik)\b/g, '')).length > 0, short = f.split(/\s+/).length;
   if (/^(hallo|hoi|hi|hey|salut|sali|ciao|gruezi|guten (tag|morgen|abend))\b/.test(f) && short < 4) return '<p>Hoi! Womit fangen wir an?</p>' + chips(['Teste mich', 'Wie lerne ich am besten?', 'Was kannst du?']);
   if (/^wie geht( e)?s|^wie gehts/.test(f)) return '<p>Als Programm geht es mir immer gleich. Wie geht es dir? Wenn dich etwas stresst, habe ich Tipps dagegen.</p>' + chips(['Ich bin nervös vor der Prüfung', 'Mir ist langweilig']);
+  if (/wie heisst du|dein name|wer bist du/.test(f)) return '<p>Ich bin der Lernbot von Brain &amp; Beauty. Einen anderen Namen habe ich nicht, nenn mich, wie du magst.</p>' + chips(['Was kannst du?', 'Teste mich']);
+  if (/bist du (ein |eine |echt|wirklich)*(mensch|roboter|programm|ki\b|kuenstliche|maschine|chatgpt|real|echt)|wer hat dich (gemacht|programmiert|gebaut|erfunden)|wie funktionierst du/.test(f)) return '<p>Ich bin ein Programm: ein Nachschlagewerk mit Rechner, dazu suche ich bei Wikipedia. Ich bin kein Mensch und keine künstliche Intelligenz, die selber denkt. Darum versteht mich am besten, wer kurze Fragen stellt.</p>' + chips(['Was kannst du?', 'Was ist künstliche Intelligenz?']);
+  if (/^ich (liebe|mag|hab) dich( lieb)?\b|^willst du mich/.test(f)) return '<p>Das freut mich, auch wenn ich nur ein Programm bin. Zeig es heute auch einem Menschen, der dir wichtig ist.</p>' + chips(['Erzähl einen Witz', 'Teste mich']);
+  if (/sinn (des|vom|meines) leben/.test(f)) return '<p>Darüber streitet die Philosophie seit über 2000 Jahren. Aristoteles meinte: ein gelingendes Leben führen. Die Existenzialisten sagen: Den Sinn gibst du ihm selber.</p><p>Beschäftigt dich das, weil es dir gerade nicht gut geht? Pro Juventute hört dir rund um die Uhr zu: <a href="tel:147">147</a>.</p>' + chips(['Existenzialismus', 'Aristoteles']);
   if (/^(tschuess|bye|ciao|bis (bald|morgen|spaeter)|gute nacht|ade)\b/.test(f)) return '<p>Bis bald! Kurz wiederholen, dann eine Pause: So bleibt es hängen.</p>';
   if (/\bwitz/.test(f)) return `<p>${JOKES[joke++ % JOKES.length]}</p>` + chips(['Noch ein Witz', 'Teste mich']);
   if (/^(du bist|bist du) (dumm|doof|bloed|schlecht)|^(dumm|falsch|stimmt nicht|das stimmt nicht)/.test(f)) return '<p>Ich finde nur, was in meinem Nachschlagewerk oder bei Wikipedia steht, und liege manchmal daneben. Versuch es mit einem einzelnen Fachwort, und vergleich im Zweifel mit deinem Schulbuch.</p>';
@@ -351,7 +414,7 @@ function talk(f, level) {
   if (/\b(ich|mir|mein|meine)\b.{0,25}(schmerz|\bweh\b|uebel|schwindlig|fieber)|kopfweh|bauchweh/.test(f)) return '<p>Dabei kann ich dir nicht helfen, ich bin nur ein Lernbot. Sag es deinen Eltern oder einer anderen erwachsenen Person, und frag bei starken oder anhaltenden Beschwerden eine Ärztin oder einen Arzt. Im Notfall gilt die <a href="tel:144">144</a>.</p>';
   if (/konzentrier|konzentration/.test(f) && /\b(ich|mich|mir|besser|lernen)\b/.test(f)) return `<p>Konzentration ist vor allem eine Frage der Umgebung:</p>${steps(['Handy in ein anderes Zimmer, nicht nur umdrehen.', '25 Minuten an einer Sache, dann 5 Minuten bewegen.', 'Vorher aufschreiben, was genau fertig werden soll.', 'Trinken, lüften, und bei Müdigkeit lieber schlafen.'])}` + chips(['Teste mich', 'Ich schiebe alles auf']);
   if (MODE.test(f)) { const t = modeTips(f); return t.map(x => `<div class="hit" style="background:var(--styling)"><b>${x.title}</b><p>${x.text}</p></div>`).join('') + '<p class="src"><a href="#style">Mehr dazu unter Style</a></p>'; }
-  if (/was .{0,30}(anziehen|soll ich tragen)|outfit fuer (heute|morgen)/.test(f)) { const l = TIPS.style.filter(t => t[0] === 'Styling'), t = l[Math.floor(Math.random() * l.length)]; return `<div class="hit" style="background:var(--styling)"><b>${t[1]}</b><p>${t[2]}</p></div><p class="src"><a href="#style">Mehr Outfit-Ideen</a></p>`; }
+  if (/was .{0,30}(anziehen|soll ich tragen)|was zieh\w* ich.{0,12}\ban\b|outfit fuer (heute|morgen)/.test(f)) { const l = TIPS.style.filter(t => t[0] === 'Styling'), t = l[Math.floor(Math.random() * l.length)]; return `<div class="hit" style="background:var(--styling)"><b>${t[1]}</b><p>${t[2]}</p></div><p class="src"><a href="#style">Mehr Outfit-Ideen</a></p>`; }
   if (/(keine|null|fehlt|wenig|mehr) (lust|motivation|bock)|unmotiviert|(motivier|aufraffen).{0,20}(mich|mir)|(mich|mir).{0,20}(motivier|aufraffen)/.test(f) && /\b(ich|mir|mich)\b/.test(f)) return `<p>Lust kommt oft erst nach dem Anfangen. Mach den Anfang darum winzig:</p>${steps(['Nur 5 Minuten, Wecker stellen. Danach darfst du aufhören.', 'Leg alles bereit und fang mit der leichtesten Aufgabe an.', 'Schreib auf, wofür du es machst: ein Ziel, das dir gehört.', 'Danach etwas Schönes, fest eingeplant.'])}` + chips(['Teste mich', 'Was ist Motivation?', 'Wie lerne ich am besten?']);
   if (/(schlechte|miese|ungenuegende?) (note|noten|pruefung)|(note|pruefung|test).{0,20}(verhauen|vergeigt|versaut|ungenuegend|schlecht)|durchgefallen|provisor/.test(f) && /\b(ich|mir|mich|mein|meine)\b/.test(f)) return `<p>Das ist ärgerlich. Eine Note sagt aber nur etwas über diese eine Prüfung.</p>${steps(['Heute: ärgern erlaubt, dann etwas machen, das guttut.', 'Morgen: Fehler sortieren. Nicht gewusst, nicht verstanden oder verschrieben?', 'Zum häufigsten Fehlertyp drei Aufgaben lösen und die Lehrperson nach dem Rest fragen.', 'Ausrechnen, was du brauchst: «Ich habe 3.5 und 4, welche Note brauche ich für eine 4?»'])}` + chips(['Wie lerne ich am besten?', 'Ich bin nervös vor der Prüfung']);
   if (/(freunde?|freundinnen?|leute|anschluss|kollegen).{0,20}(finde|gewinn|kennenlern|kennen lern)|(finde|gewinn).{0,20}(freunde?|freundinnen?|anschluss)/.test(f)) return `<p>Freundschaft entsteht meistens durch Zeit, die man oft nebenbei zusammen verbringt.</p>${steps(['Geh dorthin, wo man sich regelmässig sieht: Verein, Freifach, Lerngruppe.', 'Stell eine Frage und hör wirklich zu. Das mögen fast alle.', 'Schlag etwas Kleines vor, zum Beispiel zusammen Mittag essen.', 'Ein Nein heisst selten «Ich mag dich nicht». Versuch es bei jemand anderem nochmals.'])}` + '<p class="src"><a href="#mental">Übungen für Mut und Selbstvertrauen</a></p>';
@@ -381,7 +444,7 @@ function simpler(level) {
 }
 
 // Fragen, die fast nur aus Füllwörtern bestehen
-const SPECIAL = [[/\bdass?\b.{0,12}\b(oder|und)\b.{0,12}\bdass?\b|^das dass$|(schreib|braucht|kommt|nimmt).{0,24}\b(dass|das mit (einem|zwei|doppel).?s)$/, 'Das oder dass'], [/\bseit\b.{0,12}\b(oder|und)\b.{0,12}\bseid\b|\bseid\b.{0,12}\b(oder|und)\b.{0,12}\bseit\b/, 'Seid oder seit'], [/^was ist (das )?leben$|^wann lebt etwas/, 'Kennzeichen des Lebens'], [/durch (null|0) teilen|geteilt durch (null|0)$/, 'Durch null teilen'], [/^(was ist )?(das )?es ich ueber-?ich/, 'Sigmund Freud'], [/^(wie|warum) (muss|soll) man .{0,20}abstimmen/, 'Direkte Demokratie']];
+const SPECIAL = [[/^welche[rnm]? fall\b/, 'Die vier Fälle'], [/\bdass?\b.{0,12}\b(oder|und)\b.{0,12}\bdass?\b|^das dass$|(schreib|braucht|kommt|nimmt).{0,24}\b(dass|das mit (einem|zwei|doppel).?s)$/, 'Das oder dass'], [/\bseit\b.{0,12}\b(oder|und)\b.{0,12}\bseid\b|\bseid\b.{0,12}\b(oder|und)\b.{0,12}\bseit\b/, 'Seid oder seit'], [/^was ist (das )?leben$|^wann lebt etwas/, 'Kennzeichen des Lebens'], [/durch (null|0) teilen|geteilt durch (null|0)$/, 'Durch null teilen'], [/^(was ist )?(das )?es ich ueber-?ich/, 'Sigmund Freud'], [/^(wie|warum) (muss|soll) man .{0,20}abstimmen/, 'Direkte Demokratie']];
 const LANG = { englisch: ['en', 'englisch-deutsch'], franzoesisch: ['fr', 'französisch-deutsch'], italienisch: ['it', 'italienisch-deutsch'], spanisch: ['es', 'spanisch-deutsch'], latein: ['la', ''] };
 // «Was heisst Zelle auf Englisch?»: Wörterbuch verlinken, Fachwörter über die Sprachlinks von Wikipedia
 function translate(q) {
@@ -403,20 +466,22 @@ function quick(q, level) {
   if (HELP.test(f)) return { html: HELPTEXT };
   if (HARM.test(f) && !/^(wann|wer|warum|wo)\b/.test(f)) return { html: '<p>Dabei helfe ich nicht, das ist gefährlich. Bei Vergiftungen hilft Tox Info Suisse rund um die Uhr: <a href="tel:145">145</a>.</p>' };
   if (test) { const a = checkTest(q); if (a) return a; test = null; }
-  if (/^(teste|quiz|frag|pruef)\w* (mich|mi)\b|^(quiz|abfragen)$|^mach (ein|mit mir ein) quiz/.test(f)) return nextTest(areaOf(f));
+  if (/rechenaufgabe|mathe?matik ?aufgabe|matheaufgabe|rechnen ueben|aufgaben? .{0,12}(mathe|rechnen)|kopfrechnen|^naechste aufgabe/.test(f) && !/hausaufgabe/.test(f)) return nextTask();
+  if (/^(teste|quiz|frag|pruef)\w* (mich|mi)\b|^(quiz|abfragen)$|^mach (ein|mit mir ein) quiz|^(gib|gibst|stell|mach|hast|ich will|ich moechte|noch).{0,16}\b(\w*aufgaben?|uebungen?|frage|fragen)\b(?!.*haus)/.test(f) && !/hausaufgabe|\d/.test(f)) return nextTest(areaOf(f));
   if (/^(danke|merci|super|cool|ok|okay)\b/.test(f) && f.split(' ').length < 5) return { html: '<p>Gern! Was möchtest du als Nächstes wissen?</p>' + chips(last ? ['Teste mich in ' + AREA[last.s]] : ['Teste mich']) };
   const eqn = balance(q); if (eqn) return { html: eqn };
+  const alg = window.Algebra?.solve(q); if (alg) return { html: block({ ...alg, title: esc(alg.title), text: esc(alg.text), note: esc(alg.note) }) + (byTitle(alg.k) ? chips([alg.k]) : '') };
   const calc = window.Formeln?.extra(q); if (calc) return { html: block({ ...calc, title: esc(calc.title), text: esc(calc.text) }) + (calc.k && byTitle(calc.k) ? chips([calc.k]) : '') };
   const sum = window.Rechner?.solve(q);
   if (sum) return { html: block({ ...sum, title: esc(sum.title), s: 'mathe' }) };
-  const mole = amount(q); if (mole) return { html: mole };
+  const mole = amount(q) || share(q) || atom(q) || compound(q); if (mole) return { html: mole };
   const task = window.Formeln?.solve(q); if (task) return { html: block({ ...task, title: esc(task.title), text: esc(task.text) }) + (task.k && byTitle(task.k) ? chips([task.k]) : '') };
   const place = window.Laender?.find(q); if (place) { last = { title: place.title, src: place.src, s: place.s, names: [place.title], alias: [], text: place.text, note: place.note }; return { html: block(place), online: () => online(place.src, [], { src: place.src }) }; }
-  const verb = window.Sprachen?.find(q); if (verb) return { html: block(verb) + chips([verb.k]) + `<p class="src">Nachschlagen: ${wikiLink(verb.src, verb.src + ' (Wikipedia)')}</p>` };
+  const verb = window.Sprachen?.find(q); if (verb) return { html: block(verb) + (byTitle(verb.k) ? chips([verb.k]) : '') + `<p class="src">Nachschlagen: ${wikiLink(verb.src, verb.src + ' (Wikipedia)')}</p>` };
   const other = translate(q); if (other) return other;
   const known = SPECIAL.find(([re]) => re.test(f.replace(/[?!. ]+$/, ''))); if (known) { last = byTitle(known[1]); return { html: block(last) + `<p class="src">Nachschlagen: ${wikiLink(last.src, last.src.replace(/ \(.*\)$/, '') + ' (Wikipedia)')}</p>` }; }
   if (/^(der |die )?weltkriege?$/.test(f.replace(/[?!. ]+$/, ''))) return { html: ['Erster Weltkrieg', 'Zweiter Weltkrieg'].map(t => block(last = byTitle(t))).join('') };
-  if (/was (kannst|weisst) du|wer bist du/.test(f)) return { html: `<p>Ich kenne ${open().length} Begriffe aus allen Gymi-Fächern, auch alle 118 Elemente. Das kann ich:</p>${steps(['Begriffe erklären und vergleichen.', 'Dich abfragen, zum Beispiel «Teste mich in Geschichte».', 'Rechnen mit Rechenweg: Einheiten, Prozente, Gleichungen, Ableitungen, Integrale, Mittelwerte und Noten.', 'Textaufgaben mit Formeln, zum Beispiel «Kraft bei 5 kg und 2 m/s²».', 'Chemie: molare Massen, Stoffmengen und Reaktionsgleichungen ausgleichen.', 'Nachschlagen: alle Hauptstädte, die 26 Kantone, Verbformen in Englisch und Französisch.', 'Bei Wikipedia die passende Stelle suchen.'])}<p>Ich bin keine künstliche Intelligenz und kann danebenliegen.</p>` + chips(['Teste mich', '2x + y = 5, x − y = 1', 'H2 + O2 → H2O', 'Unterschied Bakterien und Viren']) };
+  if (/was (kannst|weisst) du|wer bist du/.test(f)) return { html: `<p>Ich kenne ${open().length} Begriffe aus allen Gymi-Fächern, auch alle 118 Elemente. Das kann ich:</p>${steps(['Begriffe erklären und vergleichen.', 'Dich abfragen, zum Beispiel «Teste mich in Geschichte».', 'Rechnen mit Rechenweg: Brüche, Prozente, Dreisatz, Terme, Gleichungen, Geraden, Einheiten und Noten, später auch Ableitungen und Integrale.', 'Dir Rechenaufgaben stellen, immer mit neuen Zahlen.', 'Textaufgaben mit Formeln, zum Beispiel «Kraft bei 5 kg und 2 m/s²».', 'Chemie: molare Massen, Stoffmengen und Reaktionsgleichungen ausgleichen.', 'Nachschlagen: alle Hauptstädte, die 26 Kantone, Verbformen in Englisch und Französisch.', 'Bei Wikipedia die passende Stelle suchen.'])}<p>Ich bin keine künstliche Intelligenz und kann danebenliegen.</p>` + chips(['Teste mich', 'Gib mir eine Rechenaufgabe', '(x + 3)² ausmultiplizieren', 'H2 + O2 → H2O', 'Unterschied Bakterien und Viren']) };
   const chat = talk(f, level);
   if (chat) return { html: chat };
   // Persönliche Sätze ohne Fachwort: nicht ins Netz schicken und keinen Fachtipp erzwingen
@@ -524,5 +589,5 @@ $('topics').addEventListener('toggle', e => {
   const box = e.target.querySelector('.chips'); if (!e.target.open || box.innerHTML) return;
   box.outerHTML = chips(open().filter(d => d.s === e.target.dataset.area && !d.el).map(d => d.title).sort((a, b) => a.localeCompare(b, 'de')));
 }, true);
-window.Bot = { draw, ask, answer, quick, open, usable, question, byTitle, area: s => AREA[s], color: s => COLOR[s] };
+window.Bot = { ready: () => !!asks, draw, ask, answer, quick, open, usable, question, byTitle, area: s => AREA[s], color: s => COLOR[s] };
 }

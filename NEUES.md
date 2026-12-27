@@ -2,6 +2,17 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.6.0
+
+- **Korrigiert:** Brüche wie «5/6 : 2/3», gemischte Zahlen, Kreise mit Durchmesser «d = 10» und Durchschnittstempo bei Hin- und Rückweg rechnete der Lernbot falsch.
+- **Lernbot, 1. Jahr:** Neu rechnet er mit Brüchen, Termen, binomischen Formeln, Faktorisieren, Geraden, Schnittpunkten, Ungleichungen, Beträgen, Dreisatz und Rabatten, immer mit Rechenweg.
+- **Lernbot, Textaufgaben:** Treffpunkt, Bremsen, Stromkosten, Widerstände, Hebel, Licht und Schall, und Geometrie auch rückwärts («Umfang 20 cm, Länge 6 cm, wie breit?»).
+- **Rechenaufgaben:** «Gib mir eine Rechenaufgabe» stellt endlos neue Aufgaben mit Lösung.
+- **Mehr Wissen:** Protonen, Ionen und Elektronenkonfiguration, Formeln von Stoffen, starke Verben, Steigerung und Mehrzahl, grössere Schweizer Orte und 16 neue Begriffe.
+- **Prüfungen:** Neun weitere Fächer und ein Knopf «Jetzt üben».
+- **Tempo:** Die App startet auch bei schlechtem Netz sofort und meldet sich, wenn eine neue Version da ist.
+- **Darstellung:** Das Auto steht ganz im Bild, die Mental-Seite ist kürzer, und während einer Quizrunde lenkt nichts ab.
+
 ## 1.5.1
 
 - **Lernbot:** Er versteht Fragen wie «Wann wurde Mozart geboren?» sicherer, und rund 20 Links führen zum genaueren Wikipedia-Artikel.

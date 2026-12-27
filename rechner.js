@@ -33,6 +33,8 @@ const NAME = {}; for (const u in UNITS) { NAME[u] = NAME[u.toLowerCase()] ||= u;
 const unit = x => { x = x.replace(/\s+/g, '').replace(/\^/g, '').replace(/μ/g, 'µ').replace(/pro/, '/'); return UNITS[x] ? x : NAME[x.toLowerCase()]; };
 const with1 = (x, u) => `${show(x)} ${u}${x !== 1 && /^(Tag|Jahr)$/.test(u) ? 'e' : ''}`;
 const KELVIN = { '°C': [x => x + 273.15, x => x - 273.15, 'Celsius + 273.15 = Kelvin'], K: [x => x, x => x, ''], '°F': [x => (x - 32) / 1.8 + 273.15, x => (x - 273.15) * 1.8 + 32, 'Fahrenheit = Celsius · 1.8 + 32'] };
+// 10^-3 m und 2.5 · 10^4 g als gewöhnliche Zahl
+const plainNumber = q => q.replace(/(?:(\d+(?:\.\d+)?)\s*[*·x×]\s*)?\b10\^?(\(?-?\d+\)?|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)(?=\s*[a-zµμ°])/i, (all, a, e) => { if (!/\^|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(all)) return all; const n = +e.replace(/[()]/g, '').replace(/⁻/g, '-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d)); return Math.abs(n) > 15 ? all : (+((a || 1) + 'e' + n)).toFixed(Math.min(20, Math.max(0, 12 - n))).replace(/\.?0+$/, ''); });
 function convert(q) {
   const m = /(-?\d+(?:\.\d+)?)\s*([a-zµμ°][a-zµμ°²³/^ ]*?\d?)\s+(?:in|nach|zu|als|sind|=|->|gleich)\s+(?:wie ?viel(?:e)?\s+)?([a-zµμ°][a-zµμ°²³/^]*(?: (?:celsius|kelvin|fahrenheit|pro [a-z]+))?\d?)\s*$/i.exec(q); if (!m) return null;
   const x = +m[1], a = unit(m[2]), b = unit(m[3]); if (!a || !b || a === b || UNITS[a][0] !== UNITS[b][0]) return null;
@@ -47,6 +49,15 @@ function convert(q) {
   // Teilen nur, wenn der Teiler eine runde Zahl ist
   const div = f < 1 && near(1 / f, +(1 / f).toPrecision(4));
   return { title: `${with1(x, a)} ${sign6(y)} ${with1(y, b)}`, text: `Rechenweg: ${show(x)} ${div ? ':' : '·'} ${show(div ? 1 / f : f)} ${sign6(y)} ${show(y)}`, note: div ? `1 ${b} = ${with1(1 / f, a)}` : `1 ${a} ${sign6(f)} ${with1(f, b)}` };
+}
+// |x − 2| = 5
+function absolute(q) {
+  const m = /^\|([^|]+)\|=(-?\d+(?:\.\d+)?)$/.exec(clean(q)); if (!m) return null;
+  const v = (/[a-z]/.exec(m[1]) || [])[0]; let s; try { s = v && side(m[1], v); } catch { return null; } if (!s || !s[1] || s[2]) return null;
+  const nice = z => { const e = frac(z); return /\//.test(e) && sign6(z) === '≈' ? `= ${e}` : `${sign6(z)} ${show(z)}`; };
+  const c = +m[2], [b, a] = s, t = poly(0, a, b, v), x = [(-c - b) / a, (c - b) / a].sort((p, q) => p - q);
+  if (c < 0) return { title: 'Keine Lösung', text: `Ein Betrag ist nie negativ, |${t}| kann also nicht ${show(c)} sein.`, note: 'Der Betrag ist der Abstand zur Null.' };
+  return { title: c ? `${v}₁ ${nice(x[0])} und ${v}₂ ${nice(x[1])}` : `${v} ${nice(x[0])}`, text: c ? `Zwei Fälle: ${t} = ${show(c)} oder ${t} = ${show(-c)}. Beide auflösen.` : `Der Betrag ist nur null, wenn ${t} = 0 ist.`, note: 'Der Betrag ist der Abstand zur Null.' };
 }
 function percent(q) {
   let m = /(\d+(?:\.\d+)?)\s*(?:%|prozent)\s+(?:von|aus)\s+(\d+(?:\.\d+)?)\s*(chf|franken|fr\.?|g|kg|m|l)?\s*$/i.exec(q);
@@ -73,21 +84,29 @@ function side(s, v) {
 }
 const poly = (a, b, c, v) => [[a, v + '²'], [b, v], [c, '']].filter(([n]) => n).map(([n, t], i) => `${n < 0 ? (i ? ' − ' : '−') : i ? ' + ' : ''}${Math.abs(n) === 1 && t ? '' : show(Math.abs(n))}${t}`).join('') || '0';
 const par = n => n < 0 ? `(${show(n)})` : show(n);
+// (−b ± √D) / 2a mit gekürzter Wurzel, wenn alles ganze Zahlen sind und die Wurzel nicht aufgeht
+function surd(a, b, D) {
+  if (![a, b, D].every(Number.isInteger) || D > 1e8 || Number.isInteger(Math.sqrt(D))) return '';
+  let s = 1, r = D; for (let k = 2; k * k <= r; k++) while (r % (k * k) === 0) { r /= k * k; s *= k; }
+  const g = (x, y) => y ? g(y, x % y) : Math.abs(x), t = g(g(b, s), 2 * a), d = Math.abs(2 * a / t), p = -b / t * Math.sign(a), w = `${s / t === 1 ? '' : s / t}√${r}`, top = p ? `${show(p)} ± ${w}` : `±${w}`;
+  return d === 1 ? top : `(${top}) / ${d}`;
+}
 function equation(q) {
   const m = /^([^=]+)=([^=]+)$/.exec(clean(q)); if (!m) return null;
-  const v = (/[xyz]/.exec(m[0]) || [])[0]; if (!v) return null;
+  const s = m[0], one = [...new Set(s.replace(/[^a-z]/g, ''))], v = (/[xyz]/.exec(s) || [])[0] || (one.length === 1 && /\d[a-z]|[a-z][-+*/^)]|[-+*/(][a-z]/.test(s) && one[0]); if (!v) return null;
   let l, r; try { l = side(m[1], v); r = side(m[2], v); } catch { return null; }
   const [c, b, a] = l.map((x, i) => +(x - r[i]).toPrecision(12));
   if (!a) {
     const sum = `Vereinfacht: ${poly(l[2], l[1], l[0], v)} = ${poly(r[2], r[1], r[0], v)}. `;
     if (!b) return { title: near(c, 0) ? 'Jede Zahl ist eine Lösung' : 'Keine Lösung', text: `${sum}${v} fällt weg, übrig bleibt ${show(c)} = 0. Das ist ${near(c, 0) ? 'immer' : 'nie'} wahr.`, note: '' };
-    return { title: `${v} ${sign6(-c / b)} ${show(-c / b)}`, text: `${/\(/.test(m[0]) ? sum : ''}Alle ${v} nach links, alle Zahlen nach rechts: ${poly(0, b, 0, v)} = ${show(-c)}.${b === 1 ? '' : ` Dann durch ${par(b)} teilen.`}`, note: 'Mach die Probe: Setz deine Lösung in die ursprüngliche Gleichung ein.' };
+    const ex = frac(-c / b), bruch = /\//.test(ex) && sign6(-c / b) === '≈' ? `= ${ex} ` : '';
+    return { title: `${v} ${bruch}${sign6(-c / b)} ${show(-c / b)}`, text: `${/\(/.test(m[0]) ? sum : ''}Alle ${v} nach links, alle Zahlen nach rechts: ${poly(0, b, 0, v)} = ${show(-c)}.${b === 1 ? '' : ` Dann durch ${par(b)} teilen.`}`, note: 'Mach die Probe: Setz deine Lösung in die ursprüngliche Gleichung ein.' };
   }
   const D = +(b * b - 4 * a * c).toPrecision(12), start = `Alles auf eine Seite: ${poly(a, b, c, v)} = 0. Diskriminante: D = b² − 4ac = ${par(b)}² − 4 · ${par(a)} · ${par(c)} = ${show(D)}.`;
   if (D < 0) return { title: 'Keine reelle Lösung', text: start, note: 'D ist negativ, darum gibt es keine reelle Wurzel. Die Parabel trifft die x-Achse nicht.' };
   const [x1, x2] = [(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)].sort((x, y) => x - y).map(x => x || 0);
   const whole = a === 1 && Number.isInteger(x1) && Number.isInteger(x2), f = x => x ? `(${v} ${x > 0 ? '−' : '+'} ${show(Math.abs(x))})` : v;
-  return { title: D ? `${v}₁ ${sign6(x1)} ${show(x1)} und ${v}₂ ${sign6(x2)} ${show(x2)}` : `${v} = ${show(x1)}`, text: `${start} Dann ${v} = (−b ± √D) / 2a = (${show(-b || 0)} ± ${show(Math.sqrt(D))}) / ${show(2 * a)}.`, note: whole && D ? `Als Produkt: ${f(x1)}${f(x2)} = 0` : D ? 'D ist positiv: zwei Lösungen. Mach die Probe mit beiden.' : 'D = 0: genau eine Lösung.' };
+  return { title: D ? `${v}₁ ${sign6(x1)} ${show(x1)} und ${v}₂ ${sign6(x2)} ${show(x2)}` : `${v} = ${show(x1)}`, text: `${start} Dann ${v} = (−b ± √D) / 2a = (${show(-b || 0)} ± ${show(Math.sqrt(D))}) / ${show(2 * a)}.`, note: whole && D ? `Als Produkt: ${f(x1)}${f(x2)} = 0` : D && surd(a, b, D) ? `Genau: ${v} = ${surd(a, b, D)}` : D ? 'D ist positiv: zwei Lösungen. Mach die Probe mit beiden.' : 'D = 0: genau eine Lösung.' };
 }
 // Terme aus Zahlen, + − · : ^ √ und Klammern
 function term(q) {
@@ -187,7 +206,7 @@ function system(q) {
 }
 // ---- Mittelwert, Median, Noten, Fakultät ----
 function stats(raw) {
-  const f = raw.toLowerCase().replace(/[−–]/g, '-'), kind = /median|zentralwert/.test(f) ? 'Median' : /standardabweichung|varianz/.test(f) ? 'Standardabweichung' : /mittelwert|durchschnitt|notenschnitt/.test(f) ? 'Mittelwert' : '', note = /welche note|was muss ich (?:schreiben|haben|machen)|brauche ich|note (?:bei|mit|fuer|für)/.test(f);
+  const f = raw.toLowerCase().replace(/[−–]/g, '-').replace(/^(.*?)\s*(?:(?:für|fuer|auf|um)\s+)?(?:einen?|den|im)?\s*(\d(?:[.,]\d+)?)er[- ]?(?:noten|durch)?-?schnitt(.*)$/, '$1$3 für eine $2'), kind = /median|zentralwert/.test(f) ? 'Median' : /standardabweichung|varianz/.test(f) ? 'Standardabweichung' : /mittelwert|durchschnitt|notenschnitt/.test(f) ? 'Mittelwert' : '', note = /welche note|was muss ich (?:schreiben|haben|machen)|brauche ich|note (?:bei|mit|fuer|für)/.test(f);
   if (!kind && !note) return null;
   let m = /(\d+(?:\.\d+)?)\s*(?:von|\/|aus)\s*(\d+(?:\.\d+)?)\s*punkte?n?/.exec(f);
   if (m && note && +m[2] && +m[1] <= +m[2]) { const n = +(m[1] / m[2] * 5 + 1).toFixed(2); return { title: `Note ${show(n)}`, text: `Lineare Skala: Punkte : Maximum · 5 + 1 = ${show(+m[1])} : ${show(+m[2])} · 5 + 1 = ${show(n)}.`, note: 'Deine Lehrperson kann eine andere Skala verwenden.' }; }
@@ -219,7 +238,7 @@ function solve(q) {
   q = q.trim().replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/=[^=]*,[^=]*=/, x => x.replace(',', ';')).replace(/(\d),(?=\d)/g, '$1.').replace(/[?!.]+$/, '').trim()
     .replace(/^wie ?viele?\s+(\S+)\s+(?:hat|haben|sind|ist|gibt)\s+(\d\S*|eine?)\s+(\S+)$/i, (_, b, n, a) => `${/^ein/i.test(n) ? 1 : n} ${a} in ${b}`);
   if (/x/i.test(q)) { const r = calculus(q); if (r) return r; }
-  return /\d/.test(q) ? (/=.*=/.test(q) && system(q)) || percent(q) || convert(q) || (q.includes('=') && equation(q)) || whole(q) || func(q) || term(q) : null;
+  return /\d/.test(q) ? (/=.*=/.test(q) && system(q)) || absolute(q) || percent(q) || convert(plainNumber(q)) || (q.includes('=') && equation(q)) || whole(q) || func(q) || term(q) : null;
 }
 window.Rechner = { solve, show, sup };
 }

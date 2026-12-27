@@ -10,7 +10,7 @@ Pronomen;Fürwort;Relativpronomen;Personalpronomen;Possessivpronomen|Pronomen be
 Konjunktion;Bindewort;Konjunktionen;Subjunktion|Konjunktionen verbinden Wörter oder Sätze. Und, aber, denn verbinden Hauptsätze; weil, dass, obwohl leiten Nebensätze ein.|Nach weil steht das Verb am Schluss.|Konjunktion (Wortart)
 Präposition;Verhältniswort;Präpositionen|Präpositionen wie in, auf, wegen oder mit zeigen ein Verhältnis an und verlangen einen bestimmten Fall.|Wegen steht in der Standardsprache mit dem Genitiv.
 Adverb;Adverbien;Umstandswort|Adverbien geben Ort, Zeit, Art oder Grund an: hier, gestern, gern, deshalb. Sie sind unveränderlich.|Adjektive können zwischen Artikel und Nomen stehen, Adverbien nicht.
-Die vier Fälle;Kasus;Nominativ;Genitiv;Dativ;Akkusativ;vier Fälle|Nominativ: wer oder was? Genitiv: wessen? Dativ: wem? Akkusativ: wen oder was?|Ersatzprobe mit einem maskulinen Wort: der, des, dem, den Hund.|Kasus
+Die vier Fälle;Kasus;Nominativ;Genitiv;Dativ;Akkusativ;vier Fälle;Fälle Deutsch;Fall Grammatik;deutsche Fälle|Nominativ: wer oder was? Genitiv: wessen? Dativ: wem? Akkusativ: wen oder was?|Ersatzprobe mit einem maskulinen Wort: der, des, dem, den Hund.|Kasus
 Satzglieder;Satzglied;Subjekt;Objekt;Prädikat;Verschiebeprobe|Satzglieder sind die Teile, die sich beim Umstellen gemeinsam verschieben lassen: Subjekt, Objekte und Adverbialien. Das Prädikat ist der verbale Teil.|Das Subjekt findest du mit «wer oder was?».|Satzglied
 Attribut;Beifügung;Apposition|Ein Attribut beschreibt ein Nomen näher: das rote Kleid, das Kleid meiner Schwester.|Es ist kein eigenes Satzglied, sondern Teil davon.|Attribut (Grammatik)
 Haupt- und Nebensatz;Nebensatz;Hauptsatz Deutsch;Relativsatz;Satzgefüge;Satzreihe|Im Hauptsatz steht die Personalform an zweiter Stelle, im Nebensatz am Schluss.|Zwischen Haupt- und Nebensatz steht immer ein Komma.|Nebensatz
@@ -128,7 +128,7 @@ Steinzeit;Altsteinzeit;Jungsteinzeit;neolithische Revolution;Sesshaftigkeit|In d
 Pfahlbauer;Pfahlbauten;Bronzezeit;Eisenzeit|Zwischen rund 5000 und 500 v. Chr. bauten Menschen rund um die Alpen Siedlungen an Seeufern, oft auf Pfählen. In der Schweiz fand man viele Überreste.|Sie gehören zum UNESCO-Welterbe.|Prähistorische Pfahlbauten um die Alpen
 Mesopotamien;Sumerer;Keilschrift;Babylon;Hammurabi|Im Zweistromland zwischen Euphrat und Tigris entstanden ab etwa 4000 v. Chr. erste Städte und um 3300 v. Chr. die Keilschrift.|König Hammurabi liess im 18. Jh. v. Chr. Gesetze in Stein meisseln.
 Altes Ägypten;Pharao;Pyramiden Ägypten;Hieroglyphen;Mumie;Ägypten;Kleopatra|Am Nil herrschten Pharaonen fast 3000 Jahre lang. Die Pyramiden von Gizeh waren Königsgräber, geschrieben wurde in Hieroglyphen.|Dank dem Stein von Rosetta konnte Champollion sie 1822 entziffern.
-Antikes Griechenland;Polis;Athen;Sparta;Griechenland Antike|Das alte Griechenland bestand aus Stadtstaaten (Poleis) wie Athen und Sparta. Sie teilten Sprache, Götter und die Olympischen Spiele.|Athen gilt als Ursprung der Demokratie, Frauen und Versklavte durften aber nicht mitbestimmen.
+Antikes Griechenland;Polis;Athen;Sparta;Griechenland Antike;Griechenland;griechische Antike|Das alte Griechenland bestand aus Stadtstaaten (Poleis) wie Athen und Sparta. Sie teilten Sprache, Götter und die Olympischen Spiele.|Athen gilt als Ursprung der Demokratie, Frauen und Versklavte durften aber nicht mitbestimmen.
 Attische Demokratie;Kleisthenes;Perikles;Volksversammlung Athen|Im 5. Jh. v. Chr. entschieden die männlichen Bürger Athens in der Volksversammlung direkt. Viele Ämter wurden ausgelost.|Das waren nur etwa 10 bis 20 % der Bevölkerung.
 Alexander der Grosse;Alexander;Hellenismus|Alexander von Makedonien eroberte zwischen 334 und 323 v. Chr. ein Reich bis nach Indien. Griechische Kultur verbreitete sich weit.|Er starb mit 32 Jahren in Babylon.|Alexander der Große
 Römisches Reich;Rom;Römer;Römische Republik;Augustus;Imperium Romanum|Rom war zuerst Königreich, dann Republik (ab etwa 509 v. Chr.) und ab 27 v. Chr. mit Augustus Kaiserreich. Es umfasste den ganzen Mittelmeerraum.|Das Weströmische Reich endete 476, das Oströmische erst 1453.
@@ -156,7 +156,7 @@ Französische Revolution;1789;Sturm auf die Bastille;Bastille;Robespierre;Guillo
 Napoleon;Napoleon Bonaparte;Waterloo|Napoleon übernahm 1799 die Macht, wurde 1804 Kaiser und eroberte grosse Teile Europas. Sein Gesetzbuch, der Code civil, wirkt bis heute.|1815 verlor er endgültig bei Waterloo.|Napoleon Bonaparte
 Helvetische Republik;Helvetik;Mediationsakte|1798 besetzte Frankreich die Schweiz und schuf einen Einheitsstaat, die Helvetische Republik. 1803 gab Napoleon mit der Mediationsakte den Kantonen wieder mehr Rechte.|Neu dazu kamen St. Gallen, Graubünden, Aargau, Thurgau, Tessin und Waadt.
 Wiener Kongress;1815;Restauration|1814 und 1815 ordneten die Siegermächte Europa neu und setzten viele Fürsten wieder ein.|Die dauernde Neutralität der Schweiz wurde 1815 anerkannt.
-Sonderbundskrieg;Bundesstaat 1848;1848;Bundesverfassung 1848|1847 besiegten liberale Kantone unter General Dufour in einem kurzen Bürgerkrieg die katholisch-konservativen. 1848 entstand der Bundesstaat mit gemeinsamer Verfassung.|Aus einem Staatenbund wurde ein Bundesstaat.
+Sonderbundskrieg;Bundesstaat 1848;1848;Bundesverfassung 1848;Sonderbund;Dufour|1847 besiegten liberale Kantone unter General Dufour in einem kurzen Bürgerkrieg die katholisch-konservativen. 1848 entstand der Bundesstaat mit gemeinsamer Verfassung.|Aus einem Staatenbund wurde ein Bundesstaat.
 Rotes Kreuz;Henry Dunant;IKRK;Genfer Konvention|Nach der Schlacht von Solferino (1859) setzte sich der Genfer Henry Dunant für verletzte Soldaten ein. 1863 entstand das spätere IKRK, 1864 die erste Genfer Konvention.|Dunant erhielt 1901 den ersten Friedensnobelpreis.|Internationales Komitee vom Roten Kreuz
 Industrielle Revolution;Industrialisierung;Dampfmaschine;James Watt;Fabrik|Ab etwa 1760 ersetzten in England Maschinen die Handarbeit. Fabriken und Eisenbahnen veränderten das Leben, viele Arbeiterfamilien lebten im Elend.|Kinderarbeit war verbreitet. Das Schweizer Fabrikgesetz von 1877 schränkte sie ein.
 Karl Marx;Marx;Kommunismus;Sozialismus;Kapitalismus;Marxismus|Marx sah Geschichte als Kampf der Klassen. Im Kapitalismus gehören Fabriken Privaten, im Kommunismus sollten sie allen gehören.|1848 erschien das Kommunistische Manifest von Marx und Engels.
@@ -221,7 +221,7 @@ Grundrechte;Freiheitsrechte;Meinungsfreiheit;Glaubensfreiheit;Pressefreiheit|Gru
 Bedürfnisse;Bedürfnispyramide;Maslow|Die Bedürfnispyramide von Maslow ordnet Bedürfnisse: Körper, Sicherheit, Zugehörigkeit, Anerkennung, Selbstverwirklichung.|Wirtschaft entsteht, weil Bedürfnisse grösser sind als die vorhandenen Mittel.|Maslowsche Bedürfnishierarchie
 Angebot und Nachfrage;Angebot;Nachfrage;Marktgleichgewicht;Gleichgewichtspreis;Marktpreis|Steigt der Preis, wird mehr angeboten und weniger nachgefragt. Wo sich beide Kurven schneiden, liegt der Gleichgewichtspreis.|Wird etwas knapp und bleibt beliebt, steigt der Preis.|Marktgleichgewicht
 Preiselastizität;elastische Nachfrage|Die Preiselastizität zeigt, wie stark die Menge auf eine Preisänderung reagiert.|Bei Medikamenten reagiert die Nachfrage kaum, bei Luxusgütern stark.
-Marktwirtschaft;soziale Marktwirtschaft;Planwirtschaft;Wirtschaftssysteme|In der Marktwirtschaft entscheiden Angebot und Nachfrage, in der Planwirtschaft der Staat. In der sozialen Marktwirtschaft gleicht der Staat Nachteile aus.|Die Schweiz hat eine Marktwirtschaft mit sozialem Ausgleich.
+Marktwirtschaft;soziale Marktwirtschaft;Planwirtschaft;Wirtschaftssysteme;Markt|In der Marktwirtschaft entscheiden Angebot und Nachfrage, in der Planwirtschaft der Staat. In der sozialen Marktwirtschaft gleicht der Staat Nachteile aus.|Die Schweiz hat eine Marktwirtschaft mit sozialem Ausgleich.
 Monopol;Kartell;Oligopol;Wettbewerb|Beim Monopol gibt es nur einen Anbieter, beim Oligopol wenige. Ein Kartell ist eine Absprache, etwa über Preise.|In der Schweiz überwacht die Wettbewerbskommission (WEKO) solche Absprachen.
 Wirtschaftskreislauf;einfacher Wirtschaftskreislauf|Haushalte geben den Firmen Arbeit und bekommen Lohn. Mit dem Lohn kaufen sie Güter. Geld und Güter fliessen in Gegenrichtung.|Der erweiterte Kreislauf enthält auch Staat, Banken und Ausland.
 Bruttoinlandprodukt;BIP;Bruttoinlandsprodukt;Wirtschaftswachstum|Das BIP ist der Wert aller Güter und Dienstleistungen, die in einem Land in einem Jahr hergestellt werden, ohne Vorleistungen.|Es misst Leistung, aber weder Glück noch Umweltschäden.|Bruttoinlandsprodukt
@@ -348,7 +348,7 @@ Schweizer Kunst;Giacometti;Alberto Giacometti;Paul Klee;Klee;Ferdinand Hodler;Me
 Bauhaus;Bauhaus Stil;form follows function|Das Bauhaus (1919 bis 1933) verband Kunst, Handwerk und Technik. Möbel und Häuser sollten schlicht und nützlich sein.|Form folgt der Funktion.
 Farbkreis;Farbenlehre;Komplementärfarben;Primärfarben;Itten;Warme und kalte Farben|Komplementärfarben liegen sich im Farbkreis gegenüber und verstärken sich: Rot und Grün, Blau und Orange, Gelb und Violett.|Johannes Itten aus der Schweiz beschrieb sieben Farbkontraste. Hilft auch beim Styling.
 Goldener Schnitt Kunst;Bildkomposition;Drittelregel;Fluchtpunkt;Perspektive;Zentralperspektive|Bei der Zentralperspektive laufen parallele Linien in einem Fluchtpunkt zusammen. Die Drittelregel hilft, Motive spannend zu platzieren.|Setz das Motiv beim Fotografieren neben die Mitte.|Perspektive
-Noten lesen;Notenschlüssel;Violinschlüssel;Notenwerte;Musiknoten;Bassschlüssel|Im Violinschlüssel heissen die Linien von unten E, G, H, D, F und die Zwischenräume F, A, C, E.|Ganze, Halbe, Viertel, Achtel: Jede Note dauert halb so lang wie die vorige.|Notation (Musik)
+Noten lesen;Notenschlüssel;Violinschlüssel;Notenwerte;Musiknoten;Bassschlüssel;Notenlehre;Notenschrift|Im Violinschlüssel heissen die Linien von unten E, G, H, D, F und die Zwischenräume F, A, C, E.|Ganze, Halbe, Viertel, Achtel: Jede Note dauert halb so lang wie die vorige.|Notation (Musik)
 Tonleiter;Dur und Moll;Dur;Moll;Durtonleiter;Molltonleiter;Tonart|Eine Tonleiter hat sieben verschiedene Töne. Bei Dur liegen die Halbtöne zwischen dem 3. und 4. sowie dem 7. und 8. Ton.|Dur klingt meist hell, Moll eher traurig.
 Intervall;Terz;Quinte;Oktave;Akkord;Dreiklang;Quarte|Ein Intervall ist der Abstand zweier Töne: Prime, Sekunde, Terz, Quarte, Quinte, Sexte, Septime, Oktave.|Dur-Dreiklang: grosse Terz unten, kleine Terz oben. Moll umgekehrt.|Intervall (Musik)
 Takt;Rhythmus;Metronom;Dreivierteltakt;Tempo Musik|Der Takt teilt Musik in gleich lange Einheiten, der Rhythmus ist die Folge kurzer und langer Töne.|Walzer steht im Dreivierteltakt, Pop meist im Viervierteltakt.|Takt (Musik)
@@ -361,5 +361,37 @@ Jazz;Blues;Hip-Hop;Rap;Rock and Roll;Popmusik;Improvisation|Blues und Jazz entst
 Coco Chanel;Chanel;Modegeschichte;Christian Dior;kleines Schwarzes|Coco Chanel befreite die Damenmode vom Korsett und machte in den 1920er-Jahren das kleine Schwarze berühmt. Dior zeigte 1947 den New Look mit schmaler Taille.|Mode zeigt immer auch, wie eine Zeit über Frauen denkt.
 Olympische Spiele;Olympia;Coubertin|Die antiken Spiele fanden ab 776 v. Chr. in Olympia statt. Pierre de Coubertin belebte sie neu, die ersten modernen Spiele waren 1896 in Athen.|Das IOC hat seinen Sitz in Lausanne.
 Trainingslehre;Ausdauer;Superkompensation;Aufwärmen;Kraft Training|Nach einer Belastung erholt sich der Körper und wird etwas stärker als vorher: Superkompensation. Darum gehören Pausen zum Training.|Regelmässig und langsam steigern bringt mehr als einmal alles geben.|Superkompensation
+`);
+add('mathe', String.raw`
+Koordinatensystem;Koordinaten;x-Achse;y-Achse;Quadrant;Quadranten|Im Koordinatensystem stehen zwei Zahlengeraden senkrecht aufeinander. Der Punkt P(3 / 2) liegt vom Ursprung aus 3 nach rechts und 2 nach oben.|Zuerst x, dann y: erst ins Haus hinein, dann die Treppe hoch.|Kartesisches Koordinatensystem
+Kathetensatz;Höhensatz;Satzgruppe des Pythagoras|Im rechtwinkligen Dreieck teilt die Höhe h die Hypotenuse c in die Abschnitte p und q. Es gilt h² = p · q, a² = c · p und b² = c · q. Der Abschnitt p liegt bei a, q liegt bei b.|Zusammen mit a² + b² = c² heissen sie Satzgruppe des Pythagoras.|Satzgruppe des Pythagoras
+Bruchgleichung;Bruchterm;Bruchterme;Bruchgleichungen|In einem Bruchterm steht die Variable im Nenner. Eine Bruchgleichung löst du, indem du mit dem Hauptnenner multiplizierst.|Der Nenner darf nie null werden. Prüf am Schluss, ob deine Lösung erlaubt ist.|Bruchgleichung
+Pi;Kreiszahl;π|Pi ist das Verhältnis von Umfang zu Durchmesser, bei jedem Kreis gleich: π ≈ 3.14159. Die Zahl ist irrational, ihre Stellen hören nie auf und wiederholen sich nie regelmässig.|Umfang U = 2 · π · r, Fläche A = π · r².|Kreiszahl
+Quadratzahl;Quadratzahlen|Eine Quadratzahl entsteht, wenn du eine ganze Zahl mit sich selbst malnimmst: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100. Dann folgen 121, 144, 169, 196 und 225.|Lerne die ersten fünfzehn auswendig, dann erkennst du Wurzeln und binomische Formeln schneller.|Quadratzahl
+pq-Formel;p-q-Formel|Die pq-Formel löst x² + px + q = 0: x = −p/2 ± √((p/2)² − q). Vor dem x² muss eine 1 stehen, sonst teilst du zuerst durch den Faktor.|In der Schweiz lernst du meist die Formel mit a, b und c. Beide liefern dasselbe.|Quadratische Gleichung
+Aussage;Aussagenlogik;logische Aussage;wahr oder falsch|Eine Aussage ist ein Satz, der entweder wahr oder falsch ist. Mit und, oder, nicht und wenn-dann verknüpfst du Aussagen.|Ein einziges Gegenbeispiel widerlegt «Für alle …».|Aussagenlogik
+km/h in m/s;m/s in km/h;kmh umrechnen;Geschwindigkeit umrechnen|Von km/h zu m/s teilst du durch 3.6, von m/s zu km/h rechnest du mal 3.6.|1 m/s = 3.6 km/h, weil eine Stunde 3600 Sekunden und ein Kilometer 1000 Meter hat.|Kilometer pro Stunde
+`);
+add('biologie', String.raw`
+Pubertät;Wachstumsschub;Stimmbruch|In der Pubertät reift der Körper. Hormone lösen Wachstum, Schambehaarung, Brustwachstum oder Stimmbruch und die Fruchtbarkeit aus. Auch das Gehirn baut sich um.|Beginn und Tempo sind bei allen verschieden. Das ist normal.|Pubertät
+`);
+add('physik', String.raw`
+Stromkreis;Schaltkreis;Schaltplan;Schaltzeichen|Strom fliesst nur in einem geschlossenen Kreis: von der Quelle durch Leitung und Verbraucher und zurück. Ein Schalter öffnet oder schliesst ihn.|Im Schaltplan zeichnest du Geräte als Symbole. Der Strommesser kommt in Reihe, der Spannungsmesser parallel.|Stromkreis
+`);
+add('deutsch', String.raw`
+Charakterisierung;Figurencharakterisierung;Figurenanalyse;Figur beschreiben|Eine Charakterisierung beschreibt eine Figur: Äusseres, Verhalten, Gefühle, Beziehungen und Entwicklung. Jede Aussage belegst du mit einer Textstelle.|Direkt: Jemand sagt, wie die Figur ist. Indirekt: Ihr Handeln zeigt es.|Figur (Literatur)
+Aufsatz;Aufsatz schreiben;Einleitung;Hauptteil;Schlussteil;Schlussteil schreiben|Die Einleitung weckt Interesse und nennt Thema und Frage. Der Hauptteil führt pro Absatz einen Gedanken aus. Der Schluss zieht Bilanz und bringt nichts Neues.|Plane ein paar Minuten, bevor du schreibst, und lies am Ende alles nochmals durch.|Aufsatz
+`);
+add('geschichte', String.raw`
+Antike;Altertum;klassische Antike|Die Antike ist die Zeit der griechischen und römischen Kultur rund ums Mittelmeer, etwa von 800 v. Chr. bis 500 n. Chr. Danach beginnt das Mittelalter.|Aus der Antike stammen Theater, Philosophie, die Olympischen Spiele und die Idee der Demokratie.|Antike
+`);
+add('wirtschaft', String.raw`
+Bundesverfassung;Verfassung;Verfassung der Schweiz|Die Bundesverfassung ist das oberste Gesetz der Schweiz. Sie regelt die Grundrechte, die Behörden und die Aufgaben von Bund und Kantonen. Die heutige gilt seit dem Jahr 2000.|Für jede Änderung braucht es das Mehr von Volk und Ständen.|Bundesverfassung der Schweizerischen Eidgenossenschaft
+`);
+add('informatik', String.raw`
+Programm;Computerprogramm;App;Apps|Ein Programm ist eine Folge von Anweisungen, die ein Computer ausführt. Menschen schreiben Quellcode, ein Compiler oder Interpreter übersetzt ihn in Maschinensprache.|Der Computer macht genau, was dasteht, auch wenn es falsch ist.|Computerprogramm
+`);
+add('kultur', String.raw`
+Pointillismus;Seurat;Punktmalerei|Im Pointillismus besteht das Bild aus vielen kleinen Punkten in reinen Farben. Erst das Auge mischt sie aus der Entfernung.|Bekanntestes Bild: «Ein Sonntagnachmittag auf der Insel La Grande Jatte» von Georges Seurat.|Pointillismus
 `);
 }

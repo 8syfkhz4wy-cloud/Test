@@ -18,10 +18,14 @@ const has = (f, k) => ` ${f} `.includes(` ${k} `) || ` ${f} `.includes(` ${k}s `
 const best = (list, f, keys) => list.flatMap(x => keys(x).filter(k => has(f, k)).map(k => ({ x, n: k.length }))).sort((a, b) => b.n - a.n)[0]?.x;
 const land = x => ({ s: 'geografie', src: x.names[0], title: `${x.stadt}`, text: `${x.stadt} ist ${x.names[0] === 'Palästina' ? 'der Verwaltungssitz' : 'die Hauptstadt'} von ${x.names[0]} (${x.teil}).`, note: NOTE[x.names[0]] || '' });
 const kanton = ([k, name, ort, jahr, sprache]) => ({ s: 'geografie', src: 'Kanton ' + name, title: `Kanton ${name} (${k})`, text: `Hauptort: ${ort}. ${jahr === '1291' ? 'Gehört zu den Urkantonen, nach der Überlieferung seit 1291 dabei' : `Bei der Eidgenossenschaft seit ${jahr}`}. Amtssprache: ${sprache}.`, note: '' });
+// Weitere Orte, damit «In welchem Kanton liegt Winterthur?» klappt
+const ORTE = 'ZH:Winterthur,Uster,Dübendorf,Dietikon,Wädenswil,Kloten,Bülach,Horgen|BE:Biel,Thun,Köniz,Burgdorf,Langenthal,Interlaken,Grindelwald,Gstaad,Spiez,Ostermundigen|LU:Emmen,Kriens,Sursee,Horw|UR:Andermatt|SZ:Einsiedeln,Küssnacht,Lachen|OW:Engelberg|ZG:Baar,Cham|FR:Bulle,Murten|SO:Olten,Grenchen|BS:Riehen|BL:Allschwil,Muttenz,Pratteln,Binningen|SG:Rapperswil,Wil,Rorschach,Gossau,Buchs|GR:Davos,St. Moritz,Arosa,Klosters,Flims,Pontresina|AG:Baden,Wettingen,Brugg,Wohlen,Zofingen,Rheinfelden,Lenzburg|TG:Kreuzlingen,Arbon,Romanshorn,Amriswil,Weinfelden|TI:Lugano,Locarno,Chiasso,Mendrisio,Ascona|VD:Montreux,Vevey,Nyon,Yverdon,Morges,Renens|VS:Zermatt,Brig,Visp,Martigny,Monthey,Siders,Saas-Fee,Verbier|NE:La Chaux-de-Fonds,Le Locle|GE:Carouge,Vernier|JU:Pruntrut,Porrentruy'.split('|').flatMap(x => { const [k, l] = x.split(':'); return l.split(',').map(o => [k, o]); });
 function find(q) {
   const f = fold(q); if (/^(kantone|alle kantone|kantone der schweiz|liste der kantone|kantonshauptorte|hauptorte|abkuerzungen der kantone)$|(kantone|hauptorte).{0,20}(auswendig|aufzaehl|heissen)|(alle|welche) .{0,12}(kantone|hauptorte)/.test(f)) return { s: 'geografie', src: 'Kanton (Schweiz)', title: 'Die 26 Kantone und ihre Hauptorte', text: KANTON.map(([k, n, o]) => `${k} ${n}${n === o ? '' : `: ${o}`}`).join('<br>'), note: 'Ohne Angabe heisst der Hauptort gleich wie der Kanton.' };
   if (/\b(kanton|kantons|hauptort|kantonshauptort)\b/.test(f)) {
     const short = /\bKanton ([A-Z]{2})\b/.exec(q), k = (short && KANTON.find(x => x[0] === short[1])) || best(KANTON, f, x => [fold(x[1])]) || (/zu welchem kanton|welcher kanton|in welchem kanton|hauptort/.test(f) && best(KANTON, f, x => [fold(x[2])]));
+    const ort = !k && ORTE.filter(([, o]) => has(f, fold(o))).sort((a, b) => b[1].length - a[1].length)[0];
+    if (ort) { const c = KANTON.find(x => x[0] === ort[0]), r = kanton(c); return { ...r, title: `${ort[1]}: Kanton ${c[1]} (${c[0]})` }; }
     return k ? kanton(k) : null;
   }
   if (!/hauptstadt|hauptstaedte/.test(f) || /\b(schweiz|europas?|alle|afrikas|asiens)\b/.test(f)) return null;

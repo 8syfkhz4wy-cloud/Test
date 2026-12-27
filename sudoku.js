@@ -63,8 +63,7 @@ function draw() {
   });
   document.querySelectorAll('#pad button').forEach(b => {
     const n = Number(b.dataset.n), left = 9 - g.v.filter((v, i) => v === n && v === g.full[i]).length;
-    b.lastChild.textContent = left; b.disabled = !left || g.done;
-    b.setAttribute('aria-label', `${n}, noch ${left}`);
+    b.lastChild.innerHTML = `<span class="hid"> noch </span>${left}`; b.disabled = !left || g.done;
   });
   document.querySelectorAll('#levels button').forEach(b => b.setAttribute('aria-pressed', b.dataset.level === g.level));
   $('su-notes').setAttribute('aria-pressed', notes);

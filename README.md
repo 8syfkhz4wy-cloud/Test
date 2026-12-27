@@ -4,9 +4,9 @@ Lern-App fürs Gymnasium (Schweiz), vom 1. Jahr bis zur Matura. Animierter Look 
 
 - **Heute:** je ein Tipp mit Quizfrage zu Mathematik, Chemie, Biologie, Physik und Mental, dazu ein Style-Tipp und zweimal «Wusstest du?» (Mindset und Naturwissenschaften). Das Auto fährt mit jeder Etappe weiter Richtung Strand.
 - **Quiz:** Runden mit zehn Fragen, sofortiger Lösung und Auswertung. Neue Fragen kommen zuerst, «Meine Fehler» wiederholt falsch Beantwortetes, «Fachbegriffe» fragt das Nachschlagewerk ab. Darunter alle Tipps mit Suche, Merkliste und «Nochmals üben».
-- **Fragen:** Lernbot (`bot.js`). Antwortet sofort und offline aus `wissen.js`, `wissen-natur.js` und `wissen-faecher.js` (1154 Begriffe aus 12 Gebieten, 118 Elemente), vergleicht Begriffe, erkennt Tippfehler, fragt ab, gibt Lernhilfe und sucht bei Wikipedia die passende Stelle im Artikel. `rechner.js` und `formeln.js` rechnen mit Rechenweg: Einheiten, Prozente, Gleichungen, Ableitungen, Integrale, Statistik, Textaufgaben mit Formeln, Geometrie, Zahlensysteme und Vektoren. Dazu Reaktionsgleichungen, Hauptstädte, Kantone und Verbformen. Kein Sprachmodell, kein Schlüssel nötig. Bei Notlagen verweist er auf 147.
+- **Fragen:** Lernbot (`bot.js`). Antwortet sofort und offline aus `wissen.js`, `wissen-natur.js` und `wissen-faecher.js` (1170 Begriffe aus 12 Gebieten, 118 Elemente), vergleicht Begriffe, erkennt Tippfehler, fragt ab, gibt Lernhilfe und sucht bei Wikipedia die passende Stelle im Artikel. `rechner.js`, `algebra.js` und `formeln.js` rechnen mit Rechenweg: Einheiten, Brüche, Prozente, Dreisatz, Terme, Gleichungen, Geraden, Ableitungen, Integrale, Statistik, Textaufgaben mit Formeln, Geometrie, Zahlensysteme und Vektoren. `algebra.js` stellt auch Übungsaufgaben mit neuen Zahlen. Dazu Reaktionsgleichungen, Atombau, Hauptstädte, Kantone, Orte und Verbformen. Kein Sprachmodell, kein Schlüssel nötig. Bei Notlagen verweist er auf 147.
 - **Style:** Modetrends, Beauty und Styling
-- **Prüfungen:** Countdown und Lernplan, auch langfristig für die Matura
+- **Prüfungen:** Countdown, Lernplan und direkt üben, auch langfristig für die Matura
 - **Mental:** Atemübung, Blackout-Plan, Übungen zu Resilienz, Mut und Selbstbewusstsein, Mutglas
 - **Sudoku:** drei Stufen, Notizen, Tipps; jedes Rätsel hat genau eine Lösung (`sudoku.js`)
 
@@ -24,6 +24,8 @@ Die App liegt unter https://8syfkhz4wy-cloud.github.io/Test/. Dort in Safari «T
 
 Für eine neue Version die Nummer in `sw.js` erhöhen und in `NEUES.md` einen Abschnitt `## Nummer` ergänzen. Der Release auf GitHub entsteht dann von selbst.
 
+Die App startet immer aus dem Speicher des Geräts (`sw.js`). Neue Versionen lädt sie im Hintergrund als Ganzes. Beim Veröffentlichen setzt der Workflow eine Kennung in `sw.js` ein, damit auch kleine Änderungen ohne neue Nummer ankommen. Kommt eine Datei dazu, gehört sie in `sw.js` in die Liste `FILES`.
+
 ## Inhalte ändern
 
 | Datei | Inhalt |
@@ -32,7 +34,7 @@ Für eine neue Version die Nummer in `sw.js` erhöhen und in `NEUES.md` einen Ab
 | `tips-matura.js` | Matura-Stoff und Quizfragen zu Mental |
 | `tips-staerke.js` | Resilienz, Mut, Selbstbewusstsein (hängt an Mental an) |
 | `wissen.js`, `wissen-natur.js`, `wissen-faecher.js` | Nachschlagewerk des Lernbots: `Titel;Suchwörter, Erklärung, Merke, Artikel` |
-| `laender.js`, `sprachen.js` | Hauptstädte und Kantone, Verbformen in Englisch und Französisch |
+| `laender.js`, `sprachen.js` | Hauptstädte und Kantone, Verbformen, Steigerung und Mehrzahl |
 | `wusstest.js` | «Wusstest du?», ein Eintrag pro Tag |
 | `tips-style.js` | Mode, Beauty, Styling mit Quellen (Trends pro Saison erneuern) |
 | `quellen.js` | Artikel zum Nachschlagen, gleiche Reihenfolge wie die Tipps |

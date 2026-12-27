@@ -4,9 +4,9 @@
 const { show, sup } = Rechner, near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 // Grösse: [Name, Einheit, Wörter in der Frage]
 const Q = {
-  v: ['Geschwindigkeit', 'm/s', 'geschwindigkeit|tempo|wie schnell|aufprallgeschwindigkeit'], s: ['Weg', 'm', 'weg|strecke|distanz|wie weit|bremsweg|entfernung'], t: ['Zeit', 's', 'zeit|dauer|dauert|wie lange'],
-  a: ['Beschleunigung', 'm/s²', 'beschleunigung|wie stark beschleunigt'], F: ['Kraft', 'N', 'kraft|gewichtskraft|kraefte'], m: ['Masse', 'kg', 'masse|wie schwer|gewicht'],
-  h: ['Höhe', 'm', 'hoehe|wie hoch|tiefe'], Ek: ['Kinetische Energie', 'J', 'kinetische|bewegungsenergie|energie'], Ep: ['Potentielle Energie', 'J', 'potentielle|potenzielle|lageenergie|hoehenenergie|energie'],
+  v: ['Geschwindigkeit', 'm/s', 'geschwindigkeit|tempo|wie schnell|aufprallgeschwindigkeit'], s: ['Weg', 'm', 'weg|strecke|distanz|wie weit|bremsweg|entfernung'], t: ['Zeit', 's', 'zeit|fallzeit|fahrzeit|dauer|dauert|wie lange'],
+  a: ['Beschleunigung', 'm/s²', 'beschleunigung|wie stark beschleunigt|\\w*verzoegerung'], F: ['Kraft', 'N', 'kraft|gewichtskraft|kraefte|federkraft'], m: ['Masse', 'kg', 'masse|wie schwer|gewicht'],
+  h: ['Höhe', 'm', 'hoehe|fallhoehe|wie hoch|tiefe|wie tief|wie weit faellt'], Ek: ['Kinetische Energie', 'J', 'kinetische|bewegungsenergie|energie'], Ep: ['Potentielle Energie', 'J', 'potentielle|potenzielle|lageenergie|hoehenenergie|energie'],
   W: ['Arbeit', 'J', 'arbeit|energie'], P: ['Leistung', 'W', 'leistung|wie viel watt'], p: ['Impuls', 'kg·m/s', 'impuls'], U: ['Spannung', 'V', 'spannung|wie viel volt'], R: ['Widerstand', 'Ω', 'widerstand|ohm'], I: ['Stromstärke', 'A', 'strom|stromstaerke|wie viel ampere'],
   Q: ['Ladung', 'C', 'ladung'], pr: ['Druck', 'Pa', 'druck'], A: ['Fläche', 'm²', 'flaeche|flaecheninhalt'], rho: ['Dichte', 'kg/m³', 'dichte'], V: ['Volumen', 'm³', 'volumen|rauminhalt'],
   f: ['Frequenz', 'Hz', 'frequenz'], T: ['Schwingungsdauer', 's', 'periodendauer|schwingungsdauer|periode'], l: ['Wellenlänge', 'm', 'wellenlaenge'], Th: ['Wärme', 'J', 'waerme|waermemenge|energie'], dT: ['Temperaturänderung', 'K', 'temperaturaenderung|temperaturunterschied|erwaermt'],
@@ -81,6 +81,14 @@ function assign(F, target, gs, f) {
   return { x, from };
 }
 const unitOut = (k, y, chem, geo) => k === 'V' && geo && y < .1 ? [y * 1e6, 'cm³'] : k === 'V' && (chem || y < .1) ? [y * 1000, 'l'] : k === 'm' && (chem || Math.abs(y) < .1) ? [y * 1000, 'g'] : k === 'l' && y < 1e-5 ? [y * 1e9, 'nm'] : k === 'r' || k === 's' || k === 'h' || k === 'u' ? (y < .5 && y > 0 ? [y * 100, 'cm'] : [y, 'm']) : k === 'A' && y < .5 ? [y * 1e4, 'cm²'] : [y, Q[k][1]];
+// Reisen mit Kilometern und Stunden direkt in km/h rechnen
+const clock = h => { const m = Math.round(h * 60), r = m % 60; return near(m, h * 60) && m >= 60 ? `${Math.floor(m / 60)} h${r ? ` ${r} min` : ''}` : h < 1 || !near(m, h * 60) ? `${near(m, h * 60) ? '' : 'rund '}${m >= 60 ? `${Math.floor(m / 60)} h ${r} min` : m + ' min'}` : ''; };
+function trip(k, { x, from }, gs) {
+  const s = x.s / 1000, t = x.t / 3600, v = x.v * 3.6, y = { v: s / t, s: v * t, t: s / v }[k]; if (!Number.isFinite(y)) return null;
+  const unit = { v: 'km/h', s: 'km', t: 'h' }, val = { s, t, v }, four = +y.toPrecision(4), n = z => show(+z.toPrecision(6)), has = Object.keys(from), form = { v: ['s / t', `${n(s)} : ${n(t)}`], s: ['v · t', `${n(v)} · ${n(t)}`], t: ['s / v', `${n(s)} : ${n(v)}`] }[k];
+  const min = has.includes('t') && /min/i.test(from.t) ? ` ${from.t} sind ${n(t)} h (durch 60 teilen).` : '';
+  return { s: 'physik', title: `${k} ${near(four, y) ? '=' : '≈'} ${show(four)} ${unit[k]}${k === 't' && clock(y) ? ` (${clock(y)})` : ''}`, text: `Gegeben: ${has.map(z => `${z} = ${n(val[z])} ${unit[z]}`).join(', ')}.${min} Formel: ${k} = ${form[0]} = ${form[1]}.${k === 'v' ? ` Das sind ${show(+(y / 3.6).toPrecision(4))} m/s.` : ''}`, note: `Gesucht war: ${Q[k][0]}. Das ist der Durchschnitt über die ganze Fahrt.`, k: Q[k][0] };
+}
 function solve(q) {
   q = q.replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.').replace(/Ω/g, 'ω').replace(/(\d)\s*C\b(?!el)/g, '$1 coulomb').replace(/²/g, '²').replace(/\bpro\b\s*/g, '/').replace(/\s*\/\s*/g, '/').replace(/(?:kilometer\/stunde|kmh|stundenkilometer)/gi, 'km/h').replace(/meter\/sekunde/gi, 'm/s');
   q = q.replace(/von\s+(-?\d+(?:\.\d+)?)\s*(?:°\s*C|Grad)?\s+auf\s+(-?\d+(?:\.\d+)?)\s*(?:°\s*C|Grad)/i, (_, a, b) => `um ${Math.abs(b - a)} °C`);
@@ -90,18 +98,19 @@ function solve(q) {
   let want = wanted(f); const seen = new Set(gs.map(g => g.d));
   // Die gesuchte Grösse darf nicht schon gegeben sein
   want = want.filter(w => !seen.has(w.k) && !(['s', 'h', 'l', 'r'].includes(w.k) && seen.has('L') && /(?:hoehe|tiefe|radius|weg|strecke|wellenlaenge)[a-z]*\s*(?:von|=|:|ist|betraegt)?\s*\d/.test(f.slice(w.i))));
-  if (/durchmesser/.test(f)) { const g = gs.find(g => g.d === 'L'); if (g) { g.x /= 2; g.text = `½ · ${g.text}`; } }
+  if (/durchmesser|(?=.*(kreis|kugel|zylinder|kegel|dose|roehre|rohr)).*\bd\s*=\s*[\d.]+\s*(mm|cm|dm|m|km)?(?![a-z\/])/.test(f)) { const g = gs.find(g => g.d === 'L'); if (g) { g.x /= 2; g.text = `½ · ${g.text}`; } }
   for (const w of want) {
     const list = F.filter(x => x.by[w.k] && (!x.when || x.when.test(f)) && !x.not?.test(f)).sort((a, b) => !!b.when - !!a.when);
     for (const x of list) {
       const a = assign(x, w.k, gs, f); if (!a) continue;
+      if (x.eq === 'v = s / t' && gs.every(g => /(?:km|km\/h|h|std|stunden?|min|minuten?)$/i.test(g.text)) && gs.some(g => /km/i.test(g.text))) return trip(w.k, a, gs);
       const chem = x.s === 'chemie', v = { ...a.x }; if (chem) { if (v.m) v.m *= 1000; if (v.V) v.V *= 1000; }
       let y = x.by[w.k][1](v); if (!Number.isFinite(y)) return null; y = +y.toPrecision(12);
       const back = chem && (w.k === 'm' || w.k === 'V') ? y / 1000 : y, [z, unit] = unitOut(w.k, back, chem, x.s === 'mathe');
       const conv = Object.keys(v).filter(k => { const g = gs.find(g => g.text === a.from[k]); return g && !near(v[k], parseFloat(g.text)) && !g.text.startsWith('½'); }).map(k => `${sy(k)} = ${a.from[k].replace('ω', 'Ω')} = ${show(v[k])} ${chem && k === 'V' ? 'l' : chem && k === 'm' ? 'g' : Q[k][1]}`);
       const own = Object.keys(v).map(k => `${sy(k)} = ${show(v[k])} ${chem && k === 'V' ? 'l' : chem && k === 'm' ? 'g' : Q[k][1]}`).join(', ');
       const g = /g/.test(x.by[w.k][0].replace(/[^g]/g, '')) ? ' Mit g = 9.81 m/s².' : '', rho = x.eq === 'p = ρ · g · h' ? ' Dichte von Wasser: 1000 kg/m³.' : x.eq[0] === 'Q' && w.k === 'Th' ? ' Für Wasser gilt c = 4182 J/(kg·K).' : '';
-      const alt = w.k === 'v' && unit === 'm/s' ? ` Das sind ${show(+(z * 3.6).toPrecision(4))} km/h.` : w.k === 'rho' ? ` Das sind ${show(+(z / 1000).toPrecision(4))} g/cm³.` : w.k === 'pr' && z >= 1e4 ? ` Das sind ${show(+(z / 1e5).toPrecision(4))} bar.` : w.k === 't' && z >= 120 ? ` Das sind ${show(+(z / 60).toPrecision(4))} min${z >= 7200 ? ` oder ${show(+(z / 3600).toPrecision(4))} h` : ''}.` : w.k === 's' && unit === 'm' && z >= 2000 ? ` Das sind ${show(+(z / 1000).toPrecision(4))} km.` : '';
+      const alt = w.k === 'v' && unit === 'm/s' ? ` Das sind ${show(+(z * 3.6).toPrecision(4))} km/h.` : w.k === 'rho' ? ` Das sind ${show(+(z / 1000).toPrecision(4))} g/cm³.` : /^(W|E|J)/.test(w.k) && w.k !== 'Ek' && z >= 3.6e5 ? ` Das sind ${show(+(z / 3.6e6).toPrecision(4))} kWh.` : w.k === 'pr' && z >= 1e4 ? ` Das sind ${show(+(z / 1e5).toPrecision(4))} bar.` : w.k === 't' && z >= 120 ? ` Das sind ${show(+(z / 60).toPrecision(4))} min${z >= 7200 ? ` oder ${show(+(z / 3600).toPrecision(4))} h` : ''}.` : w.k === 's' && unit === 'm' && z >= 2000 ? ` Das sind ${show(+(z / 1000).toPrecision(4))} km.` : '';
       const four = +z.toPrecision(4);
       return { s: x.s, title: `${sy(w.k)} ${near(four, z) ? '=' : '≈'} ${show(four)} ${unit}`, text: `Gegeben: ${own}.${conv.length ? ` Umgerechnet: ${conv.join(', ')}.` : ''} Formel: ${x.eq}${x.by[w.k][0] === x.eq.split(' = ')[1] ? '' : `, umgestellt ${sy(w.k)} = ${x.by[w.k][0]}`}.${g}${rho}${alt}`, note: `Gesucht war: ${Q[w.k][0]}. Prüf, ob die Formel zu deiner Aufgabe passt.`, k: Q[w.k][0] };
     }
@@ -116,32 +125,127 @@ const SHAPE = [
   ['Dreieck', /dreieck/, { A: ['½ · g · h', (g, h) => g * h / 2], U: ['a + b + c', (a, b, c) => a + b + c] }], ['Pyramide', /pyramide/, { V: ['⅓ · G · h', null] }], ['Prisma', /prisma/, { V: ['G · h', null] }],
   ['Kugel', /kugel/, { V: ['4/3 · π · r³', null], O: ['4 · π · r²', r => 4 * Math.PI * r * r] }], ['Zylinder', /zylinder/, { V: ['π · r² · h', null], O: ['2 · π · r · (r + h)', (r, h) => 2 * Math.PI * r * (r + h)] }], ['Kegel', /\bkegel/, { V: ['⅓ · π · r² · h', null] }], ['Kreis', /kreis/, { A: ['π · r²', r => Math.PI * r * r], U: ['2 · π · r', r => 2 * Math.PI * r] }]
 ];
+const BARE = { Kugel: r => 4 / 3 * Math.PI * r ** 3, Zylinder: (r, h) => Math.PI * r * r * h, Kegel: (r, h) => Math.PI * r * r * h / 3, Pyramide: (g, h) => g * h / 3, Prisma: (g, h) => g * h };
 const KINDS = [['O', /oberflaeche/, 'Oberfläche', '²'], ['V', /volumen|rauminhalt/, 'Volumen', '³'], ['A', /flaeche|wie gross ist (das|ein)/, 'Fläche', '²'], ['U', /umfang/, 'Umfang', ''], ['d', /diagonale/, 'Diagonale', '']];
 const about = x => { const y = +x.toPrecision(4); return [near(y, x) ? '=' : '≈', show(y)]; };
 function lengths(f) {
   const n = [...f.matchAll(/(\d+(?:\.\d+)?)\s*(km|cm|mm|dm|m)?(?![a-z\d])/g)], unit = n.find(m => m[2])?.[2] || '', L = { km: 1000, m: 1, dm: .1, cm: .01, mm: .001 };
   return { unit, at: n.map(m => m.index), list: n.map(m => +(+m[1] * (m[2] ? L[m[2]] / L[unit] : 1)).toPrecision(12)) };
 }
+// Rückwärts: Umfang, Fläche oder Volumen ist gegeben, eine Länge gesucht. [Rechnung, Formel, Gesuchtes]
+const PI = Math.PI, BACK = {
+  Quadrat: { A: [A => Math.sqrt(A), '√A', 'a'], U: [U => U / 4, 'U / 4', 'a'] },
+  Rechteck: { A: [(A, a) => A / a, 'A / a', 'b'], U: [(U, a) => U / 2 - a, 'U / 2 − a', 'b'] },
+  Dreieck: { A: [(A, g) => 2 * A / g, '2 · A / g', 'h'] }, Parallelogramm: { A: [(A, a) => A / a, 'A / a', 'h'] },
+  Kreis: { A: [A => Math.sqrt(A / PI), '√(A / π)', 'r'], U: [U => U / 2 / PI, 'U / (2 · π)', 'r'] },
+  Würfel: { V: [V => Math.cbrt(V), '∛V', 'a'], O: [O => Math.sqrt(O / 6), '√(O / 6)', 'a'] }, Quader: { V: [(V, a, b) => V / a / b, 'V / (a · b)', 'c'] },
+  Kugel: { V: [V => Math.cbrt(3 * V / 4 / PI), '∛(3 · V / (4 · π))', 'r'], O: [O => Math.sqrt(O / 4 / PI), '√(O / (4 · π))', 'r'] }, Zylinder: { V: [(V, r) => V / PI / r / r, 'V / (π · r²)', 'h'] }
+};
+// undefined: nichts Passendes, null: gegeben ist etwas anderes als eine Länge, also nicht vorwärts rechnen
+function back(f) {
+  const shape = SHAPE.find(x => x[1].test(f)); if (!shape) return;
+  const L = { km: 1000, m: 1, dm: .1, cm: .01, mm: .001 }, t = [...f.matchAll(/(\d+(?:\.\d+)?)\s*(?:(km|cm|mm|dm|m)\s*\^?([23²³])?)?(?![a-z\d])/g)].map(m => ({ i: m.index, n: +m[1], u: m[2] || '', d: { 2: 2, '²': 2, 3: 3, '³': 3 }[m[3]] || 1 }));
+  let kind, g; for (const [k, re] of KINDS) if (k !== 'd') { const m = new RegExp(`(?:${re.source.replace(/\|wie gross.*/, '')}${k === 'A' ? '' : `|\\b${k.toLowerCase()}\\s*=`})[a-z]*\\s*(?:von|ist|betraegt|hat|misst|=|:)?\\s*(?=\\d)`).exec(f), x = m && t.find(z => z.i === m.index + m[0].length), dim = { U: 1, A: 2, O: 2, V: 3 }[k]; if (x && (!x.u || x.d === dim)) { kind = k; g = x; break; } const y = dim > 1 && t.find(z => z.d === dim && (dim === 3 || k === 'A' && !/oberflaeche/.test(f) || k === 'O' && /oberflaeche/.test(f))); if (y) { kind = k; g = y; break; } }
+  if (!g || !g.n) return; const b = BACK[shape[0]]?.[kind], rest = t.filter(z => z !== g);
+  if (!b || rest.length !== b[0].length - 1 || !rest.every(z => z.n && z.d === 1)) return null;
+  const unit = rest.find(z => z.u)?.u || g.u, c = (z, d) => z.u ? z.n * (L[z.u] / L[unit]) ** d : z.n, dim = { U: 1, A: 2, O: 2, V: 3 }[kind], list = rest.map(z => +c(z, 1).toPrecision(12)), G = +c(g, dim).toPrecision(12), un = unit ? ' ' + unit : '', e = ['', '', '²', '³'][dim];
+  if (shape[0] === 'Zylinder' && /durchmesser|\bd\s*=/.test(f)) list[0] /= 2; if (shape[0] === 'Zylinder' && /hoehe\D{0,8}\d|\bh\s*=/.test(f)) return null;
+  const r = b[0](G, ...list); if (!(r > 0) || !Number.isFinite(r)) return null;
+  // Beim Dreieck kann auch die Höhe gegeben sein
+  const swap = /Dreieck|Parallelogramm/.test(shape[0]) && /hoehe\D{0,8}\d|\bh\s*=/.test(f), name = swap ? (shape[0] === 'Dreieck' ? 'g' : 'a') : b[2], form = swap ? b[1].replace(/[ag]$/, 'h') : b[1], names = swap ? ['h'] : [...new Set(form.replace(/[AUVO]/g, '').match(/\b[a-z]\b/g) || [])], [s, y] = about(r);
+  return { s: 'mathe', title: `${name} ${s} ${y}${un}`, text: `${shape[0]}, nach ${name} umgestellt: ${name} = ${form} mit ${kind} = ${show(G)}${un}${unit ? e : ''}${names.map((v, i) => `, ${v} = ${show(list[i])}${un}`).join('')}.${name === 'r' ? ` Durchmesser: d = 2r ${s} ${about(2 * r)[1]}${un}.` : ''}`, note: 'Schreib zuerst die Formel auf und stell sie dann um.', k: shape[0] };
+}
 function geo(f) {
+  const rück = back(f); if (rück !== undefined) return rück;
   const { unit, at, list } = lengths(f), u = e => unit ? ' ' + unit + e : '';
-  if (/hypotenuse|kathete|pythagoras|rechtwinklig/.test(f) && list.length === 2 && !/flaeche|umfang|winkel/.test(f)) {
-    const m = /hypotenuse[^\d]{0,16}(?=\d)/.exec(f), i = m && !/kathete/.test(m[0]) ? at.findIndex(a => a >= m.index + m[0].length) : -1, [a, b] = i >= 0 ? [list[i], list[1 - i]] : list; if (i >= 0 && a <= b) return null;
+  if (/hypotenuse|kathete|pythagoras|rechtwinklig|\bseite [abc]\b/.test(f) && list.length === 2 && !/flaeche|umfang|winkel/.test(f)) {
+    // Mit Buchstaben: a und b sind Katheten, c ist die Hypotenuse
+    const named = [...f.matchAll(/\b([abc])\s*=\s*(?=\d)/g)].map(z => z[1]), m = named.length === 2 ? null : /hypotenuse[^\d]{0,16}(?=\d)/.exec(f), i = named.length === 2 ? named.indexOf('c') : m && !/kathete/.test(m[0]) ? at.findIndex(a => a >= m.index + m[0].length) : -1, [a, b] = i >= 0 ? [list[i], list[1 - i]] : list; if (i >= 0 && a <= b) return null;
     const x = i >= 0 ? Math.sqrt(a * a - b * b) : Math.hypot(a, b), [s, y] = about(x);
     return { s: 'mathe', title: `${i >= 0 ? 'Kathete' : 'Hypotenuse'} ${s} ${y}${u('')}`, text: i >= 0 ? `Satz des Pythagoras: a² + b² = c², umgestellt a = √(c² − b²) = √(${show(a * a)} − ${show(b * b)}) = √${show(+(a * a - b * b).toPrecision(12))}.` : `Satz des Pythagoras: c = √(a² + b²) = √(${show(a * a)} + ${show(b * b)}) = √${show(+(a * a + b * b).toPrecision(12))}.`, note: 'Gilt nur im rechtwinkligen Dreieck. Die Hypotenuse liegt dem rechten Winkel gegenüber.', k: 'Satz des Pythagoras' };
   }
-  const shape = SHAPE.find(x => x[1].test(f)), kind = shape && KINDS.find(k => k[1].test(f) && shape[2][k[0]]); if (!kind) return null;
-  const [name, fn] = shape[2][kind[0]]; if (!fn || fn.length !== list.length || !list.every(Boolean)) return null;
+  const shape = SHAPE.find(x => x[1].test(f)), kind = shape && KINDS.find(k => k[1].test(f) && shape[2][k[0]]);
+  // Nur Körper und Masse, keine Frage: alles ausrechnen, was geht
+  if (shape && !kind && list.length && list.every(Boolean) && /kante|seite|radius|durchmesser|laenge|breite|hoehe|\b[a-hr]\s*=|\d\s*(cm|mm|m|dm|km)\b/.test(f) && !/wahrscheinlich|augen|wuerfeln|wurf|masse|dichte|wieg|schwer|druck/.test(f)) {
+    if (/durchmesser|\bd\s*=/.test(f) && /Kreis|Kugel|Zylinder|Kegel/.test(shape[0])) list[0] /= 2;
+    const all = Object.entries(shape[2]).filter(([k, [, fn]]) => k !== 'd' && (fn || BARE[shape[0]])?.length === list.length).map(([k, [t, fn]]) => [KINDS.find(z => z[0] === k), t, about((fn || BARE[shape[0]])(...list))]); if (!all.length) return null;
+    return { s: 'mathe', title: shape[0] + ': ' + all.map(([k, , [s, y]]) => `${k[0]} ${s} ${y}${u(k[3])}`).join(', '), text: all.map(([k, t]) => `${k[2]}: ${k[0]} = ${t}`).join('. ') + '.', note: 'Mach zuerst eine Skizze und schreib alle Masse an.', k: shape[0] };
+  }
+  if (!kind) return null;
+  const [name, exact] = shape[2][kind[0]], fn = exact || BARE[shape[0]]; if (!fn || fn.length !== list.length || !list.every(Boolean)) return null;
   // Beim Trapez gehört die Höhe ans Ende
   if (shape[0] === 'Trapez') { const h = /hoehe[^\d]{0,10}(?=\d)/.exec(f), i = h ? at.findIndex(a => a >= h.index + h[0].length) : -1; if (i >= 0) list.push(...list.splice(i, 1)); }
-  if (/durchmesser/.test(f)) list[0] /= 2;
-  const vars = [...new Set(name.match(/\b[a-z]\b/g))], [s, y] = about(fn(...list));
+  if (/Zylinder|Kegel/.test(shape[0])) { const r = f.search(/\br\s*=|radius|durchmesser|\bd\s*=/), h = f.search(/\bh\s*=|hoehe|hoch/); if (h >= 0 && r > h) list.reverse(); }
+  if (/durchmesser|\bd\s*=/.test(f) && /Kreis|Kugel|Zylinder|Kegel/.test(shape[0])) list[0] /= 2;
+  const vars = [...new Set(name.match(/\b[a-zG]\b/g))], [s, y] = about(fn(...list));
   return { s: 'mathe', title: `${kind[0]} ${s} ${y}${u(kind[3])}`, text: `${kind[2]} ${shape[0]}: ${kind[0]} = ${name} mit ${vars.map((v, i) => `${v} = ${show(list[i])}${u('')}`).join(', ')}.`, note: 'Mach zuerst eine Skizze und schreib alle Masse an.', k: shape[0] };
 }
 // ---- Zahlensysteme, Zinsen, Zerfall, pH, Parabeln und Vektoren ----
 const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
 const toRoman = n => { let s = ''; for (const [v, r] of ROMAN) while (n >= v) { s += r; n -= v; } return s; };
+// ---- Typische Textaufgaben, bei denen eine einzelne Formel nicht reicht ----
+function story(f) {
+  const x = f.replace(/(\d),(?=\d)/g, '$1.').replace(/\bnull\b/g, '0'), all = u => [...x.matchAll(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(${u})(?![a-z\\d/^])`, 'g'))].map(m => ({ n: +m[1], u: m[2], i: m.index })), t4 = z => about(z).join(' '), v4 = z => about(z)[1], out = (s, title, text, note = '', k = '') => ({ s, title, text, note, k });
+  const LEN = { km: 1000, m: 1, meter: 1, metern: 1, dm: .1, cm: .01, mm: .001 }, SEC = z => /^h|^st/.test(z.u) ? 3600 : /^min/.test(z.u) ? 60 : 1;
+  const speed = all('km/h|kmh|m/s').map(z => z.n * (z.u === 'm/s' ? 3.6 : 1)), way = all('km|metern?|cm|mm|dm|m'), time = all('stunden?|std|h|minuten?|min|sekunden?|sek|s'); let m;
+  // Durchschnitt über zwei Teilstrecken: ganzer Weg durch ganze Zeit
+  if (speed.length === 2 && speed.every(Boolean) && /durchschnitt|mittlere|im mittel|im schnitt/.test(x)) {
+    const d = way.map(z => z.n * LEN[z.u] / 1000), t = time.map(z => z.n * SEC(z) / 3600), [a, b] = speed;
+    if (t.length === 2 && !d.length) { const v = (a * t[0] + b * t[1]) / (t[0] + t[1]); return out('physik', `Durchschnitt ${t4(v)} km/h`, `Ganzer Weg: ${v4(a * t[0])} km + ${v4(b * t[1])} km. Ganze Zeit: ${v4(t[0] + t[1])} h. Geteilt ergibt das ${v4(v)} km/h.`, 'Durchschnitt heisst: ganzer Weg durch ganze Zeit.', 'Geschwindigkeit'); }
+    if (!t.length && (d.length === 2 || (d.length < 2 && /hin|rueck|haelfte/.test(x)))) { const e = d.length === 2 ? d : [d[0] || 60, d[0] || 60], h = [e[0] / a, e[1] / b], v = (e[0] + e[1]) / (h[0] + h[1]); return out('physik', `Durchschnitt ${t4(v)} km/h`, `${d.length ? '' : 'Nimm für jeden Teil gleich viele Kilometer an, zum Beispiel 60 km. '}Zeiten: ${v4(e[0])} : ${v4(a)} ${t4(h[0])} h und ${v4(e[1])} : ${v4(b)} ${t4(h[1])} h. Ganzer Weg durch ganze Zeit: ${v4(e[0] + e[1])} : ${v4(h[0] + h[1])} ${t4(v)} km/h.`, `Nicht einfach mitteln: ${v4((a + b) / 2)} km/h wäre falsch, weil du langsam länger unterwegs bist.`, 'Geschwindigkeit'); }
+  }
+  // Zwei fahren aufeinander zu
+  if (speed.length === 2 && way.length === 1 && /treffen|entgegen|begegne/.test(x) && !/einhol|ueberhol|gleiche richtung/.test(x)) { const d = way[0].n * LEN[way[0].u] / 1000, v = speed[0] + speed[1], h = d / v; return v ? out('physik', `Treffpunkt nach ${v4(h)} h${clock(h) && !Number.isInteger(h) ? ` (${clock(h)})` : ''}`, `Sie kommen sich pro Stunde ${v4(speed[0])} + ${v4(speed[1])} = ${v4(v)} km näher. Zeit = ${v4(d)} : ${v4(v)} ${t4(h)} h.`, `Der erste ist dann ${v4(speed[0] * h)} km gefahren, der zweite ${v4(speed[1] * h)} km.`, 'Geschwindigkeit') : null; }
+  // Beschleunigen oder bremsen von … auf …
+  if (/beschleunig|brems|verzoeger/.test(x) && time.length === 1 && !way.length && (m = /von (\d+(?:\.\d+)?)\s*(km\/h|m\/s)?\b.*?(?:auf (\d+(?:\.\d+)?)\s*(km\/h|m\/s)?|stillstand|zum stehen)/.exec(x)) && (m[2] || m[4])) {
+    const u = z => z === 'km/h' ? 3.6 : 1, a = m[1] / u(m[2] || m[4]), b = (m[3] || 0) / u(m[4] || m[2]), t = time[0].n * SEC(time[0]), r = (b - a) / t; if (!t) return null;
+    return out('physik', `a ${t4(r)} m/s²`, `Änderung der Geschwindigkeit: ${v4(b)} m/s − ${v4(a)} m/s ${t4(b - a)} m/s. Geteilt durch die Zeit: ${v4(b - a)} : ${v4(t)} ${t4(r)} m/s².`, r < 0 ? 'Das Minus heisst: Der Körper wird langsamer.' : 'a = Δv / Δt', 'Beschleunigung');
+  }
+  // … wie viele km/h sind das?
+  if ((m = /wie ?viele? (km\/h|kmh|stundenkilometer|m\/s)/.exec(x))) {
+    const to = m[1] === 'm/s' ? 'm/s' : 'km/h', given = all('km/h|kmh|m/s'); if (given.length === 1 && !way.length) { const r = Rechner.solve(`${given[0].n} ${given[0].u} in ${to}`); return r && { s: 'physik', ...r, k: 'Geschwindigkeit' }; }
+    if (!given.length && way.length === 1 && time.length === 1 && time[0].n) { const v = way[0].n * LEN[way[0].u] / time[0].n / SEC(time[0]); return out('physik', `v ${t4(to === 'm/s' ? v : v * 3.6)} ${to}`, `Weg durch Zeit: ${v4(way[0].n * LEN[way[0].u])} m : ${v4(time[0].n * SEC(time[0]))} s ${t4(v)} m/s.${to === 'm/s' ? '' : ` Mal 3.6 ergibt ${v4(v * 3.6)} km/h.`}`, '', 'Geschwindigkeit'); }
+  }
+  const kg = all('kg|kilogramm|kilo|g|gramm|t|tonnen?').map(z => z.n * (/^k/.test(z.u) ? 1 : /^t/.test(z.u) ? 1000 : .001));
+  if (/\bheb(en|t|st|e)\b|hochheb|hinauf|hochtrag/.test(x) && /arbeit|energie/.test(x) && kg.length === 1 && way.length === 1) { const h = way[0].n * LEN[way[0].u], W = kg[0] * G * h; return out('physik', `W ${t4(W)} J`, `Hubarbeit: W = m · g · h = ${v4(kg[0])} · 9.81 · ${v4(h)}.`, 'So viel potentielle Energie hat der Körper danach mehr.', 'Arbeit'); }
+  const watt = all('kw|kilowatt|w|watt').map(z => z.n * (z.u[0] === 'k' ? 1 : .001));
+  // Stromkosten
+  if (/kost|preis|bezahl/.test(x) && watt.length === 1 && time.length === 1 && (m = /(\d+(?:\.\d+)?)\s*(rappen|rp\.?|franken|chf|fr\.?|cent|euro)\s*(?:pro|je|\/)\s*(?:kwh|kilowattstunde)/.exec(x)) && !/taeglich|pro (tag|woche|monat|jahr)|jeden|im (monat|jahr)/.test(x)) { const h = time[0].n * SEC(time[0]) / 3600, e = watt[0] * h, small = /^(ra|rp|ce)/.test(m[2]), c = e * m[1] * (small ? .01 : 1), cur = /^(ce|eu)/.test(m[2]) ? 'Euro' : 'Franken'; return out('physik', `Kosten: ${c.toFixed(2)} ${cur}`, `Energie: ${v4(watt[0])} kW · ${v4(h)} h = ${v4(e)} kWh. Mal ${m[1]} ${m[2][0].toUpperCase() + m[2].slice(1)} pro kWh.`, 'Eine Kilowattstunde ist die Energie von 1000 Watt während einer Stunde.', 'Elektrische Leistung'); }
+  // Widerstände zusammenzählen
+  const ohm = all('ohm|ω|kω').map(z => z.n * (z.u[0] === 'k' ? 1000 : 1)), par = /parallel/.test(x), row = /serie|in reihe|reihenschaltung|hintereinander/.test(x);
+  if (ohm.length > 1 && ohm.every(Boolean) && par !== row && !/\d\s*(v|volt|a|ampere)\b/.test(x)) { const r = par ? 1 / ohm.reduce((s, z) => s + 1 / z, 0) : ohm.reduce((s, z) => s + z, 0); return out('physik', `R ${t4(r)} Ω`, par ? `Parallel addieren sich die Kehrwerte: 1/R = ${ohm.map(z => `1/${show(z)}`).join(' + ')}, also R ${t4(r)} Ω.` : `In Serie addieren sich die Widerstände: ${ohm.map(show).join(' + ')} = ${v4(r)} Ω.`, par ? 'Der Ersatzwiderstand ist kleiner als der kleinste einzelne.' : 'Durch alle fliesst derselbe Strom.', 'Elektrischer Widerstand'); }
+  // Licht und Schall
+  const light = /\blicht\b/.test(x), sound = /\bschall\b|gewitter|blitz|donner|\becho\b/.test(x); if (light !== sound) {
+    const c = light ? 299792458 : 343, name = light ? 'Licht: rund 300 000 km pro Sekunde' : 'Schall in Luft: rund 343 m pro Sekunde (bei 20 °C)';
+    if (time.length === 1 && !way.length && /weit|weg|entfern|distanz/.test(x) && !/echo/.test(x)) { const s = c * time[0].n * SEC(time[0]); return out('physik', `s ≈ ${s >= 1000 ? show(+(s / 1000).toPrecision(3)) + ' km' : show(+s.toPrecision(3)) + ' m'}`, `${name}. Mal ${v4(time[0].n * SEC(time[0]))} s.`, light ? '' : 'Faustregel beim Gewitter: Sekunden durch 3 ergibt die Kilometer.', light ? 'Lichtgeschwindigkeit' : 'Schall'); }
+    if ((m = /(\d+(?:\.\d+)?)\s*(millionen|mio\.?|milliarden|mrd\.?)?\s*(km|m)\b/.exec(x)) && way.length < 2 && !time.length && /wie lange|zeit|dauert/.test(x)) { const s = m[1] * (!m[2] ? 1 : /^mi(o|llionen)/.test(m[2]) ? 1e6 : 1e9) * LEN[m[3]], t = s / c; return out('physik', `t ≈ ${show(+t.toPrecision(3))} s${t >= 120 ? ` (${show(+(t / 60).toPrecision(3))} min)` : ''}`, `${name}. Weg durch Geschwindigkeit: ${v4(s / 1000)} km : ${v4(c / 1000)} km/s.`, '', light ? 'Lichtgeschwindigkeit' : 'Schall'); }
+  }
+  // Hebel: Kraft mal Hebelarm ist auf beiden Seiten gleich
+  if (/hebel|wippe/.test(x)) {
+    const F = all('n|newton'), M = all('kg'), load = F.length ? F : M, u = F.length ? 'N' : 'kg', L = way.map(z => z.n * LEN[z.u]);
+    if (!(F.length && M.length) && load.every(z => z.n) && L.every(Boolean)) {
+      if (load.length === 1 && L.length === 2) { const near1 = Math.abs(way[0].i - load[0].i) <= Math.abs(way[1].i - load[0].i) ? 0 : 1, r = load[0].n * L[near1] / L[1 - near1]; return out('physik', `${u === 'N' ? 'F' : 'm'} ${t4(r)} ${u}`, `Hebelgesetz: ${v4(load[0].n)} ${u} · ${v4(L[near1])} m = x · ${v4(L[1 - near1])} m, also x ${t4(r)} ${u}.`, 'Kraft mal Hebelarm ist auf beiden Seiten gleich.', 'Hebelgesetz'); }
+      if (load.length === 2 && L.length === 1) { const near1 = Math.abs(load[0].i - way[0].i) <= Math.abs(load[1].i - way[0].i) ? 0 : 1, r = load[near1].n * L[0] / load[1 - near1].n; return out('physik', `Abstand ${t4(r)} m`, `Hebelgesetz: ${v4(load[near1].n)} ${u} · ${v4(L[0])} m = ${v4(load[1 - near1].n)} ${u} · x, also x ${t4(r)} m.`, 'Wer schwerer ist, sitzt näher beim Drehpunkt.', 'Hebelgesetz'); }
+    }
+  }
+  const litre = all('liter|l|dl|ml|m3').map(z => z.n * ({ dl: .1, ml: .001, m3: 1000 }[z.u] || 1));
+  if (/wasser/.test(x) && !/mol|loesung|salz|mineral|heiss/.test(x)) {
+    // Wasser erwärmen mit bekannter Leistung
+    const w = litre.length === 1 && !kg.length ? litre[0] : kg.length === 1 && !litre.length ? kg[0] : 0;
+    if (w && watt.length === 1 && watt[0] && (m = /von (\d+(?:\.\d+)?)\s*(?:°c?|grad\w*)?\s*(?:celsius\s*)?auf (\d+(?:\.\d+)?)/.exec(x)) && /wie lange|zeit|dauert/.test(x)) { const E = 4182 * w * (m[2] - m[1]), t = E / watt[0] / 1000; return t > 0 ? out('physik', `t ≈ ${show(+t.toPrecision(3))} s${t >= 90 ? ` (rund ${show(+(t / 60).toPrecision(2))} min)` : ''}`, `Wärme: Q = c · m · ΔT = 4182 · ${v4(w)} · ${v4(m[2] - m[1])} ${t4(E)} J. Zeit: t = Q / P = ${v4(E)} : ${v4(watt[0] * 1000)}.`, 'In Wirklichkeit dauert es etwas länger, weil Wärme verloren geht.', 'Wärmekapazität') : null; }
+    if (litre.length === 1 && !kg.length && !watt.length && !way.length && !time.length && /wieg|schwer|masse|wie viele? (kg|kilo|gramm)/.test(x) && x.replace(/[^\d.]+/g, ' ').trim().split(' ').length <= 2) return out('physik', `${litre[0] < 1 ? `${show(+(litre[0] * 1000).toPrecision(6))} g` : `${show(litre[0])} kg`}`, `Ein Liter Wasser wiegt ziemlich genau 1 kg. ${show(litre[0])} l sind also ${show(litre[0])} kg.`, 'Dichte von Wasser: 1 kg pro Liter, das sind 1000 kg/m³.', 'Dichte');
+  }
+  const mol = all('mol').map(z => z.n);
+  if (mol.length === 1 && /wie ?viele? (molekuele?|atome?|teilchen|ionen)\b|teilchenzahl/.test(x)) return out('chemie', `${v4(mol[0] * 6.02214076e23)} Teilchen`, `Teilchenzahl = Stoffmenge mal Avogadro-Konstante: ${v4(mol[0])} · 6.022 · 10²³.`, 'Je nach Stoff sind die Teilchen Moleküle, Atome oder Ionen.', 'Mol');
+  if (/normbeding|\bgas(es)?\b/.test(x) && /volumen|liter|wie gross|wie viel l\b|wie viele? mol/.test(x) && !kg.length && !/°|grad|druck|bar\b|\dk\b/.test(x)) {
+    if (mol.length === 1 && !litre.length) return out('chemie', `V ${t4(mol[0] * 22.4)} l`, `Molares Volumen: 22.4 Liter pro Mol bei 0 °C und Normaldruck. ${v4(mol[0])} · 22.4 ${t4(mol[0] * 22.4)} l.`, 'Bei 20 °C sind es rund 24 Liter pro Mol. Das gilt für jedes Gas.', 'Molares Volumen');
+    if (litre.length === 1 && !mol.length && /mol|stoffmenge/.test(x)) return out('chemie', `n ${t4(litre[0] / 22.4)} mol`, `Molares Volumen: 22.4 Liter pro Mol bei 0 °C und Normaldruck. ${v4(litre[0])} : 22.4 ${t4(litre[0] / 22.4)} mol.`, 'Bei 20 °C sind es rund 24 Liter pro Mol.', 'Molares Volumen');
+  }
+  return null;
+}
 function extra(raw) {
   const q = raw.normalize('NFKC').trim().replace(/[?!.]+$/, ''), f = fold(q).replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1'); let m;
+  if (/\d/.test(f)) { const r = story(f); if (r) return r; }
   // Römische Zahlen
   if (/roemisch/.test(f)) {
     if ((m = /\b(\d{1,4})\b/.exec(f)) && +m[1] && +m[1] < 4000) return { s: 'mathe', title: `${m[1]} = ${toRoman(+m[1])}`, text: 'M = 1000, D = 500, C = 100, L = 50, X = 10, V = 5, I = 1. Eine kleinere Zahl vor einer grösseren wird abgezogen.', note: '' };

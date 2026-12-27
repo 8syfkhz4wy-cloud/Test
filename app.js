@@ -2,6 +2,8 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const NAMES = { mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', mental: 'Mental', style: 'Style', matura: 'Matura' };
+// Fächer nur für Prüfungen: Name und Farbe
+const MORE = { deutsch: ['Deutsch', 'beauty'], franz: ['Französisch', 'styling'], englisch: ['Englisch', 'styling'], italienisch: ['Italienisch', 'styling'], latein: ['Latein', 'styling'], geschichte: ['Geschichte', 'style'], geografie: ['Geografie', 'biologie'], wirtschaft: ['Wirtschaft und Recht', 'mathe'], informatik: ['Informatik', 'physik'] };
 const SUBJECTS = ['mathe', 'chemie', 'biologie', 'physik', 'mental'], ALL = [...SUBJECTS, 'style'];
 const PICS = {
   mathe: 'M4 44h40M10 48V4M12 8c6 40 20 40 26 0',
@@ -112,7 +114,7 @@ function drawToday() {
   $('status').textContent = (!left.length ? 'Angekommen! Alle fünf Etappen geschafft.' : left.length === 5 ? 'Fünf kurze Etappen bis zum Strand.' : left.length === 1 ? 'Noch eine Etappe bis zum Strand.' : `Noch ${left.length} Etappen bis zum Strand.`) + (n > 1 ? ` Du bist ${n} Tage in Folge dabei.` : '');
   $('stops').innerHTML = SUBJECTS.map(s => {
     const [x, y] = POS[s], ok = !!got[s];
-    return `<g class="stop ${ok ? 'ok' : ''}" transform="translate(${x} ${y})" data-go="${s}" role="button" tabindex="0" aria-label="${NAMES[s]}${ok ? ', erledigt' : ''}"><rect x="-55" y="-50" width="110" height="74" fill="transparent"/><circle r="13"/>${ok ? '<path d="M-6 0l4 5 8-9"/>' : ''}<text y="-27" text-anchor="middle">${s === 'mathe' ? 'Mathe' : NAMES[s]}</text></g>`;
+    return `<g class="stop ${ok ? 'ok' : ''}" transform="translate(${x} ${y})" data-go="${s}" role="button" tabindex="0" aria-label="${s === 'mathe' ? 'Mathe' : NAMES[s]}${ok ? ', erledigt' : ''}"><rect x="-55" y="-50" width="110" height="74" fill="transparent"/><circle r="13"/>${ok ? '<path d="M-6 0l4 5 8-9"/>' : ''}<text y="-27" text-anchor="middle">${s === 'mathe' ? 'Mathe' : NAMES[s]}</text></g>`;
   }).join('');
   goal = STOP[left[0] || 'ziel']; drive();
   // Nächste Prüfung mit heutigem Lernschritt
@@ -140,10 +142,13 @@ const shuffle = list => { for (let k = list.length - 1; k > 0; k--) { const r = 
 const items = s => { const [from, n] = pool(s); return Array.from({ length: n }, (_, k) => [s, from + k]); };
 // Falsch beantwortete Fragen, auch Fachbegriffe; was es nicht mehr gibt, fällt weg
 const split = id => { const n = id.indexOf('-'); return [id.slice(0, n), id.slice(n + 1)]; };
-const known = id => { const [s, r] = split(id); return s === 'begriff' ? Bot.usable().some(x => x.d.title === r) : /^\d+$/.test(r) && !!TIPS[s]?.[r]; };
+let titles; // schneller Blick ins Nachschlagewerk, ohne es ganz aufzubauen
+const term = t => (titles ||= new Set(Object.values(WISSEN).flatMap(x => x.trim().split('\n').map(l => l.split(/[;|]/, 1)[0])))).has(t);
+const known = id => { const [s, r] = split(id); return s === 'begriff' ? term(r) : /^\d+$/.test(r) && !!TIPS[s]?.[r]; };
 const mistakes = () => Object.keys(db.bad).filter(known);
 function newQuiz(what) {
   let list;
+  if (what === 'fehler') { const ok = new Set(mistakes().some(x => x.startsWith('begriff-')) ? Bot.usable().map(x => 'begriff-' + x.d.title) : []); for (const id of mistakes()) if (split(id)[0] === 'begriff' && !ok.has(id)) delete db.bad[id]; }
   if (what === 'fehler') list = shuffle(mistakes()).slice(0, 10).map(id => { const [s, r] = split(id); return s === 'begriff' ? [s, Bot.question('', [], r)] : [s, Number(r)]; });
   else if (what === 'begriff') {
     const all = shuffle(Bot.usable().map(x => x.d.title)), open = all.filter(t => !db.ok['begriff-' + t]);
@@ -160,12 +165,13 @@ function newQuiz(what) {
 // Wie viel sitzt schon? Zuletzt richtig beantwortet zählt.
 function progress(k) {
   if (k === 'fehler') { const n = mistakes().length; return n === 1 ? '1 Frage zum Üben' : `${n} Fragen zum Üben`; }
+  if (k === 'begriff' && !Bot.ready()) { setTimeout(() => { Bot.usable(); const el = document.querySelector('[data-quiz=begriff] small'); if (el) el.textContent = progress(k); }, 120); return 'Aus dem Lernbot'; }
   const ids = k === 'begriff' ? Bot.usable().map(x => 'begriff-' + x.d.title) : (k === 'alle' ? SUBJECTS : [k]).flatMap(items).map(x => idOf(...x));
   return `${ids.filter(id => db.ok[id]).length} von ${ids.length} sitzen`;
 }
 function drawQuiz() {
   db.quiz = quiz; save();
-  const box = $('quiz');
+  const box = $('quiz'); $('lookup').hidden = !!quiz && quiz.n < quiz.list.length; // während der Runde lenkt nichts ab
   if (!quiz) {
     box.innerHTML = `<h1>Quiz</h1><p class="lead">Zehn Fragen, drei Antworten zur Auswahl, Lösung sofort. Womit fängst du an?</p><div class="pick">${Object.entries(PICK).filter(([k]) => k !== 'fehler' || mistakes().length).map(([k, l]) => `<button data-quiz="${k}" ${k === 'alle' ? '' : `style="background:var(--${{ begriff: 'matura', fehler: 'beauty' }[k] || k})"`}><span>${l}<small>${progress(k)}</small></span>${PICS[k] ? pic(k) : ''}</button>`).join('')}</div>`;
   } else if (quiz.n >= quiz.list.length) {
@@ -178,8 +184,10 @@ ${quiz.wrong.length ? `<h3>Das solltest du nochmals ansehen</h3><ul class="wrong
   }
 }
 
-const shown = { list: 6, styles: 6, mentals: 6 };
+const few = () => matchMedia('(min-width:700px)').matches ? 4 : 3;
+const shown = { list: 6, styles: 6, mentals: few() };
 function fill(box, cards) {
+  if (cards.length - shown[box] < 3) shown[box] = Math.max(shown[box], cards.length); // für ein, zwei Karten lohnt sich der Knopf nicht
   $(box).innerHTML = cards.slice(0, shown[box]).join('') + (cards.length > shown[box] ? `<button class="more" data-more="${box}">Mehr anzeigen (${cards.length - shown[box]} weitere)</button>` : '');
 }
 function drawList() {
@@ -217,8 +225,8 @@ function drawExams() {
   const list = db.ex.filter(e => e.d >= now).sort((a, b) => a.d - b.d);
   $('exams').innerHTML = list.map(e => {
     const n = e.d - now, plan = e.s === 'matura' ? MATURA : STEPS, cur = plan.filter(([k]) => k >= n).pop();
-    return `<article class="exam"><header><div class="count" style="background:var(--${e.s})">${n ? `<b>${n}</b>${n === 1 ? 'Tag' : 'Tage'}` : '<b style="font-size:24px">Heute</b>'}</div><div><h2>${esc(e.t)}</h2><p>${e.s === 'mental' ? '' : (e.s === 'matura' ? 'Maturaprüfung' : NAMES[e.s]) + ', '}${fmt(e.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p><button class="quiet" style="margin-left:-10px" data-del="${e.id}">Löschen</button></div></header>
-<ol class="plan">${plan.filter(s => s[0] <= n || s === cur).map(s => `<li class="${s === cur ? 'now' : ''}"><span>${s === cur ? 'Jetzt' : fmt(e.d - s[0], { weekday: 'short', day: 'numeric', month: 'numeric' })}</span><span>${s[1]}</span></li>`).join('')}</ol></article>`;
+    return `<article class="exam"><header><div class="count" style="background:var(--${MORE[e.s]?.[1] || e.s})">${n ? `<b>${n}</b>${n === 1 ? 'Tag' : 'Tage'}` : '<b style="font-size:24px">Heute</b>'}</div><div><h2>${esc(e.t)}</h2><p>${e.s === 'mental' ? '' : (e.s === 'matura' ? 'Maturaprüfung' : MORE[e.s]?.[0] || NAMES[e.s]) + ', '}${fmt(e.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p><button class="quiet" style="margin-left:-10px" data-del="${e.id}">Löschen</button></div></header>
+<ol class="plan">${plan.filter(s => s[0] <= n || s === cur).map(s => `<li class="${s === cur ? 'now' : ''}"><span>${s === cur ? 'Jetzt' : fmt(e.d - s[0], { weekday: 'short', day: 'numeric', month: 'numeric' })}</span><span>${s[1]}</span></li>`).join('')}</ol><div class="row">${e.s === 'mental' ? '' : `<button class="main" data-train="${e.s}">Jetzt üben</button>`}<button class="quiet" data-topic="${esc(e.t)}">Lernbot zum Thema fragen</button></div></article>`;
   }).join('') || '<p class="empty">Keine Prüfung eingetragen. Trag oben die nächste ein, dann erscheint hier dein Lernplan.</p>';
 }
 const drawStyle = () => {
@@ -313,11 +321,14 @@ document.addEventListener('click', e => {
     ({ list: drawList, styles: drawStyle, mentals: drawMental })[box]();
     const el = $(box).children[first]; el.tabIndex = -1; return el.focus({ preventScroll: true });
   }
+  // Von der Prüfung direkt ins Üben: Schulfächer im Quiz, die übrigen beim Lernbot
+  if (d.train) { const s = d.train; if (MORE[s]) { location.hash = '#fragen'; return Bot.ask('Teste mich in ' + MORE[s][0]); } newQuiz(s === 'matura' ? 'alle' : s); drawQuiz(); location.hash = '#quiz'; return; }
+  if (d.topic) { location.hash = '#fragen'; return Bot.ask(d.topic); }
   if (d.bot) { const q = $('search').value.trim(); location.hash = '#fragen'; return Bot.ask(q); }
   if (d.filter) { filter = d.filter; shown.list = 6; if (filter === 'bad') for (const k in practice) delete practice[k]; drawList(); return document.querySelector(`[data-filter="${filter}"]`).focus(); }
   if ('quiz' in d) { quiz = null; if (d.quiz) newQuiz(d.quiz); drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
   if (d.step) { quiz.n++; quiz.picked = null; mix(); drawQuiz(); $('quiz').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
-  if (d.mental) { mentalFilter = d.mental; shown.mentals = 6; drawMental(); return document.querySelector(`[data-mental="${d.mental}"]`).focus(); }
+  if (d.mental) { mentalFilter = d.mental; shown.mentals = few(); drawMental(); return document.querySelector(`[data-mental="${d.mental}"]`).focus(); }
   if (d.jar) { const t = db.jar.splice(Number(d.jar), 1)[0]; if ($('note').textContent === t) $('note').hidden = true; save(); drawJar(); return $('jartext').focus({ preventScroll: true }); }
   if (d.style) { styleFilter = d.style; shown.styles = 6; drawStyle(); return document.querySelector(`[data-style="${d.style}"]`).focus(); }
   if (d.ans && b.closest('#quiz')) {
@@ -347,9 +358,9 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.go) { e.preventDefault(); $('t-' + e.target.dataset.go).scrollIntoView(); }
 });
-function toast(text, back) {
-  $('msg').textContent = text; $('undo').hidden = !back; $('undo').onclick = () => { $('toast').hidden = true; back(); };
-  $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true; }, 7000);
+function toast(text, back, label = 'Rückgängig', ms = 7000) {
+  $('msg').textContent = text; $('undo').textContent = label; $('undo').hidden = !back; $('undo').onclick = () => { $('toast').hidden = true; back(); };
+  $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true; }, ms);
 }
 // Lernstand als Datei sichern und wieder laden
 $('backup').onclick = async () => {
@@ -364,7 +375,7 @@ const only = (x, ok) => Object.fromEntries(Object.keys(plain(x)).filter(ok).map(
 // Fremde oder beschädigte Dateien: nur übernehmen, was die App wirklich kennt
 function tidy(x) {
   const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: only(x.ok, known), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
-  n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && [...SUBJECTS, 'matura'].includes(e.s)).map((e, i) => ({ id: 'e' + Date.now() + i, s: e.s, t: String(e.t).slice(0, 80), d: e.d }));
+  n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: 'e' + Date.now() + i, s: e.s, t: String(e.t).slice(0, 80), d: e.d }));
   n.jar = (Array.isArray(x.jar) ? x.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
   for (const d of Object.keys(plain(x.a)).filter(k => /^\d+$/.test(k))) for (const s of ALL) {
     const v = plain(x.a)[d]?.[s], g = typeof v === 'number' ? { i: mod(d - START, 28), k: v } : v;
@@ -405,5 +416,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && to
 
 show();
 navigator.storage?.persist?.().catch(() => {}); // Browser bitten, den Lernstand nicht aufzuräumen
-if ('serviceWorker' in navigator) try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+if ('serviceWorker' in navigator) try {
+  const sw = navigator.serviceWorker, had = !!sw.controller, t0 = Date.now(); let used = false, last = t0;
+  for (const k of ['pointerdown', 'keydown', 'wheel']) addEventListener(k, () => { used = true; }, { once: true, passive: true });
+  // Neue Version geladen: gleich nach dem Start still wechseln, sonst fragen
+  sw.addEventListener('controllerchange', () => {
+    if (!had) return; // erster Besuch, die Seite ist schon aktuell
+    if (!used && Date.now() - t0 < 8000) return location.reload();
+    toast('Eine neue Version ist da.', () => location.reload(), 'Neu laden', 30000);
+  });
+  sw.register('sw.js').then(reg => document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 36e5) { last = Date.now(); reg.update().catch(() => {}); } })).catch(() => {});
+} catch {}
 }
