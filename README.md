@@ -2,9 +2,9 @@
 
 Lern-App fürs Gymnasium (Schweiz), vom 1. Jahr bis zur Matura. Animierter Look mit pinkem Sonnenuntergang.
 
-- **Heute:** je ein Tipp mit Quizfrage zu Mathematik, Chemie, Biologie, Physik und Mental, dazu ein Style-Tipp und zweimal «Wusstest du?» (Mindset und Naturwissenschaften). Das Auto fährt mit jeder Etappe weiter Richtung Strand.
+- **Heute:** je ein Tipp mit Quizfrage zu Mathematik, Chemie, Biologie, Physik, Informatik und Mental, dazu ein Style-Tipp und zweimal «Wusstest du?» (Mindset und Naturwissenschaften). «Genauer erklärt» zeigt zu jedem Schultipp den Zusammenhang, ein Beispiel, den typischen Fehler und eine Prüfungsfrage mit Lösung, bei Mental steht «Warum das wirkt». Das Auto fährt mit jeder Etappe weiter Richtung Strand.
 - **Quiz:** Runden mit zehn Fragen, sofortiger Lösung und Auswertung. Neue Fragen kommen zuerst, «Meine Fehler» wiederholt falsch Beantwortetes, «Fachbegriffe» fragt das Nachschlagewerk ab. Darunter alle Tipps mit Suche, Merkliste und «Nochmals üben».
-- **Fragen:** Lernbot (`bot.js`). Antwortet sofort und offline aus `wissen.js`, `wissen-natur.js` und `wissen-faecher.js` (1170 Begriffe aus 12 Gebieten, 118 Elemente), vergleicht Begriffe, erkennt Tippfehler, fragt ab, gibt Lernhilfe und sucht bei Wikipedia die passende Stelle im Artikel. `rechner.js`, `algebra.js` und `formeln.js` rechnen mit Rechenweg: Einheiten, Brüche, Prozente, Dreisatz, Terme, Gleichungen, Geraden, Ableitungen, Integrale, Statistik, Textaufgaben mit Formeln, Geometrie, Zahlensysteme und Vektoren. `algebra.js` stellt auch Übungsaufgaben mit neuen Zahlen. Dazu Reaktionsgleichungen, Atombau, Hauptstädte, Kantone, Orte und Verbformen. Kein Sprachmodell, kein Schlüssel nötig. Bei Notlagen verweist er auf 147.
+- **Fragen:** Lernbot (`bot.js`). Antwortet sofort und offline aus `wissen.js`, `wissen-natur.js` und `wissen-faecher.js` (1233 Begriffe aus 12 Gebieten, 118 Elemente). 822 Begriffe haben in `tiefe-natur.js` und `tiefe-faecher.js` eine Vertiefung, die wichtigsten auch auf Uni-Niveau («Weiter gedacht»). Er stellt offene Prüfungsfragen mit Lösung, vergleicht Begriffe, erkennt Tippfehler, fragt ab, gibt Lernhilfe und sucht bei Wikipedia die passende Stelle im Artikel. `rechner.js`, `algebra.js` und `formeln.js` rechnen mit Rechenweg: Einheiten, Brüche, Prozente, Dreisatz, Terme, Gleichungen, Geraden, Ableitungen, Integrale, Statistik, Textaufgaben mit Formeln, Geometrie, Zahlensysteme und Vektoren. `algebra.js` stellt auch Übungsaufgaben mit neuen Zahlen. Dazu Reaktionsgleichungen, Atombau, Hauptstädte, Kantone, Orte und Verbformen. Kein Sprachmodell, kein Schlüssel nötig. Bei Notlagen verweist er auf 147.
 - **Style:** Modetrends, Beauty und Styling
 - **Prüfungen:** Countdown, Lernplan und direkt üben, auch langfristig für die Matura
 - **Mental:** Atemübung, Blackout-Plan, Übungen zu Resilienz, Mut und Selbstbewusstsein, Mutglas
@@ -32,12 +32,14 @@ Die App startet immer aus dem Speicher des Geräts (`sw.js`). Neue Versionen lä
 | --- | --- |
 | `tips.js` | Grundlagen und Mental-Tipps |
 | `tips-matura.js` | Matura-Stoff und Quizfragen zu Mental |
+| `tips-informatik.js` | Informatik, beide Niveaus, mit Quellen |
 | `tips-staerke.js` | Resilienz, Mut, Selbstbewusstsein (hängt an Mental an) |
 | `wissen.js`, `wissen-natur.js`, `wissen-faecher.js` | Nachschlagewerk des Lernbots: `Titel;Suchwörter, Erklärung, Merke, Artikel` |
+| `tiefe-natur.js`, `tiefe-faecher.js` | Vertiefung zu den Begriffen, Zuordnung über den Titel: `Titel, Zusammenhang, Beispiel, Typischer Fehler, Prüfungsfrage, Lösung, Tipps, Weiter gedacht`; am Schluss «Warum das wirkt» zu den Mental-Tipps |
 | `laender.js`, `sprachen.js` | Hauptstädte und Kantone, Verbformen, Steigerung und Mehrzahl |
 | `wusstest.js` | «Wusstest du?», ein Eintrag pro Tag |
 | `tips-style.js` | Mode, Beauty, Styling mit Quellen (Trends pro Saison erneuern) |
-| `quellen.js` | Artikel zum Nachschlagen, gleiche Reihenfolge wie die Tipps |
+| `quellen.js` | Artikel zum Nachschlagen für die übrigen Fächer, gleiche Reihenfolge wie die Tipps |
 
 Pro Schulfach sind es genau 28 Tipps je Niveau. Tipps ersetzen statt verschieben, weil gespeicherte Merkzeichen an der Position hängen.
 

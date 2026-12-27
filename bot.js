@@ -101,20 +101,28 @@ function passage(parts, keys, f, names) {
 const HELP = /suizid|selbstmord|umbringen|bring mich um|nicht mehr leben|(lust|kraft|sinn).{0,12}zu leben|kann nicht mehr$|(will|moechte|wuerde).{0,20}sterben|ritze mich|mich.{0,12}ritz|selbstverletz|verletze mich|missbrauch|vergewaltig|magersucht|bulimie|schlaegt mich|werde.{0,12}geschlagen|gemobbt|mobbing|bin.{0,15}wertlos|hasse mich/;
 const HELPTEXT = `<p><b>Das klingt wichtig. Du musst damit nicht allein bleiben.</b></p><p>Sprich mit einem Menschen, dem du vertraust. Bei Pro Juventute ist rund um die Uhr jemand für dich da, gratis und vertraulich:</p><p class="call"><a href="tel:147">147 anrufen</a><a target="_blank" rel="noopener" href="https://www.147.ch">147.ch öffnen</a></p><p>Bist du oder jemand anderes gerade in Gefahr, ruf <a href="tel:144">144</a> (Ambulanz) oder <a href="tel:117">117</a> (Polizei) an.</p>`;
 
-const START = ['Teste mich', 'Französische Revolution', 'Warum schwimmt Eis?', 'Gib mir eine Rechenaufgabe', '5/6 : 2/3', 'Ich bin nervös vor der Prüfung'];
+const START = ['Teste mich', 'Prüfungsfrage Biologie', 'Wie funktioniert ein Sprachmodell?', 'Warum schwimmt Eis?', 'Gib mir eine Rechenaufgabe', '5/6 : 2/3', 'Ich bin nervös vor der Prüfung'];
 const log = [];
 let busy = false;
 const say = (who, html) => { log.push({ who, html }); draw(); };
 let warm = 0; // Nachschlagewerk vorbereiten, sobald der Bot offen ist: Die erste Antwort kommt sonst spürbar später
 function draw() {
   if (!warm && !$('v-fragen').hidden) warm = setTimeout(() => { lookup('zelle'); ownTips(['zell'], 0); setTimeout(usable, 200); }, 350);
-  $('chat').innerHTML = log.map(m => `<div class="msg ${m.who}">${m.html}</div>`).join('');
+  // Nur Neues zeichnen: Aufgeklapptes bleibt offen, und Vorlesehilfen lesen nicht alles nochmals
+  const box = $('chat');
+  log.forEach((m, i) => {
+    const old = box.children[i]; if (old?.m === m) return;
+    const el = document.createElement('div'); el.className = 'msg ' + m.who; el.innerHTML = m.html; el.m = m;
+    if (!old) return box.append(el);
+    const was = [...old.querySelectorAll('details')].map(d => d.open); el.querySelectorAll('details').forEach((d, n) => { if (n in was) d.open = was[n]; });
+    old.replaceWith(el);
+  });
   $('asks').hidden = log.length > 1;
 }
 const web = q => `<p class="src">Weitersuchen: ${link('https://de.serlo.org/search?q=' + encodeURIComponent(q), 'Serlo')} ${link('https://duckduckgo.com/?kp=1&kl=ch-de&q=' + encodeURIComponent(q), 'im Internet')}</p>`;
 
 // ---- Nachschlagewerk ----
-const COLOR = { biologie: 'biologie', chemie: 'chemie', physik: 'physik', mathe: 'mathe', erde: 'matura', geografie: 'matura', geschichte: 'style', deutsch: 'beauty', sprachen: 'styling', wirtschaft: 'mathe', informatik: 'physik', kultur: 'mental' };
+const COLOR = { biologie: 'biologie', chemie: 'chemie', physik: 'physik', mathe: 'mathe', erde: 'matura', geografie: 'matura', geschichte: 'style', deutsch: 'beauty', sprachen: 'styling', wirtschaft: 'mathe', informatik: 'informatik', kultur: 'mental' };
 const AREA = { biologie: 'Biologie', chemie: 'Chemie', physik: 'Physik', erde: 'Erde und Weltall', mathe: 'Mathematik', deutsch: 'Deutsch', sprachen: 'Fremdsprachen', geschichte: 'Geschichte', geografie: 'Geografie', wirtschaft: 'Wirtschaft, Recht und Politik', informatik: 'Informatik', kultur: 'Kunst, Musik, Philosophie und Psychologie' };
 const norm = w => w.replace(/([aou])e/g, '$1');
 // «X-Chromosom», «C-14» und «Vitamin C» als ein Wort lesen, sonst ginge der einzelne Buchstabe verloren
@@ -210,7 +218,7 @@ function shells(z) {
   return { text: Object.keys(o).sort((a, b) => a[0] - b[0] || 'spd'.indexOf(a[1]) - 'spd'.indexOf(b[1])).map(k => k + up(o[k])).join(' '), list: s.filter(Boolean) };
 }
 function atom(q) {
-  const f = fold(q), kind = /neutron/.test(f) ? 'n' : /konfiguration|elektronenverteilung|schalen?\b|besetzung/.test(f) ? 'k' : /valenz|aussenelektron/.test(f) ? 'v' : /wertigkeit|ladung|\bion(en)?\b|geladen/.test(f) ? 'l' : /elektronen/.test(f) ? 'e' : /protonen/.test(f) ? 'p' : ''; if (!kind) return '';
+  const f = fold(q), kind = /neutron/.test(f) ? 'n' : /konfiguration|elektronenverteilung|schalen?\b|besetzung/.test(f) ? 'k' : /valenz|aussenelektron/.test(f) ? 'v' : /wertigkeit|ladung|\bion(en)?\b|geladen/.test(f) ? 'l' : /elektronen/.test(f) ? 'e' : /protonen/.test(f) ? 'p' : ''; if (!kind || /[- ]ionen-/.test(f)) return '';
   const w = q.normalize('NFKC').split(/[^\p{L}]+/u).filter(Boolean), els = open().filter(d => d.el), d = els.find(d => w.some(x => fold(x) === fold(d.name))) || els.find(d => w.some((x, i) => i && x === d.sym && !STOP.has(x.toLowerCase()))); if (!d) return '';
   const { z, sym, name } = d, s = shells(z), out = (title, text, note = '') => { last = d; return block({ s: 'chemie', title, text, note }) + chips([d.name, { n: 'Isotop', k: 'Elektronenkonfiguration', v: 'Valenzelektronen', l: 'Ion', e: 'Proton', p: 'Proton' }[kind]]); };
   if (kind === 'n') { const m = ISOTOPE[sym]; return m ? out(`${name}: ${m - z} Neutronen`, `Massenzahl minus Ordnungszahl: ${m} − ${z} = ${m - z}. Gerechnet mit dem häufigsten Isotop ${name}-${m}.`, 'Andere Isotope haben gleich viele Protonen, aber andere Neutronenzahlen.') : ''; }
@@ -297,7 +305,78 @@ function balance(q) {
   const z = x.map(v => Math.round(v * k)), show = (list, o) => list.map((t, i) => `${z[i + o] > 1 ? z[i + o] + ' ' : ''}${sub(t)}`).join(' + '), count = e => z.slice(0, L.length).reduce((a, v, i) => a + v * (c[i][e] || 0), 0);
   return block({ s: 'chemie', title: `${show(L, 0)} → ${show(R, L.length)}`, text: `Probe, auf beiden Seiten gleich viele Atome: ${els.map(e => `${count(e)} ${e}`).join(', ')}.`, note: 'Nur die Zahlen vor den Stoffen ändern, nie die kleinen Zahlen in den Formeln. Zuerst Metalle, dann Nichtmetalle, Wasserstoff und Sauerstoff am Schluss.' });
 }
-const block = d => `<div class="hit" style="background:var(--${COLOR[d.s]})"><b>${d.title}</b><p>${d.text}</p>${d.note ? `<p class="note">${d.note}</p>` : ''}</div>`;
+const block = (d, wide) => `<div class="hit" style="background:var(--${COLOR[d.s]})"><b>${d.title}</b><p>${d.text}</p>${d.note ? `<p class="note">${d.note}</p>` : ''}${d.names ? deepOf(d.title, wide) : ''}</div>`;
+
+// ---- Vertiefung ---- Texte aus tiefe-*.js, erst beim ersten Zugriff zerlegt
+let depth = null;
+const deeps = () => {
+  if (depth) return depth;
+  depth = { all: new Map(), tip: {} };
+  for (const s in TIEFE) for (const l of TIEFE[s].trim().split('\n')) {
+    const [title, more, ex, trap, q, a, tips, ...uni] = l.split('|'); depth.all.set(title, { s, title, more, ex, trap, q, a, uni: uni.join('|') });
+    for (const k of tips.split(' ')) if (k) depth.tip[k.includes(':') ? k.replace(':', '-') : s + '-' + k] = title;
+  }
+  return depth;
+};
+const deep = title => deeps().all.get(title);
+const solve = x => x.q ? `<div class="solve"><p><b>Prüfungsfrage:</b> ${esc(x.q)}</p><details><summary>Lösung zeigen</summary><p>${esc(x.a)}</p></details></div>` : '';
+const PARTS = { more: '', ex: 'Beispiel', trap: 'Typischer Fehler', uni: 'Weiter gedacht, Stufe Uni' };
+const part = (x, k) => x[k] ? `<p>${PARTS[k] ? `<b>${PARTS[k]}:</b> ` : ''}${esc(x[k])}</p>` : '';
+const inside = x => part(x, 'more') + part(x, 'ex') + part(x, 'trap') + solve(x) + part(x, 'uni');
+const deepOf = (title, wide) => { const x = deep(title); return x ? `<details class="deep" ${wide ? 'open' : ''}><summary>Genauer erklärt</summary>${inside(x)}</details>` : ''; };
+const deepTip = (s, i) => { const x = deep(deeps().tip[s + '-' + i]); return x ? inside(x) : ''; };
+// Nachfragen: «Beispiel», «Prüfungsfrage zur Osmose», «genauer», «Weiter gedacht»
+const ASK = [['uni', /weiter gedacht|\b(uni|hochschul)[- ]?niveau|\bstufe uni\b|\bwie (ein|eine) professor\w*|noch tiefer/], ['q', /\bpruefungsfragen?\b/], ['trap', /\b(typisch|haeufig)\w* fehler\b/], ['ex', /\bbeispiele?\b/], ['more', /^(mehr|genauer|noch mehr|noch genauer|tiefer|weiter|ausfuehrlich\w*)\b|\b(genauer|ausfuehrlicher|vertief\w*|im detail)\b/]];
+let asked = [], examArea = '';
+function exam(area, d) {
+  const all = [...deeps().all.values()].filter(x => x.q && (!area || x.s === area)), fresh = all.filter(x => !asked.includes(x.title)), pool = fresh.length ? fresh : all;
+  const x = d ? deep(d.title) : pool[Math.floor(Math.random() * pool.length)]; asked = [...asked, x.title].slice(-200); examArea = area; last = byTitle(x.title);
+  return { html: `<div class="hit" style="background:var(--${COLOR[last.s]})"><b>${esc(x.title)}</b><p>${esc(x.q)}</p><details class="deep"><summary>Lösung zeigen</summary><p>${esc(x.a)}</p></details></div><p>Beantworte sie zuerst laut oder auf Papier, dann schau nach.</p>` + chips(['Nächste Prüfungsfrage', x.title]) };
+}
+function dig(q) {
+  const f = fold(q).replace(/[?!. ]+$/, ''), kind = ASK.find(([, re]) => re.test(f))?.[0]; if (!kind) return null;
+  if (/^naechste pruefungsfrage$/.test(f)) return exam(examArea);
+  // Wovon die Rede ist: ein Begriff in der Frage, sonst der letzte
+  const rest = q.replace(/\b(weiter gedacht|stufe uni|uni-?niveau|auf|prüfungsfragen?|typische\w*|häufige\w*|fehler|beispiele?|genauer\w*|mehr|noch|dazu|davon|darüber|hierzu|nächste\w*|tiefer|weiter|ausführlich\w*|vertief\w*|im detail|nenne?|gib|zeig|stell|erklär\w*)\b/gi, ' '), words = terms(rest);
+  if (kind === 'q' && (!words.length || (areaOf(f) && words.length < 2))) return exam(areaOf(f), !words.length && /\b(dazu|davon|darueber)\b/.test(f) && last && deep(last.title)?.q ? last : null);
+  const hit = words.length ? lookup(rest)[0] : null, d = words.length ? hit?.cover > .5 && hit.d : last, x = d && deep(d.title); if (!x) return null;
+  const has = Object.keys(PARTS).filter(k => x[k]), chip = { more: 'Genauer', ex: 'Beispiel', trap: 'Typische Fehler', uni: 'Weiter gedacht' }, next = chips([...has.filter(k => k !== kind && !(kind === 'more' && k !== 'uni')).map(k => chip[k]), ...(x.q && kind !== 'more' ? ['Prüfungsfrage dazu'] : []), 'Nächste Prüfungsfrage'].filter((c, i, a) => c !== 'Nächste Prüfungsfrage' || a.length < 3));
+  if (kind === 'q') return x.q ? exam(d.s in TIEFE ? d.s : '', d) : null;
+  if (!x[kind]) return kind === 'ex' ? null : { html: `<p>Dazu habe ich bei <b>${esc(d.title)}</b> nichts Eigenes.</p>` + next, online: () => online(d.title, [], { src: d.src, long: true }) };
+  last = d;
+  const body = kind === 'more' ? inside(x) : part(x, kind);
+  return { html: `<div class="hit" style="background:var(--${COLOR[d.s]})"><b>${esc(d.title)}</b>${body}</div>` + next, online: kind === 'more' ? () => online(d.title, [], { src: d.src, long: true }) : null };
+}
+// Fragen, die in der Vertiefung schon beantwortet sind: «Warum hat der Himalaja keine Vulkane?»
+let faq = null;
+const VAGUE = new Set(terms('warum weshalb wozu gibt wird sind darf macht heisst nennt nimmt braucht passiert geschieht kommt liegt steht bleibt weniger mehr gleich ganz fast nur einmal zwei drei du dein deine'));
+function solved(q) {
+  faq ||= [...deeps().all.values()].filter(x => x.q).map(x => ({ x, f: fold(x.q), w: [...new Set(terms(x.q).filter(w => !VAGUE.has(w)))] }));
+  // Wörtlich dieselbe Frage. Mit «er» oder «sie» nur, wenn gerade davon die Rede war
+  const f = fold(q).trim(), same = faq.filter(y => y.f === f);
+  const hit = same.find(y => y.x.title === last?.title) || same.find(() => !/\b(er|sie|es|ihn|ihm|ihr|ihnen)\b/.test(f.replace(/«.*»|\b(gibt|geht) es\b|\bes (gibt|geht)\b/g, ''))); if (hit) return hit.x;
+  if (!/\?|^(was|wie|wo|wer|warum|wieso|weshalb|woher|wozu|welche|wann|darf|kann|ist|sind|gibt|hat)/i.test(q) || /unterschied|vergleich|verglichen/.test(f)) return null;
+  const keys = terms(q).filter(w => !VAGUE.has(w)), top = lookup(q)[0]?.cover || 0; if (!keys.length) return null;
+  // Ein einziges Fachwort, das nur in dieser Frage steht: «Was ist ein Oligopol?»
+  if (keys.length < 2) { const only = faq.filter(({ w }) => w.length < 3 && w.some(y => eq(keys[0], y))); return top < .6 && keys[0].length > 5 && only.length === 1 && only[0].w.length < 2 ? only[0].x : null; }
+  // Deckt ein einzelner Begriff die ganze Frage ab, ist er die bessere Antwort: «Was ist ein Schwarzes Loch?»
+  if (/^(was|wer) (ist|sind|war|waren|heisst|bedeutet|versteht)\b/.test(f) && top > .99) return null;
+  let best = null;
+  for (const { x, w } of faq) { const n = keys.filter(k => w.some(y => eq(k, y))).length, m = w.filter(y => keys.some(k => eq(k, y))).length, a = n / keys.length, b = m / w.length; if (n > 1 && m > 1 && a > .74 && b > .49 && (!best || a + b > best.v)) best = { x, b, v: a + b }; }
+  return best?.x || null;
+}
+// Wort kommt im Nachschlagewerk nicht als Begriff vor, wohl aber in einer Vertiefung
+let full = null;
+function mention(q) {
+  const keys = terms(q).filter(w => !VAGUE.has(w)), one = keys.length < 2; if (!keys.length) return null;
+  if (one && !/^((was|wer) (ist|sind|war|waren|heisst|bedeutet)|erklaer\w*( mir)?|kennst du|\S+[?. ]*$)/.test(fold(q).trim())) return null;
+  full ||= [...deeps().all.values()].flatMap(x => ['more', 'ex', 'trap', 'a', 'uni'].flatMap(k => x[k].replace(/([^ ]{3}[.!?»)]) (?=[A-ZÄÖÜ«])/g, '$1\n').split('\n').map(t => ({ x, t, k, w: plainTerms(t) }))));
+  let hits = full.filter(h => keys.every(k => h.w.some(w => k === w || (k.length > 4 && eq(k, w)))));
+  // Ein Wort allein: nur Fachwörter, die an wenigen Stellen erklärt werden, keine Alltagswörter wie «Liebe»
+  if (one) { hits = hits.filter(h => h.k !== 'ex' && h.k !== 'trap'); const at = new Set(hits.map(h => h.x)).size; if (keys[0].length < 5 || at > 4 || (at > 1 && keys[0].length < 7)) return null; }
+  const rank = 'more uni a trap ex'; hits.sort((a, b) => rank.indexOf(a.k) - rank.indexOf(b.k));
+  return hits.length ? hits.filter((h, i) => hits.findIndex(o => o.x === h.x) === i).slice(0, 2) : null;
+}
 // Verwandte Begriffe: Einträge, deren Name im Text vorkommt
 function related(list) {
   // nur Hauptwörter, sonst wird aus «strömt» der elektrische Strom
@@ -381,7 +460,7 @@ const LEARN = {
   informatik: ['Selber tippen statt kopieren, und danach etwas verändern.', 'Bei Fehlern die Meldung genau lesen und Zwischenwerte ausgeben.', 'Zuerst auf Papier beschreiben, was das Programm tun soll.'],
   '': ['Dich selber abfragen bringt mehr als nochmals lesen.', 'Kleine Portionen an mehreren Tagen, dazwischen schlafen.', 'Erklär den Stoff laut. Wo du stockst, liegt die Lücke.']
 };
-const TOPICS = { mathe: ['Funktion', 'Quadratische Gleichung', 'Satz des Pythagoras', 'Prozentrechnung'], chemie: ['Atom', 'Mol', 'Säure', 'Redoxreaktion'], biologie: ['Zelle', 'DNA', 'Enzym', 'Fotosynthese'], physik: ['Kraft', 'Energie', 'Elektrischer Strom', 'Beschleunigung'], erde: ['Plattentektonik', 'Treibhauseffekt', 'Mond', 'Stern'], deutsch: ['Kommaregeln', 'Die vier Fälle', 'Stilmittel', 'Erörterung'], sprachen: ['If-Sätze', 'Present Perfect', 'Passé composé', 'Subjonctif'], geschichte: ['Französische Revolution', 'Industrielle Revolution', 'Erster Weltkrieg', 'Kalter Krieg'], geografie: ['Schweiz', 'Migration', 'Globalisierung', 'Bevölkerungspyramide'], wirtschaft: ['Angebot und Nachfrage', 'Inflation', 'Direkte Demokratie', 'Vertrag'], informatik: ['Algorithmus', 'Binärsystem', 'Schleife Programmieren', 'Internet'], kultur: ['Kunstepochen', 'Sokrates', 'Dur und Moll', 'Motivation'] };
+const TOPICS = { mathe: ['Funktion', 'Quadratische Gleichung', 'Satz des Pythagoras', 'Prozentrechnung'], chemie: ['Atom', 'Mol', 'Säure', 'Redoxreaktion'], biologie: ['Zelle', 'DNA', 'Enzym', 'Fotosynthese'], physik: ['Kraft', 'Energie', 'Elektrischer Strom', 'Beschleunigung'], erde: ['Plattentektonik', 'Treibhauseffekt', 'Mond', 'Stern'], deutsch: ['Kommaregeln', 'Die vier Fälle', 'Stilmittel', 'Erörterung'], sprachen: ['If-Sätze', 'Present Perfect', 'Passé composé', 'Subjonctif'], geschichte: ['Französische Revolution', 'Industrielle Revolution', 'Erster Weltkrieg', 'Kalter Krieg'], geografie: ['Schweiz', 'Migration', 'Globalisierung', 'Bevölkerungspyramide'], wirtschaft: ['Angebot und Nachfrage', 'Inflation', 'Direkte Demokratie', 'Vertrag'], informatik: ['Algorithmus', 'Binärsystem', 'Maschinelles Lernen', 'Internet'], kultur: ['Kunstepochen', 'Sokrates', 'Dur und Moll', 'Motivation'] };
 const testLabel = a => a ? `Teste mich in ${AREA[a]}` : 'Teste mich';
 const steps = list => `<ol>${list.map(x => `<li>${x}</li>`).join('')}</ol>`;
 const JOKES = ['Zwei Magnete treffen sich. Sagt der eine: «Was soll ich heute bloss anziehen?»', 'Warum kann man Atomen nicht trauen? Weil sie alles ausmachen.', 'Treffen sich zwei Geraden. Sagt die eine: «Beim nächsten Mal gibst du einen aus.»', 'Was macht ein Mathebuch traurig? Seine vielen Probleme.', 'Helium kommt in eine Bar. Der Wirt sagt: «Edelgase bedienen wir nicht.» Helium reagiert nicht.'];
@@ -466,6 +545,7 @@ function quick(q, level) {
   if (HELP.test(f)) return { html: HELPTEXT };
   if (HARM.test(f) && !/^(wann|wer|warum|wo)\b/.test(f)) return { html: '<p>Dabei helfe ich nicht, das ist gefährlich. Bei Vergiftungen hilft Tox Info Suisse rund um die Uhr: <a href="tel:145">145</a>.</p>' };
   if (test) { const a = checkTest(q); if (a) return a; test = null; }
+  const more = dig(q); if (more) return more;
   if (/rechenaufgabe|mathe?matik ?aufgabe|matheaufgabe|rechnen ueben|aufgaben? .{0,12}(mathe|rechnen)|kopfrechnen|^naechste aufgabe/.test(f) && !/hausaufgabe/.test(f)) return nextTask();
   if (/^(teste|quiz|frag|pruef)\w* (mich|mi)\b|^(quiz|abfragen)$|^mach (ein|mit mir ein) quiz|^(gib|gibst|stell|mach|hast|ich will|ich moechte|noch).{0,16}\b(\w*aufgaben?|uebungen?|frage|fragen)\b(?!.*haus)/.test(f) && !/hausaufgabe|\d/.test(f)) return nextTest(areaOf(f));
   if (/^(danke|merci|super|cool|ok|okay)\b/.test(f) && f.split(' ').length < 5) return { html: '<p>Gern! Was möchtest du als Nächstes wissen?</p>' + chips(last ? ['Teste mich in ' + AREA[last.s]] : ['Teste mich']) };
@@ -481,9 +561,16 @@ function quick(q, level) {
   const other = translate(q); if (other) return other;
   const known = SPECIAL.find(([re]) => re.test(f.replace(/[?!. ]+$/, ''))); if (known) { last = byTitle(known[1]); return { html: block(last) + `<p class="src">Nachschlagen: ${wikiLink(last.src, last.src.replace(/ \(.*\)$/, '') + ' (Wikipedia)')}</p>` }; }
   if (/^(der |die )?weltkriege?$/.test(f.replace(/[?!. ]+$/, ''))) return { html: ['Erster Weltkrieg', 'Zweiter Weltkrieg'].map(t => block(last = byTitle(t))).join('') };
-  if (/was (kannst|weisst) du|wer bist du/.test(f)) return { html: `<p>Ich kenne ${open().length} Begriffe aus allen Gymi-Fächern, auch alle 118 Elemente. Das kann ich:</p>${steps(['Begriffe erklären und vergleichen.', 'Dich abfragen, zum Beispiel «Teste mich in Geschichte».', 'Rechnen mit Rechenweg: Brüche, Prozente, Dreisatz, Terme, Gleichungen, Geraden, Einheiten und Noten, später auch Ableitungen und Integrale.', 'Dir Rechenaufgaben stellen, immer mit neuen Zahlen.', 'Textaufgaben mit Formeln, zum Beispiel «Kraft bei 5 kg und 2 m/s²».', 'Chemie: molare Massen, Stoffmengen und Reaktionsgleichungen ausgleichen.', 'Nachschlagen: alle Hauptstädte, die 26 Kantone, Verbformen in Englisch und Französisch.', 'Bei Wikipedia die passende Stelle suchen.'])}<p>Ich bin keine künstliche Intelligenz und kann danebenliegen.</p>` + chips(['Teste mich', 'Gib mir eine Rechenaufgabe', '(x + 3)² ausmultiplizieren', 'H2 + O2 → H2O', 'Unterschied Bakterien und Viren']) };
+  if (/was (kannst|weisst) du|wer bist du/.test(f)) return { html: `<p>Ich kenne ${open().length} Begriffe aus allen Gymi-Fächern, auch alle 118 Elemente. Das kann ich:</p>${steps(['Begriffe erklären und vergleichen. Unter «Genauer erklärt» stehen Zusammenhang, Beispiel, typische Fehler und bei grossen Themen ein Blick auf Uni-Niveau.', `Dir ${[...deeps().all.values()].filter(x => x.q).length} offene Prüfungsfragen mit Lösung stellen, zum Beispiel «Prüfungsfrage Chemie».`, 'Dich abfragen, zum Beispiel «Teste mich in Geschichte».', 'Rechnen mit Rechenweg: Brüche, Prozente, Dreisatz, Terme, Gleichungen, Geraden, Einheiten und Noten, später auch Ableitungen und Integrale.', 'Dir Rechenaufgaben stellen, immer mit neuen Zahlen.', 'Textaufgaben mit Formeln, zum Beispiel «Kraft bei 5 kg und 2 m/s²».', 'Chemie: molare Massen, Stoffmengen und Reaktionsgleichungen ausgleichen.', 'Nachschlagen: alle Hauptstädte, die 26 Kantone, Verbformen in Englisch und Französisch.', 'Bei Wikipedia die passende Stelle suchen.'])}<p>Ich bin keine künstliche Intelligenz und kann danebenliegen.</p>` + chips(['Teste mich', 'Prüfungsfrage Physik', 'Gib mir eine Rechenaufgabe', '(x + 3)² ausmultiplizieren', 'H2 + O2 → H2O', 'Unterschied Bakterien und Viren']) };
   const chat = talk(f, level);
   if (chat) return { html: chat };
+  const known2 = solved(q);
+  if (known2) {
+    const d = last = byTitle(known2.title), box = `<div class="hit" style="background:var(--${COLOR[d.s]})"><b>${esc(known2.q)}</b><p>${esc(known2.a)}</p></div>`, more = chips(related([d]).map(x => x.title));
+    // Nennt die Frage den Begriff selbst und ist sie anders gemeint, zuerst den Begriff erklären: «Warum fliegt ein Flugzeug?»
+    const own = fold(known2.q) !== f.trim() && terms(d.title).every(w => terms(q).some(k => eq(k, w)));
+    return { html: own ? block(d) + '<p>Dazu passt diese Frage:</p>' + box + more : box + '<p>Das gehört zu diesem Begriff:</p>' + block(d) + more };
+  }
   // Persönliche Sätze ohne Fachwort: nicht ins Netz schicken und keinen Fachtipp erzwingen
   const mood = /\bich (bin|fuehle|fuehl|habe|hab|will|mag|werde)\b|^(mir|mich) /.test(f) && !/^(was|wie|warum|wieso|wer|wo)\b/.test(f);
   const mass = /\bww ?[12]\b/.test(f) ? '' : molar(q);
@@ -493,7 +580,7 @@ function quick(q, level) {
     return { html: `<p>Mehr zu ${esc(last.title)}:</p>` + chips(related([last]).map(d => d.title)), online: () => online(last.title, [], { src: last.src, long: true }) };
   }
   // Nachfrage zum letzten Begriff: «Wann lebte er?», «Wo findet das statt?»
-  if (last && !list.length && f.split(/\s+/).length < 9 && /^(und )?(was|wie|wer|wann|wo|warum|wieso|woher|welche\w*|wozu)\b/.test(f) && /\b(er|sie|es|das|dies\w*|dabei|davon|dafuer|damit|daran|darin|dort|ihn|ihm|ihr|sein|seine)\b/.test(f.replace(/\b(gibt|geht) es\b|\bes (gibt|geht)\b/g, ''))) { const d = last; return { html: `<p>Zu <b>${esc(d.title)}</b>:</p>`, online: () => online(d.title, keysOf(q), { src: d.src, ask: f }) }; }
+  if (last && !list.length && !mention(q) && f.split(/\s+/).length < 9 && /^(und )?(was|wie|wer|wann|wo|warum|wieso|woher|welche\w*|wozu)\b/.test(f) && /\b(er|sie|es|das|dies\w*|dabei|davon|dafuer|damit|daran|darin|dort|ihn|ihm|ihr|sein|seine)\b/.test(f.replace(/\b(gibt|geht) es\b|\bes (gibt|geht)\b/g, ''))) { const d = last; return { html: `<p>Zu <b>${esc(d.title)}</b>:</p>`, online: () => online(d.title, keysOf(q), { src: d.src, ask: f }) }; }
   // «Element 79», «Ordnungszahl 26»
   const no = /\b(?:element|ordnungszahl|protonen)\D{0,12}(\d{1,3})$|(\d{1,3}) protonen/.exec(f.replace(/[?!. ]+$/, ''));
   if (no && !mass) { const d = open().filter(d => d.el)[(no[1] || no[2]) - 1]; if (d) list = [{ d, cover: 1 }]; }
@@ -505,15 +592,18 @@ function quick(q, level) {
   // Treffer nur an einem Nebenwort: ein passender Tipp ist dann besser
   if (list.length === 1 && list[0].cover < .5 && top) list = [];
   if (feel) list = [];
+  let said = !mass && !feel && (!top || (!list.length && terms(q).length > 1 && top.p < .8)) && (!list.length || (list.length < 2 && list[0].cover < .51)) ? mention(q) : null;
+  if (said && list.length && !/more|uni/.test(said[0].k)) said = null;
+  if (said) { last = byTitle(said[0].x.title); return { html: '<p>Das kommt in meinen Erklärungen vor:</p>' + said.map(h => `<div class="hit" style="background:var(--${COLOR[byTitle(h.x.title).s]})"><b>${esc(h.x.title)}</b><p>${esc(h.t)}</p></div>`).join('') + chips([...new Set(said.map(h => h.x.title))]), online: () => online(q.split(/[^\p{L}\p{N}]+/u).filter(w => useful(fold(w))).join(' '), keys, { search: true, ask: f }) }; }
   if (!list.length && !mass && !feel && (!top || terms(q).length === 1)) {
     const t = typo(q);
     if (t) { last = t.d; return { html: `<p>Meinst du <b>${esc(t.name)}</b>?</p>` + block(t.d) + chips(related([t.d]).map(d => d.title)), online: () => online(t.d.title, [], { src: t.d.src }) }; }
   }
-  const found = list.map(h => h.d);
+  const found = list.map(h => h.d), wide = list.length === 1 && list[0].cover > .5 && /\b(genau|ausfuehrlich|detail\w*)\b|^(warum|wieso|weshalb|erklaer|wie (funktioniert|entsteht|entstehen|laeuft|wirkt|geht))/.test(f);
   if (found.length) last = found[0];
   const asked = /molar|molmasse|g\/mol/.test(f); // nur nach der Masse gefragt: Rechnung zuerst
   let html = asked ? mass : '';
-  if (found.length) html += (list[0].cover < .51 && !own.length ? '<p>Vielleicht hilft dir das:</p>' : '') + found.map(block).join('');
+  if (found.length) html += (list[0].cover < .51 && !own.length ? '<p>Vielleicht hilft dir das:</p>' : '') + found.map(d => block(d, wide)).join('');
   if (!asked) html += mass;
   const sheet = window.Formeln?.find(q);
   if (sheet && (/\bformeln?\b/.test(f) || !found.length)) html += block({ s: sheet.s, title: 'Formeln: ' + sheet.k, text: sheet.list.map(esc).join('<br>'), note: 'Schreib mir die Werte mit Einheiten, dann rechne ich es vor.' });
@@ -589,5 +679,5 @@ $('topics').addEventListener('toggle', e => {
   const box = e.target.querySelector('.chips'); if (!e.target.open || box.innerHTML) return;
   box.outerHTML = chips(open().filter(d => d.s === e.target.dataset.area && !d.el).map(d => d.title).sort((a, b) => a.localeCompare(b, 'de')));
 }, true);
-window.Bot = { ready: () => !!asks, draw, ask, answer, quick, open, usable, question, byTitle, area: s => AREA[s], color: s => COLOR[s] };
+window.Bot = { ready: () => !!asks, deepTip, deepOf, deeps, solved, mention, draw, ask, answer, quick, open, usable, question, byTitle, area: s => AREA[s], color: s => COLOR[s] };
 }

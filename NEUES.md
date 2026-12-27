@@ -2,6 +2,14 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.7.0
+
+- **Neues Fach Informatik:** 56 Tipps mit Quizfragen, von Binärzahlen und Passwörtern bis zu Algorithmen, Datenbanken und neuronalen Netzen. Dazu eine eigene Etappe auf der Strasse, Informatik im Quiz, bei den Prüfungen und im Nachschlagewerk.
+- **Genauer erklärt:** Jeder Schultipp und 822 Begriffe im Lernbot haben jetzt eine Vertiefung mit Zusammenhang, Beispiel, typischem Fehler und Prüfungsfrage samt Lösung.
+- **Weiter gedacht:** Bei über 100 grossen Themen geht es bis auf Uni-Niveau.
+- **Mental:** Zu jeder Übung steht, warum sie wirkt.
+- **Lernbot:** Er versteht «Beispiel», «Genauer», «Typische Fehler», «Weiter gedacht» und «Prüfungsfrage Chemie». Warum-Fragen beantwortet er öfter direkt. 63 neue Begriffe, vor allem zu Informatik und künstlicher Intelligenz.
+
 ## 1.6.1
 
 - **Updates:** Neue Versionen kommen zuverlässig bei installierten Apps an.

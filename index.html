@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Brain &amp; Beauty</title>
-<meta name="claude:search" content="Tägliche Lern-App auf Deutsch fürs Gymnasium bis zur Matura: jeden Tag je ein Tipp mit Quizfrage zu Mathematik, Chemie, Biologie, Physik und mentaler Stärke, mit Links zum Nachschlagen, dazu «Wusstest du?» und ein Lernbot, der online Erklärungen findet. Dazu Quizrunden, Prüfungsplaner, Atemübung und Tipps zu Mode, Beauty und Styling und ein Sudoku. Animierte Küstenstrasse mit Palmen im pinken Sonnenuntergang.">
+<meta name="claude:search" content="Tägliche Lern-App auf Deutsch fürs Gymnasium bis zur Matura: jeden Tag je ein Tipp mit Quizfrage zu Mathematik, Chemie, Biologie, Physik, Informatik und mentaler Stärke, mit Links zum Nachschlagen, dazu «Wusstest du?» und ein Lernbot, der online Erklärungen findet. Dazu Quizrunden, Prüfungsplaner, Atemübung und Tipps zu Mode, Beauty und Styling und ein Sudoku. Animierte Küstenstrasse mit Palmen im pinken Sonnenuntergang.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2a0f3d">
 <meta name="robots" content="noindex">
@@ -61,12 +61,12 @@
 <div class="find"><label for="search">Suche<input id="search" type="search" placeholder="z. B. Pythagoras, pH, Osmose"></label><div class="chips" id="chips"></div></div>
 <div class="tips" id="list"></div>
 <h2 style="margin-top:56px">Gute Lernseiten</h2>
-<ul class="links"><li><a href="https://de.serlo.org/mathe">Serlo</a>Mathematik und Biologie mit Aufgaben und Lösungen, gratis</li><li><a href="https://www.leifiphysik.de">LEIFIphysik</a>Physik mit Animationen, Versuchen und Aufgaben</li><li><a href="https://www.leifichemie.de">LEIFIchemie</a>Chemie nach Themen geordnet</li><li><a href="https://de.wikipedia.org">Wikipedia</a>Gut für den Überblick, die Belege stehen unten im Artikel</li></ul>
+<ul class="links"><li><a href="https://de.serlo.org/mathe">Serlo</a>Mathematik und Biologie mit Aufgaben und Lösungen, gratis</li><li><a href="https://www.leifiphysik.de">LEIFIphysik</a>Physik mit Animationen, Versuchen und Aufgaben</li><li><a href="https://www.leifichemie.de">LEIFIchemie</a>Chemie nach Themen geordnet</li><li><a href="https://de.serlo.org/informatik">Serlo Informatik</a>Programmieren, Datenbanken und Netze zum Selberlernen</li><li><a href="https://de.wikipedia.org">Wikipedia</a>Gut für den Überblick, die Belege stehen unten im Artikel</li></ul>
 </div>
 </section>
 
 <section id="v-fragen" class="band" hidden>
-<h1>Frag den Lernbot</h1><p class="lead">Er kennt Begriffe aus allen Gymi-Fächern, rechnet mit Rechenweg und fragt dich ab. Er ist keine künstliche Intelligenz und kann danebenliegen.</p>
+<h1>Frag den Lernbot</h1><p class="lead">Er erklärt Begriffe aus allen Gymi-Fächern, auf Wunsch bis auf Uni-Niveau, rechnet mit Rechenweg und stellt dir Prüfungsfragen. Er ist keine künstliche Intelligenz und kann danebenliegen.</p>
 <div class="chat" id="chat" role="log" aria-label="Unterhaltung mit dem Lernbot"></div>
 <div class="chips" id="asks" role="group" aria-label="Beispielfragen"></div>
 <form id="askbot" class="ask"><label for="frage">Deine Frage<input id="frage" maxlength="160" autocomplete="off" enterkeyhint="send" required placeholder="z. B. Was ist ein Mol?"></label><button class="main">Fragen</button></form>
@@ -82,7 +82,7 @@
 
 <section id="v-pruefungen" class="band" hidden>
 <h1>Prüfungen</h1><p class="lead">Trag Fach und Datum ein. Du siehst jeden Tag, welcher Lernschritt jetzt dran ist.</p>
-<form id="form"><label for="fach">Fach<select id="fach"><option value="mathe">Mathematik</option><option value="chemie">Chemie</option><option value="biologie">Biologie</option><option value="physik">Physik</option><option value="deutsch">Deutsch</option><option value="franz">Französisch</option><option value="englisch">Englisch</option><option value="italienisch">Italienisch</option><option value="latein">Latein</option><option value="geschichte">Geschichte</option><option value="geografie">Geografie</option><option value="wirtschaft">Wirtschaft und Recht</option><option value="informatik">Informatik</option><option value="mental">Anderes Fach</option><option value="matura">Maturaprüfung</option></select></label>
+<form id="form"><label for="fach">Fach<select id="fach"><option value="mathe">Mathematik</option><option value="chemie">Chemie</option><option value="biologie">Biologie</option><option value="physik">Physik</option><option value="informatik">Informatik</option><option value="deutsch">Deutsch</option><option value="franz">Französisch</option><option value="englisch">Englisch</option><option value="italienisch">Italienisch</option><option value="latein">Latein</option><option value="geschichte">Geschichte</option><option value="geografie">Geografie</option><option value="wirtschaft">Wirtschaft und Recht</option><option value="mental">Anderes Fach</option><option value="matura">Maturaprüfung</option></select></label>
 <label for="thema">Thema<input id="thema" maxlength="80" required autocomplete="off" placeholder="z. B. Lineare Funktionen"></label>
 <label for="datum">Datum<input id="datum" type="date" required></label><button class="main">Eintragen</button></form>
 <div id="exams" style="margin-top:28px"></div>
@@ -119,12 +119,15 @@
 <script src="tips.js"></script>
 <script src="tips-matura.js"></script>
 <script src="quellen.js"></script>
+<script src="tips-informatik.js"></script>
 <script src="tips-style.js"></script>
 <script src="tips-staerke.js"></script>
 <script src="wusstest.js"></script>
 <script src="wissen.js"></script>
 <script src="wissen-natur.js"></script>
 <script src="wissen-faecher.js"></script>
+<script src="tiefe-natur.js"></script>
+<script src="tiefe-faecher.js"></script>
 <script src="rechner.js"></script>
 <script src="algebra.js"></script>
 <script src="formeln.js"></script>

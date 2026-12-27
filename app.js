@@ -1,15 +1,16 @@
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const NAMES = { mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', mental: 'Mental', style: 'Style', matura: 'Matura' };
+const NAMES = { mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', informatik: 'Informatik', mental: 'Mental', style: 'Style', matura: 'Matura' };
 // Fächer nur für Prüfungen: Name und Farbe
-const MORE = { deutsch: ['Deutsch', 'beauty'], franz: ['Französisch', 'styling'], englisch: ['Englisch', 'styling'], italienisch: ['Italienisch', 'styling'], latein: ['Latein', 'styling'], geschichte: ['Geschichte', 'style'], geografie: ['Geografie', 'biologie'], wirtschaft: ['Wirtschaft und Recht', 'mathe'], informatik: ['Informatik', 'physik'] };
-const SUBJECTS = ['mathe', 'chemie', 'biologie', 'physik', 'mental'], ALL = [...SUBJECTS, 'style'];
+const MORE = { deutsch: ['Deutsch', 'beauty'], franz: ['Französisch', 'styling'], englisch: ['Englisch', 'styling'], italienisch: ['Italienisch', 'styling'], latein: ['Latein', 'styling'], geschichte: ['Geschichte', 'style'], geografie: ['Geografie', 'biologie'], wirtschaft: ['Wirtschaft und Recht', 'mathe'] };
+const SUBJECTS = ['mathe', 'chemie', 'biologie', 'physik', 'informatik', 'mental'], ALL = [...SUBJECTS, 'style'];
 const PICS = {
   mathe: 'M4 44h40M10 48V4M12 8c6 40 20 40 26 0',
   chemie: 'M18 4h12M20 4v14L7 40c-2 3 0 5 3 5h28c3 0 5-2 3-5L28 18V4M13 31h22M20 38h.1M28 36h.1',
   biologie: 'M8 44C10 20 20 6 42 5c1 24-12 36-30 32M8 44c6-12 13-20 23-28M18 28v-9M24 23h9',
   physik: 'M6 6h36M24 6 38 34M24 6v32M44 38a6 6 0 1 1-12 0 6 6 0 0 1 12 0M12 34c6 6 12 7 18 5',
+  informatik: 'M8 8h32v24H8zM3 40h42M20 15l-5 5 5 5M28 15l5 5-5 5',
   mental: 'M24 44c-9 0-18-5-20-14 6-1 11 1 15 5-4-8-2-17 5-25 7 8 9 17 5 25 4-4 9-6 15-5-2 9-11 14-20 14z',
   style: 'M17 5 5 11l4 10 5-2v24h20V19l5 2 4-10-12-6a7 7 0 0 1-14 0z',
   begriff: 'M6 8c8-3 14-2 18 3 4-5 10-6 18-3v30c-8-3-14-2-18 3-4-5-10-6-18-3zM24 11v30',
@@ -62,7 +63,11 @@ function source(s, i) {
 // Bei Begriffen ist i keine Nummer, sondern die Frage aus dem Nachschlagewerk { t, s, f, x }
 const idOf = (s, i) => s + '-' + (s === 'begriff' ? i.t : i);
 const question = (s, i) => { if (s === 'begriff') return { f: 'Welcher Begriff passt?', p: nb(i.f), a: [i.t, ...i.x], w: '' }; const t = TIPS[s][i].map(nb), o = s === 'mental' ? 4 : 3; return { f: t[o], a: t.slice(o + 1, o + 4), w: t[o + 4] }; };
-const explain = (s, i) => { if (s !== 'begriff') return `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${source(s, i)}`; const d = Bot.byTitle(i.t); return d ? `<div class="try"><b>${d.title}.</b> ${nb(d.text)}${d.note ? ` <b>Merke:</b> ${nb(d.note)}` : ''}</div>${wikiLink(d.src)}` : ''; };
+const explain = (s, i) => { if (s !== 'begriff') return `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${deeper(s, i)}${source(s, i)}`; const d = Bot.byTitle(i.t); return d ? `<div class="try"><b>${d.title}.</b> ${nb(d.text)}${d.note ? ` <b>Merke:</b> ${nb(d.note)}` : ''}</div>${Bot.deepOf(d.title)}${wikiLink(d.src)}` : ''; };
+// Vertiefung zum Aufklappen: Schulfächer aus tiefe-*.js, bei Mental der Grund aus der Forschung. Offenes bleibt nach einer Antwort offen.
+const wide = new Set();
+const deeper = (s, i) => { const x = s === 'mental' ? `<p>${WARUM[i]}</p>` : Bot.deepTip(s, i); return x ? `<details class="deep" data-deep="${s}-${i}" ${wide.has(`${s}-${i}`) ? 'open' : ''}><summary>${s === 'mental' ? 'Warum das wirkt' : 'Genauer erklärt'}</summary>${x}</details>` : ''; };
+document.addEventListener('toggle', e => { const k = e.target.dataset?.deep; if (k) wide[e.target.open ? 'add' : 'delete'](k); }, true);
 function answers(s, i, picked, sorted = order(s, i)) {
   const q = question(s, i), open = picked == null;
   return `<div class="ans">` + sorted.map(k => {
@@ -73,7 +78,7 @@ function answers(s, i, picked, sorted = order(s, i)) {
 function card(s, i, picked, where, next) {
   const t = TIPS[s][i].map(nb), id = s + '-' + i, fav = !!db.fav[id];
   return `<article class="tip" style="${tint(s, i)}" data-id="${id}" data-where="${where}" ${where === 'today' ? `id="t-${s}"` : ''}>${pic(s, i)}<p class="sub">${NAMES[s]}: ${t[0]}</p><h3>${t[1]}</h3><p>${t[2]}</p>
-${s === 'mental' ? `<div class="try"><b>Übung:</b> ${t[3]}</div>` : ''}<p class="q">${question(s, i).f}</p>${answers(s, i, picked)}
+${s === 'mental' ? `<div class="try"><b>Übung:</b> ${t[3]}</div>` : ''}<p class="q">${question(s, i).f}</p>${answers(s, i, picked)}${deeper(s, i)}
 <div class="foot">${source(s, i)}<div class="row">${picked != null && where === 'list' ? `<button class="quiet" data-again="${id}">Nochmals versuchen</button>` : ''}<button class="quiet save" data-fav="${id}" aria-pressed="${fav}">${fav ? 'Gemerkt' : 'Merken'}</button></div></div>${picked != null && next ? `<button class="main" data-go="${next}">Weiter zu ${NAMES[next]}</button>` : ''}</article>`;
 }
 
@@ -83,10 +88,10 @@ function streak() {
   return n;
 }
 
-const POS = { mathe: [370, 420], chemie: [570, 420], biologie: [770, 420], physik: [650, 340], mental: [460, 340] };
+const POS = { mathe: [370, 420], chemie: [570, 420], biologie: [770, 420], physik: [710, 340], informatik: [565, 340], mental: [425, 340] };
 // Auto: fährt auf der Strasse bis kurz vor die nächste offene Etappe
 const road = $('road'), LEN = road.getTotalLength();
-const STOP = { mathe: 60, chemie: 228, biologie: 428, physik: LEN - 392, mental: LEN - 202, ziel: LEN - 5 };
+const STOP = { mathe: 60, chemie: 228, biologie: 428, physik: LEN - 430, informatik: LEN - 290, mental: LEN - 138, ziel: LEN - 5 };
 let at = 0, goal = 0, raf = 0, seen = true;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function park(x) {
@@ -111,7 +116,7 @@ function drawToday() {
   $('hello').textContent = (h < 11 ? 'Guten Morgen' : h < 18 ? 'Hoi' : 'Guten Abend') + (db.name ? ' ' + db.name : '');
   $('ask').hidden = !!db.name; $('status').hidden = !db.name;
   if (document.activeElement !== $('name2')) $('name2').value = db.name || '';
-  $('status').textContent = (!left.length ? 'Angekommen! Alle fünf Etappen geschafft.' : left.length === 5 ? 'Fünf kurze Etappen bis zum Strand.' : left.length === 1 ? 'Noch eine Etappe bis zum Strand.' : `Noch ${left.length} Etappen bis zum Strand.`) + (n > 1 ? ` Du bist ${n} Tage in Folge dabei.` : '');
+  $('status').textContent = (!left.length ? 'Angekommen! Alle sechs Etappen geschafft.' : left.length === 6 ? 'Sechs kurze Etappen bis zum Strand.' : left.length === 1 ? 'Noch eine Etappe bis zum Strand.' : `Noch ${left.length} Etappen bis zum Strand.`) + (n > 1 ? ` Du bist ${n} Tage in Folge dabei.` : '');
   $('stops').innerHTML = SUBJECTS.map(s => {
     const [x, y] = POS[s], ok = !!got[s];
     return `<g class="stop ${ok ? 'ok' : ''}" transform="translate(${x} ${y})" data-go="${s}" role="button" tabindex="0" aria-label="${s === 'mathe' ? 'Mathe' : NAMES[s]}${ok ? ', erledigt' : ''}"><rect x="-55" y="-50" width="110" height="74" fill="transparent"/><circle r="13"/>${ok ? '<path d="M-6 0l4 5 8-9"/>' : ''}<text y="-27" text-anchor="middle">${s === 'mathe' ? 'Mathe' : NAMES[s]}</text></g>`;
@@ -135,7 +140,7 @@ function drawToday() {
   $('today').innerHTML = ALL.map((s, n) => card(s, got[s] ? got[s].i : tipIndex(s, day), got[s]?.k, 'today', [...ALL.slice(n + 1), ...ALL.slice(0, n)].find(x => !got[x]))).join('');
 }
 
-const PICK = { alle: 'Gemischte Runde', mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', mental: 'Mental', style: 'Style', begriff: 'Fachbegriffe', fehler: 'Meine Fehler' };
+const PICK = { alle: 'Gemischte Runde', mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', informatik: 'Informatik', mental: 'Mental', style: 'Style', begriff: 'Fachbegriffe', fehler: 'Meine Fehler' };
 // Antworten in jeder Runde neu mischen, damit man sich nicht die Position merkt
 const mix = () => { quiz.order = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][Math.floor(Math.random() * 6)]; };
 const shuffle = list => { for (let k = list.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [list[k], list[r]] = [list[r], list[k]]; } return list; };
