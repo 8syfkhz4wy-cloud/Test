@@ -107,7 +107,7 @@ let busy = false;
 const say = (who, html) => { log.push({ who, html }); draw(); };
 let warm = 0; // Nachschlagewerk vorbereiten, sobald der Bot offen ist: Die erste Antwort kommt sonst spürbar später
 function draw() {
-  if (!warm && !$('v-fragen').hidden) warm = setTimeout(() => { lookup('zelle'); ownTips(['zell'], 0); setTimeout(usable, 200); }, 350);
+  if (!warm && !$('v-fragen').hidden) warm = setTimeout(() => { lookup('zelle'); ownTips(['zell'], 0); [usable, () => solved('Was ist eine Zelle?'), () => mention('zelle')].forEach((f, i) => setTimeout(f, 200 + 150 * i)); }, 350);
   // Nur Neues zeichnen: Aufgeklapptes bleibt offen, und Vorlesehilfen lesen nicht alles nochmals
   const box = $('chat');
   log.forEach((m, i) => {
@@ -556,7 +556,7 @@ function quick(q, level) {
   if (sum) return { html: block({ ...sum, title: esc(sum.title), s: 'mathe' }) };
   const mole = amount(q) || share(q) || atom(q) || compound(q); if (mole) return { html: mole };
   const task = window.Formeln?.solve(q); if (task) return { html: block({ ...task, title: esc(task.title), text: esc(task.text) }) + (task.k && byTitle(task.k) ? chips([task.k]) : '') };
-  const place = window.Laender?.find(q); if (place) { last = { title: place.title, src: place.src, s: place.s, names: [place.title], alias: [], text: place.text, note: place.note }; return { html: block(place), online: () => online(place.src, [], { src: place.src }) }; }
+  const place = window.Laender?.find(q); if (place) { last = byTitle(place.k) || { title: place.title, src: place.src, s: place.s, names: [place.title], alias: [], text: place.text, note: place.note }; return { html: block(place) + (place.k ? deepOf(place.k) : ''), online: () => online(place.src, [], { src: place.src }) }; }
   const verb = window.Sprachen?.find(q); if (verb) return { html: block(verb) + (byTitle(verb.k) ? chips([verb.k]) : '') + `<p class="src">Nachschlagen: ${wikiLink(verb.src, verb.src + ' (Wikipedia)')}</p>` };
   const other = translate(q); if (other) return other;
   const known = SPECIAL.find(([re]) => re.test(f.replace(/[?!. ]+$/, ''))); if (known) { last = byTitle(known[1]); return { html: block(last) + `<p class="src">Nachschlagen: ${wikiLink(last.src, last.src.replace(/ \(.*\)$/, '') + ' (Wikipedia)')}</p>` }; }

@@ -2,6 +2,10 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.9.0
+
+- **Alle Begriffe genau erklärt:** Jeder der 1233 Begriffe im Lernbot hat jetzt eine Vertiefung mit Zusammenhang, Beispiel, typischem Fehler und Prüfungsfrage samt Lösung. Neu dazu kommen 302 Begriffe, vor allem aus Physik, Chemie, Erde und Weltall, Mathe, Sprachen und Geschichte.
+
 ## 1.8.0
 
 - **Neues Aussehen:** Jede Seite beginnt mit einem Abendhimmel und halber Sonne, Karten haben mehr Tiefe, und die Leiste unten zeigt klar, wo du bist.
