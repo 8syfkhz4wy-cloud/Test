@@ -262,7 +262,7 @@ function molar(q) {
   const f = token || (wants && words(text).map(w => FORMULA[w]).find(Boolean)); if (!f) return '';
   const c = parse(f), sum = Object.entries(c).reduce((a, [k, n]) => a + MASS[k] * n, 0);
   const name = SUBSTANCE[f];
-  return `<div class="hit" style="background:var(--chemie)"><b>Molare Masse von ${sub(f)}: ${sum.toFixed(2)} g/mol</b>${name ? `<p>${sub(f)} ist ${name}.</p>` : ''}<p>${Object.entries(c).map(([k, n]) => `${n} · ${MASS[k]} (${k})`).join(' + ')}</p><p>1 Mol ${sub(f)} wiegt also rund ${sum.toFixed(1)} g.</p></div>`;
+  return `<div class="hit" style="background-color:var(--chemie)"><b>Molare Masse von ${sub(f)}: ${sum.toFixed(2)} g/mol</b>${name ? `<p>${sub(f)} ist ${name}.</p>` : ''}<p>${Object.entries(c).map(([k, n]) => `${n} · ${MASS[k]} (${k})`).join(' + ')}</p><p>1 Mol ${sub(f)} wiegt also rund ${sum.toFixed(1)} g.</p></div>`;
 }
 // Wie viel Mol sind 36 g Wasser? Wie schwer sind 2 mol NaCl?
 function amount(q) {
@@ -305,7 +305,7 @@ function balance(q) {
   const z = x.map(v => Math.round(v * k)), show = (list, o) => list.map((t, i) => `${z[i + o] > 1 ? z[i + o] + ' ' : ''}${sub(t)}`).join(' + '), count = e => z.slice(0, L.length).reduce((a, v, i) => a + v * (c[i][e] || 0), 0);
   return block({ s: 'chemie', title: `${show(L, 0)} → ${show(R, L.length)}`, text: `Probe, auf beiden Seiten gleich viele Atome: ${els.map(e => `${count(e)} ${e}`).join(', ')}.`, note: 'Nur die Zahlen vor den Stoffen ändern, nie die kleinen Zahlen in den Formeln. Zuerst Metalle, dann Nichtmetalle, Wasserstoff und Sauerstoff am Schluss.' });
 }
-const block = (d, wide) => `<div class="hit" style="background:var(--${COLOR[d.s]})"><b>${d.title}</b><p>${d.text}</p>${d.note ? `<p class="note">${d.note}</p>` : ''}${d.names ? deepOf(d.title, wide) : ''}</div>`;
+const block = (d, wide) => `<div class="hit" style="background-color:var(--${COLOR[d.s]})"><b>${d.title}</b><p>${d.text}</p>${d.note ? `<p class="note">${d.note}</p>` : ''}${d.names ? deepOf(d.title, wide) : ''}</div>`;
 
 // ---- Vertiefung ---- Texte aus tiefe-*.js, erst beim ersten Zugriff zerlegt
 let depth = null;
@@ -331,7 +331,7 @@ let asked = [], examArea = '';
 function exam(area, d) {
   const all = [...deeps().all.values()].filter(x => x.q && (!area || x.s === area)), fresh = all.filter(x => !asked.includes(x.title)), pool = fresh.length ? fresh : all;
   const x = d ? deep(d.title) : pool[Math.floor(Math.random() * pool.length)]; asked = [...asked, x.title].slice(-200); examArea = area; last = byTitle(x.title);
-  return { html: `<div class="hit" style="background:var(--${COLOR[last.s]})"><b>${esc(x.title)}</b><p>${esc(x.q)}</p><details class="deep"><summary>Lösung zeigen</summary><p>${esc(x.a)}</p></details></div><p>Beantworte sie zuerst laut oder auf Papier, dann schau nach.</p>` + chips(['Nächste Prüfungsfrage', x.title]) };
+  return { html: `<div class="hit" style="background-color:var(--${COLOR[last.s]})"><b>${esc(x.title)}</b><p>${esc(x.q)}</p><details class="deep"><summary>Lösung zeigen</summary><p>${esc(x.a)}</p></details></div><p>Beantworte sie zuerst laut oder auf Papier, dann schau nach.</p>` + chips(['Nächste Prüfungsfrage', x.title]) };
 }
 function dig(q) {
   const f = fold(q).replace(/[?!. ]+$/, ''), kind = ASK.find(([, re]) => re.test(f))?.[0]; if (!kind) return null;
@@ -345,7 +345,7 @@ function dig(q) {
   if (!x[kind]) return kind === 'ex' ? null : { html: `<p>Dazu habe ich bei <b>${esc(d.title)}</b> nichts Eigenes.</p>` + next, online: () => online(d.title, [], { src: d.src, long: true }) };
   last = d;
   const body = kind === 'more' ? inside(x) : part(x, kind);
-  return { html: `<div class="hit" style="background:var(--${COLOR[d.s]})"><b>${esc(d.title)}</b>${body}</div>` + next, online: kind === 'more' ? () => online(d.title, [], { src: d.src, long: true }) : null };
+  return { html: `<div class="hit" style="background-color:var(--${COLOR[d.s]})"><b>${esc(d.title)}</b>${body}</div>` + next, online: kind === 'more' ? () => online(d.title, [], { src: d.src, long: true }) : null };
 }
 // Fragen, die in der Vertiefung schon beantwortet sind: «Warum hat der Himalaja keine Vulkane?»
 let faq = null;
@@ -415,12 +415,12 @@ const byTitle = t => open().find(d => d.title === t);
 let test = null, seen = []; // laufende Abfrage im Chat
 function nextTest(area) {
   const q = question(area, seen.slice(-30)); seen.push(q.t); test = { ...q, area, opts: mixed([q.t, ...q.x]), n: (test?.n || 0) + 1, right: test?.right || 0 };
-  return { html: `<div class="hit" style="background:var(--${COLOR[q.s]})"><b>Welcher Begriff passt?</b><p>${q.f}</p></div>` + chips(test.opts, 'opts') + chips(['Genug für heute'], 'end') };
+  return { html: `<div class="hit" style="background-color:var(--${COLOR[q.s]})"><b>Welcher Begriff passt?</b><p>${q.f}</p></div>` + chips(test.opts, 'opts') + chips(['Genug für heute'], 'end') };
 }
 // Rechenaufgaben: endlos neue Zahlen, falsche Antworten sind typische Fehler
 function nextTask() {
   const t = Algebra.task(); test = { ...t, calc: true, opts: mixed([t.a, ...t.x]), n: (test?.n || 0) + 1, right: test?.right || 0 };
-  return { html: `<div class="hit" style="background:var(--mathe)"><b>Aufgabe</b><p>${esc(t.f)}</p></div>` + chips(test.opts, 'opts') + chips(['Genug für heute'], 'end') };
+  return { html: `<div class="hit" style="background-color:var(--mathe)"><b>Aufgabe</b><p>${esc(t.f)}</p></div>` + chips(test.opts, 'opts') + chips(['Genug für heute'], 'end') };
 }
 const bare = x => x.replace(/[−–]/g, '-').replace(/^.*=/, '').replace(/\s|franken|chf|km\/?h/gi, '').replace(',', '.');
 // −3/4 und −0.75 sind gleich, ebenso (x + 1)(x + 6) und (x + 6)(x + 1)
@@ -492,8 +492,8 @@ function talk(f, level) {
   if (/abnehmen|\bdiaet|kalorien zaehl|weniger essen|gewicht verlieren/.test(f)) return '<p>Dein Körper wächst noch und braucht dafür genug Energie. Diäten können in deinem Alter schaden, und Tipps dazu gebe ich nicht.</p><p>Machst du dir Sorgen um dein Gewicht, frag deine Ärztin oder deinen Arzt. Drehen sich die Gedanken oft ums Essen, sprich mit jemandem, dem du vertraust, oder rund um die Uhr mit Pro Juventute: <a href="tel:147">147</a>.</p>';
   if (/\b(ich|mir|mein|meine)\b.{0,25}(schmerz|\bweh\b|uebel|schwindlig|fieber)|kopfweh|bauchweh/.test(f)) return '<p>Dabei kann ich dir nicht helfen, ich bin nur ein Lernbot. Sag es deinen Eltern oder einer anderen erwachsenen Person, und frag bei starken oder anhaltenden Beschwerden eine Ärztin oder einen Arzt. Im Notfall gilt die <a href="tel:144">144</a>.</p>';
   if (/konzentrier|konzentration/.test(f) && /\b(ich|mich|mir|besser|lernen)\b/.test(f)) return `<p>Konzentration ist vor allem eine Frage der Umgebung:</p>${steps(['Handy in ein anderes Zimmer, nicht nur umdrehen.', '25 Minuten an einer Sache, dann 5 Minuten bewegen.', 'Vorher aufschreiben, was genau fertig werden soll.', 'Trinken, lüften, und bei Müdigkeit lieber schlafen.'])}` + chips(['Teste mich', 'Ich schiebe alles auf']);
-  if (MODE.test(f)) { const t = modeTips(f); return t.map(x => `<div class="hit" style="background:var(--styling)"><b>${x.title}</b><p>${x.text}</p></div>`).join('') + '<p class="src"><a href="#style">Mehr dazu unter Style</a></p>'; }
-  if (/was .{0,30}(anziehen|soll ich tragen)|was zieh\w* ich.{0,12}\ban\b|outfit fuer (heute|morgen)/.test(f)) { const l = TIPS.style.filter(t => t[0] === 'Styling'), t = l[Math.floor(Math.random() * l.length)]; return `<div class="hit" style="background:var(--styling)"><b>${t[1]}</b><p>${t[2]}</p></div><p class="src"><a href="#style">Mehr Outfit-Ideen</a></p>`; }
+  if (MODE.test(f)) { const t = modeTips(f); return t.map(x => `<div class="hit" style="background-color:var(--styling)"><b>${x.title}</b><p>${x.text}</p></div>`).join('') + '<p class="src"><a href="#style">Mehr dazu unter Style</a></p>'; }
+  if (/was .{0,30}(anziehen|soll ich tragen)|was zieh\w* ich.{0,12}\ban\b|outfit fuer (heute|morgen)/.test(f)) { const l = TIPS.style.filter(t => t[0] === 'Styling'), t = l[Math.floor(Math.random() * l.length)]; return `<div class="hit" style="background-color:var(--styling)"><b>${t[1]}</b><p>${t[2]}</p></div><p class="src"><a href="#style">Mehr Outfit-Ideen</a></p>`; }
   if (/(keine|null|fehlt|wenig|mehr) (lust|motivation|bock)|unmotiviert|(motivier|aufraffen).{0,20}(mich|mir)|(mich|mir).{0,20}(motivier|aufraffen)/.test(f) && /\b(ich|mir|mich)\b/.test(f)) return `<p>Lust kommt oft erst nach dem Anfangen. Mach den Anfang darum winzig:</p>${steps(['Nur 5 Minuten, Wecker stellen. Danach darfst du aufhören.', 'Leg alles bereit und fang mit der leichtesten Aufgabe an.', 'Schreib auf, wofür du es machst: ein Ziel, das dir gehört.', 'Danach etwas Schönes, fest eingeplant.'])}` + chips(['Teste mich', 'Was ist Motivation?', 'Wie lerne ich am besten?']);
   if (/(schlechte|miese|ungenuegende?) (note|noten|pruefung)|(note|pruefung|test).{0,20}(verhauen|vergeigt|versaut|ungenuegend|schlecht)|durchgefallen|provisor/.test(f) && /\b(ich|mir|mich|mein|meine)\b/.test(f)) return `<p>Das ist ärgerlich. Eine Note sagt aber nur etwas über diese eine Prüfung.</p>${steps(['Heute: ärgern erlaubt, dann etwas machen, das guttut.', 'Morgen: Fehler sortieren. Nicht gewusst, nicht verstanden oder verschrieben?', 'Zum häufigsten Fehlertyp drei Aufgaben lösen und die Lehrperson nach dem Rest fragen.', 'Ausrechnen, was du brauchst: «Ich habe 3.5 und 4, welche Note brauche ich für eine 4?»'])}` + chips(['Wie lerne ich am besten?', 'Ich bin nervös vor der Prüfung']);
   if (/(freunde?|freundinnen?|leute|anschluss|kollegen).{0,20}(finde|gewinn|kennenlern|kennen lern)|(finde|gewinn).{0,20}(freunde?|freundinnen?|anschluss)/.test(f)) return `<p>Freundschaft entsteht meistens durch Zeit, die man oft nebenbei zusammen verbringt.</p>${steps(['Geh dorthin, wo man sich regelmässig sieht: Verein, Freifach, Lerngruppe.', 'Stell eine Frage und hör wirklich zu. Das mögen fast alle.', 'Schlag etwas Kleines vor, zum Beispiel zusammen Mittag essen.', 'Ein Nein heisst selten «Ich mag dich nicht». Versuch es bei jemand anderem nochmals.'])}` + '<p class="src"><a href="#mental">Übungen für Mut und Selbstvertrauen</a></p>';
@@ -566,7 +566,7 @@ function quick(q, level) {
   if (chat) return { html: chat };
   const known2 = solved(q);
   if (known2) {
-    const d = last = byTitle(known2.title), box = `<div class="hit" style="background:var(--${COLOR[d.s]})"><b>${esc(known2.q)}</b><p>${esc(known2.a)}</p></div>`, more = chips(related([d]).map(x => x.title));
+    const d = last = byTitle(known2.title), box = `<div class="hit" style="background-color:var(--${COLOR[d.s]})"><b>${esc(known2.q)}</b><p>${esc(known2.a)}</p></div>`, more = chips(related([d]).map(x => x.title));
     // Nennt die Frage den Begriff selbst und ist sie anders gemeint, zuerst den Begriff erklären: «Warum fliegt ein Flugzeug?»
     const own = fold(known2.q) !== f.trim() && terms(d.title).every(w => terms(q).some(k => eq(k, w)));
     return { html: own ? block(d) + '<p>Dazu passt diese Frage:</p>' + box + more : box + '<p>Das gehört zu diesem Begriff:</p>' + block(d) + more };
@@ -594,7 +594,7 @@ function quick(q, level) {
   if (feel) list = [];
   let said = !mass && !feel && (!top || (!list.length && terms(q).length > 1 && top.p < .8)) && (!list.length || (list.length < 2 && list[0].cover < .51)) ? mention(q) : null;
   if (said && list.length && !/more|uni/.test(said[0].k)) said = null;
-  if (said) { last = byTitle(said[0].x.title); return { html: '<p>Das kommt in meinen Erklärungen vor:</p>' + said.map(h => `<div class="hit" style="background:var(--${COLOR[byTitle(h.x.title).s]})"><b>${esc(h.x.title)}</b><p>${esc(h.t)}</p></div>`).join('') + chips([...new Set(said.map(h => h.x.title))]), online: () => online(q.split(/[^\p{L}\p{N}]+/u).filter(w => useful(fold(w))).join(' '), keys, { search: true, ask: f }) }; }
+  if (said) { last = byTitle(said[0].x.title); return { html: '<p>Das kommt in meinen Erklärungen vor:</p>' + said.map(h => `<div class="hit" style="background-color:var(--${COLOR[byTitle(h.x.title).s]})"><b>${esc(h.x.title)}</b><p>${esc(h.t)}</p></div>`).join('') + chips([...new Set(said.map(h => h.x.title))]), online: () => online(q.split(/[^\p{L}\p{N}]+/u).filter(w => useful(fold(w))).join(' '), keys, { search: true, ask: f }) }; }
   if (!list.length && !mass && !feel && (!top || terms(q).length === 1)) {
     const t = typo(q);
     if (t) { last = t.d; return { html: `<p>Meinst du <b>${esc(t.name)}</b>?</p>` + block(t.d) + chips(related([t.d]).map(d => d.title)), online: () => online(t.d.title, [], { src: t.d.src }) }; }
@@ -609,7 +609,7 @@ function quick(q, level) {
   if (sheet && (/\bformeln?\b/.test(f) || !found.length)) html += block({ s: sheet.s, title: 'Formeln: ' + sheet.k, text: sheet.list.map(esc).join('<br>'), note: 'Schreib mir die Werte mit Einheiten, dann rechne ich es vor.' });
   // Neben einem sicheren Begriff nur ein Tipp aus demselben Fach, der wirklich davon handelt
   const tips = own.filter(d => !found.length || (d.title !== 'Wusstest du?' && d.s === found[0].s && d.p > .8)).slice(0, found.length ? 1 : 2);
-  if (tips.length && found.length < 2 && !mass) html += `<p>${found.length ? 'Aus deinen Tipps:' : 'Dazu habe ich etwas in deinen Tipps:'}</p>` + tips.map(d => `<div class="hit" style="background:var(--${d.s})"><b>${d.title}</b><p>${d.text}</p>${d.ex ? `<p><b>Übung:</b> ${d.ex}</p>` : ''}</div>`).join('');
+  if (tips.length && found.length < 2 && !mass) html += `<p>${found.length ? 'Aus deinen Tipps:' : 'Dazu habe ich etwas in deinen Tipps:'}</p>` + tips.map(d => `<div class="hit" style="background-color:var(--${d.s})"><b>${d.title}</b><p>${d.text}</p>${d.ex ? `<p><b>Übung:</b> ${d.ex}</p>` : ''}</div>`).join('');
   // Persönliches (Mental, Style) geht nicht ins Netz, wenn ein eigener Tipp passt
   if (feel) return { html: html + `<p class="src">Nachschlagen: ${top.url ? link(top.url, top.src) : wikiLink(top.src, top.src.replace(/ \(.*\)$/, '') + ' (Wikipedia)')}</p>` };
   const plain = q.split(/[^\p{L}\p{N}]+/u).filter(w => useful(fold(w))).join(' ');
@@ -674,7 +674,7 @@ log.push({ who: 'bot', html: `<p>Hoi! Ich kenne über ${Math.floor(Object.values
 draw();
 document.addEventListener('click', e => { const b = e.target.closest('[data-ask]'); if (b) ask(b.dataset.ask); });
 // Themenliste zum Stöbern, erst beim Aufklappen gefüllt
-$('topics').innerHTML = Object.keys(AREA).map(s => `<details data-area="${s}"><summary>${AREA[s]}</summary><div class="chips"></div></details>`).join('');
+$('topics').innerHTML = Object.keys(AREA).map(s => `<details data-area="${s}"><summary><i style="background-color:var(--${COLOR[s]})"></i><span>${AREA[s]}</span><small>${WISSEN[s].trim().split('\n').length}</small></summary><div class="chips"></div></details>`).join('');
 $('topics').addEventListener('toggle', e => {
   const box = e.target.querySelector('.chips'); if (!e.target.open || box.innerHTML) return;
   box.outerHTML = chips(open().filter(d => d.s === e.target.dataset.area && !d.el).map(d => d.title).sort((a, b) => a.localeCompare(b, 'de')));

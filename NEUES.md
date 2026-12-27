@@ -2,6 +2,14 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.8.0
+
+- **Neues Aussehen:** Jede Seite beginnt mit einem Abendhimmel und halber Sonne, Karten haben mehr Tiefe, und die Leiste unten zeigt klar, wo du bist.
+- **Handy:** Filter und Beispielfragen stehen in einer Reihe zum Wischen. So siehst du die Karten sofort.
+- **Prüfungen:** Dein Lernplan steht zuoberst und zeigt die Schritte als Zeitachse. Das Formular öffnest du mit «Neue Prüfung eintragen».
+- **Quiz:** Balken zeigen, wie viel in jedem Fach schon sitzt, und «Weiter» bleibt immer erreichbar.
+- **Lernbot:** Antworten nutzen die ganze Breite. In Biologie haben jetzt alle 242 Begriffe eine Vertiefung.
+
 ## 1.7.0
 
 - **Neues Fach Informatik:** 56 Tipps mit Quizfragen, von Binärzahlen und Passwörtern bis zu Algorithmen, Datenbanken und neuronalen Netzen. Dazu eine eigene Etappe auf der Strasse, Informatik im Quiz, bei den Prüfungen und im Nachschlagewerk.
