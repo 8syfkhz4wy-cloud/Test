@@ -2,6 +2,14 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.13.0
+
+- **Theorie viel ausführlicher:** Alle 128 Kapitel haben einen neuen Teil «Genauer erklärt» mit 527 zusätzlichen Abschnitten. Er zeigt, warum etwas gilt, woher es kommt und wo die Grenzen liegen.
+- **Schritt für Schritt:** 185 durchgerechnete oder durchgespielte Beispiele, von der Bruchgleichung über die Gedichtanalyse bis zum Rechtsfall.
+- **Typische Fehler:** Zu jedem Kapitel steht, was oft falsch gemacht wird und wie es richtig ist, zusammen 259 Mal.
+- **Mehr Übung:** 272 neue Aufgaben mit Lösung, jetzt 549, und 384 neue Lernkarten, jetzt 2307. Dein Lernstand bleibt erhalten.
+- **Schneller finden:** Oben in jedem Kapitel steht ein Inhalt, mit dem du direkt zum gewünschten Teil springst. Die Suche findet auch die neuen Texte.
+
 ## 1.12.0
 
 - **Stoff des 1. Gymijahrs:** 23 neue Kapitel, von Termen und Pythagoras über Formeln in der Chemie bis zur Antike. Sie stehen in 14 Fächern zuvorderst, mit 156 neuen Lernkarten. Zusammen sind es jetzt 128 Kapitel und 1923 Karten.

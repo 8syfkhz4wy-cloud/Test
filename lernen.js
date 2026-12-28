@@ -1,9 +1,9 @@
-// Lernen: Theorie in Kapiteln, Lernkarten mit Wiederholung in wachsenden Abständen, Tipps pro Fach. Texte in theorie-*.js, Zeichnungen in bilder.js
+// Lernen: Theorie in Kapiteln, Lernkarten mit Wiederholung in wachsenden Abständen, Tipps pro Fach. Texte in theorie-*.js und vertieft-*.js, Zeichnungen in bilder.js
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Formeln: eher nach dem Zeichen umbrechen, e^(2x) hochgestellt, T_U tiefgestellt
-const nb = x => esc(x).replace(/ ([−+·=≈]) /g, '\u00a0$1 ').replace(/(\d) (?=(?:%|°C|[mcdkMGnµ]?(?:m|g|s|V|J|W|N|A|L|Hz|Pa|Wh|eV|mol)|km\/h|Ω)(?![\p{L}]))/gu, '$1\u00a0').replace(/\^\(((?:[^()]|\([^()]*\))+)\)/g, '<sup>$1</sup>').replace(/_(?:\(([^()]*)\)|(n(?=H)|[A-Za-z0-9]+))/g, (m, a, b) => `<sub>${a || b}</sub>`);
+const nb = x => esc(x).replace(/\((−?[\d.]+) \/ (−?[\d.]+)\)/g, '($1\u00a0/\u00a0$2)').replace(/ ([−+·=≈]) /g, '\u00a0$1 ').replace(/(\d) (?=(?:%|°C|[mcdkMGnµ]?(?:m|g|s|V|J|W|N|A|L|Hz|Pa|Wh|eV|mol)|km\/h|Ω)(?![\p{L}]))/gu, '$1\u00a0').replace(/\^\(((?:[^()]|\([^()]*\))+)\)/g, '<sup>$1</sup>').replace(/_(?:\(([^()]*)\)|(n(?=H)|[A-Za-z0-9]+))/g, (m, a, b) => `<sub>${a || b}</sub>`);
 // «1. … 2. … 3. …» wird zur Liste, alles andere bleibt ein Absatz
 const para = t => { const [a, ...l] = ` ${t}`.split(/ (?=\d\. )/); return l.length > 2 && l.every((x, i) => x.startsWith(`${i + 1}. `) && /[.?!]$/.test(x)) ? `${a.trim() ? `<p>${nb(a.trim())}</p>` : ''}<ol>${l.map(x => `<li>${nb(x.slice(3))}</li>`).join('')}</ol>` : `<p>${nb(t)}</p>`; };
 const plain = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -39,13 +39,20 @@ function book() {
       if (line === 0) { b.first = b.all.length; continue; } // so viele Kapitel gehören zum 1. Jahr
       const k = line[0], p = line.slice(2).split('|');
       if (k === '@') b.tips.push(p[0]);
-      else if (k === '#') b.all.push(c = { s, n: b.all.length, t: p[0], lead: p[1], terms: p[2].split(';'), parts: [], keys: [], tasks: [], cards: [], first: b.first == null });
+      else if (k === '#') b.all.push(c = { s, n: b.all.length, t: p[0], lead: p[1], terms: p[2].split(';'), parts: [], deep: [], steps: [], wrong: [], keys: [], tasks: [], cards: [], first: b.first == null });
       else if (k === '-') c.parts.push(p);
       else if (k === '*') c.keys.push(p[0]);
       else if (k === '+') c.tasks.push(p);
       else if (k === '~') c.top = p[0];
       else if (k === '!') c.tip = p[0];
-      else if (k === '?') c.cards.push({ id: `${s}-${code(p[0])}`, s, c, f: p[0], b: p[1] });
+      else if (k === '?') c.cards.push(card(s, c, p));
+    }
+    // Vertiefung dazu, Zuordnung über den Titel des Kapitels
+    for (const line of VERTIEFT[s].split('\n').filter(Boolean)) {
+      const k = line[0], p = line.slice(2).split('|');
+      if (k === '#') c = b.all.find(x => x.t === p[0]);
+      else if (k === '?') c.cards.push(card(s, c, p));
+      else ({ '-': c.deep, '=': c.steps, x: c.wrong, '+': c.tasks })[k].push(p);
     }
     for (const c of b.all) c.cards.push(...c.terms.map(t => ({ id: 'begriff-' + t, s, c, term: t })));
   }
@@ -53,6 +60,7 @@ function book() {
 }
 // Kurzer Schlüssel aus der Frage: bleibt gleich, auch wenn Karten dazukommen oder den Platz wechseln
 const code = x => { let h = 5381; for (const z of x) h = (h * 33 ^ z.codePointAt(0)) >>> 0; return h.toString(36); };
+const card = (s, c, p) => ({ id: `${s}-${code(p[0])}`, s, c, f: p[0], b: p[1] });
 const unique = list => { const seen = new Set(); return list.filter(k => !seen.has(k.id) && seen.add(k.id)); };
 const deck = s => book()[s].deck ||= unique(book()[s].all.flatMap(c => c.cards)); // eigene Karten und Begriffe in der Reihenfolge der Kapitel
 let every = null;
@@ -120,13 +128,13 @@ ${[['1. Gymijahr', b.all.slice(0, b.first)], ['Ab dem 2. Jahr bis zur Matura', b
 <div class="panel rat"><h2>So holst du am meisten heraus</h2><ol><li><b>Lesen:</b> ein Kapitel, nicht drei. Bei jedem Abschnitt kurz stoppen und in eigenen Worten sagen, was er bedeutet.</li><li><b>Zudecken:</b> Handy weg und alles aufschreiben, was du noch weisst. Die Lücken sind dein Lernplan.</li><li><b>Karten:</b> am gleichen Tag eine Runde, danach immer dann, wenn sie fällig sind. Fünf Minuten genügen.</li><li><b>Aufgaben:</b> zuerst selber lösen, dann die Lösung öffnen. Am nächsten Tag nochmals ohne Hilfe.</li></ol></div></div>`;
   $('thema2').oninput = e => find(e.target.value);
 }
-// Kapitel suchen: Titel zählt mehr als Begriffe, Begriffe mehr als der Text
+// Kapitel suchen: Titel zählt mehr als Begriffe, Begriffe mehr als der Text. Bei Gleichstand zählt das ganze Wort («Kant» vor «Kantone») und wie oft es vorkommt
 function search(q, only) {
   const w = plain(q).split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 1); if (!w.length) return [];
   const hit = (t, x) => t.includes(x) || x.length > 6 && t.includes(x.slice(0, -2));
   return (only ? [only] : Object.keys(FACH)).flatMap(s => book()[s].all.map(c => {
-    c.find ||= [plain(c.t), plain(c.terms.join(' ') + ' ' + c.parts.map(p => p[0]).join(' ') + ' ' + name(s)), plain([c.lead, ...c.parts.flat(), ...c.keys, c.top].join(' '))];
-    let sum = 0; for (const x of w) { const k = c.find.findIndex(t => hit(t, x)); if (k < 0) return [0, c]; sum += [9, 4, 1][k]; } return [sum / w.length, c];
+    c.find ||= [plain(c.t), plain(c.terms.join(' ') + ' ' + [...c.parts, ...c.deep].map(p => p[0]).join(' ') + ' ' + name(s)), plain([c.lead, ...c.parts.flat(), ...c.keys, c.top, ...c.deep.flat(), ...c.steps.flat(), ...c.wrong.flat()].join(' '))].map(t => t.replace(/[^\p{L}\p{N}]+/gu, ' '));
+    let sum = 0; for (const x of w) { const k = c.find.findIndex(t => hit(t, x)); if (k < 0) return [0, c]; sum += [9, 4, 1][k] + (` ${c.find[k]} `.includes(` ${x} `) ? .4 : 0) + Math.min(.4, (c.find[2].split(x).length - 1) * .04); } return [sum / w.length, c];
   })).filter(x => x[0]).sort((a, b) => b[0] - a[0]);
 }
 function find(q) {
@@ -136,17 +144,24 @@ function find(q) {
 }
 // Zuletzt gelesenes Kapitel: Fach und Titel, damit neue Kapitel nichts verschieben
 const opened = (x = api.db().zuletzt) => { const [s, t] = String(x || '').split('|'); return FACH[s] && book()[s].all.find(c => c.t === t); };
+const HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 5L19 6"/></svg>', KREUZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 function drawChapter(b, c, box) {
   if (opened() !== c) { api.db().zuletzt = `${c.s}|${c.t}`; api.save(); }
   const d = unique(c.cards), next = b.all[c.n + 1];
+  const toc = [['grund', 'Das Wichtigste'], ['merk', 'Merke dir'], ['tief', 'Genauer erklärt'], ['schritt', 'Schritt für Schritt'], ['fehler', 'Typische Fehler'], ['uben', `${c.tasks.length} Aufgaben`], ['sechs', 'Für die Note 6']];
+  const h = (id, t) => `<h2 id="t-${id}" tabindex="-1">${t}</h2>`;
   box.innerHTML = `${back('#lernen/' + c.s, name(c.s))}<p class="sub">Kapitel ${c.n + 1} von ${b.all.length}</p><h1>${esc(c.t)}</h1><p class="lead">${nb(c.lead)}</p>
-<div class="text">${c.parts.map(([h, t]) => `<h2>${esc(h)}</h2>${para(t)}${Bilder.after(c.s, h)}`).join('')}</div>
-<div class="merk"><h2>Merke dir</h2><ul>${c.keys.map(k => `<li>${nb(k)}</li>`).join('')}</ul></div>
-<div class="panel uben"><h2>Aufgaben mit Lösung</h2>${c.tasks.map(([q, a], i) => `<div><p><b>${i + 1}.</b> ${nb(q)}</p><details><summary>Lösung zeigen</summary><p>${nb(a)}</p></details></div>`).join('')}</div>
-<div class="sechs"><h2>Für die Note 6</h2><p>${nb(c.top)}</p></div>
+<div class="inhalt" id="t-inhalt" role="group" aria-label="Inhalt dieses Kapitels" tabindex="-1">${toc.map(([id, t]) => `<button data-jump="${id}">${t}</button>`).join('')}</div>
+<section class="text" aria-labelledby="t-grund">${h('grund', 'Das Wichtigste')}${c.parts.map(([t, x]) => `<h3>${esc(t)}</h3>${para(x)}${Bilder.after(c.s, t)}`).join('')}</section>
+<div class="merk">${h('merk', 'Merke dir')}<ul>${c.keys.map(k => `<li>${nb(k)}</li>`).join('')}</ul></div>
+<section class="text" aria-labelledby="t-tief">${h('tief', 'Genauer erklärt')}${c.deep.map(([t, x]) => `<h3>${esc(t)}</h3>${para(x)}`).join('')}</section>
+<section class="schritte" aria-labelledby="t-schritt">${h('schritt', 'Schritt für Schritt')}${c.steps.map(([t, ...l]) => `<div class="panel"><h3>${nb(t)}</h3><ol>${l.map(x => `<li>${nb(x)}</li>`).join('')}</ol></div>`).join('')}</section>
+<section class="fehler" aria-labelledby="t-fehler">${h('fehler', 'Typische Fehler')}${c.wrong.map(([x, y]) => `<div><p class="nein">${KREUZ}<span><span class="hid">Falsch: </span>${nb(x)}</span></p><p class="ja">${HAKEN}<span><span class="hid">Richtig: </span>${nb(y)}</span></p></div>`).join('')}</section>
+<div class="panel uben">${h('uben', 'Aufgaben mit Lösung')}${c.tasks.map(([q, a], i) => `<div><p><b>${i + 1}.</b> ${nb(q)}</p><details><summary>Lösung zeigen</summary><p>${nb(a)}</p></details></div>`).join('')}</div>
+<div class="sechs">${h('sechs', 'Für die Note 6')}<p>${nb(c.top)}</p></div>
 <p class="tipp"><b>Tipp:</b> ${nb(c.tip)}</p>
 <h2 class="klein">Begriffe dazu im Lernbot</h2><div class="chips">${c.terms.map(t => `<button data-topic="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-<div class="row weiter"><button class="main" data-deck="${c.s}/${c.n}">${d.length} Karten zu diesem Kapitel</button>${next ? `<a class="line" href="#lernen/${c.s}/${c.n + 2}">Nächstes Kapitel: ${esc(next.t)}</a>` : `<a class="line" href="#lernen/${c.s}">Zur Übersicht</a>`}</div>`;
+<div class="row weiter"><button class="main" data-deck="${c.s}/${c.n}">${d.length} Karten zu diesem Kapitel</button>${next ? `<a class="line" href="#lernen/${c.s}/${c.n + 2}">Nächstes Kapitel: ${esc(next.t)}</a>` : `<a class="line" href="#lernen/${c.s}">Zur Übersicht</a>`}</div><button class="quiet" data-jump="inhalt">Nach oben zum Inhalt</button>`;
 }
 
 function answer(k) {
@@ -181,6 +196,7 @@ function mark(r, el) { if (r === 2 && el) api.burst(el); rate(r); drawCards(); (
 function play(d) { round = null; if (d) start(d); if (location.hash !== '#karten') location.hash = '#karten'; else { drawCards(); scrollTo({ top: 0, behavior: 'instant' }); $('kartei').querySelector('[data-flip],button').focus({ preventScroll: true }); } }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'), d = b?.dataset || {};
+  if (d.jump) { const t = $('t-' + d.jump); t.focus({ preventScroll: true }); return t.scrollIntoView(); }
   if ('deck' in d) return play(d.deck);
   if (d.note) return mark(Number(d.note), b);
   if (d.flip || e.target.closest('.karte:not(.auf) .seite')) flip();
