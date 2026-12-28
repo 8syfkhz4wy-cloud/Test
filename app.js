@@ -46,6 +46,7 @@ window.levelNow = stage;
 let now = today(), day = now, filter = 'alle', styleFilter = 'Alle', quiz = db.quiz; // angefangene Runde übersteht App-Wechsel
 if (quiz && !quiz.list?.every(([s, i]) => s === 'begriff' ? i?.t && i.x?.length === 2 : TIPS[s]?.[i])) quiz = null;
 if (!db.ok) { db.ok = {}; for (const d in db.a) for (const s in db.a[d]) { const g = given(s, +d); if (g?.k === 0) db.ok[s + '-' + g.i] = 1; } } // Fortschritt aus älteren Versionen
+let auf = null; // Handy: offene Karten auf der Startseite, die übrigen sind Zeilen zum Antippen
 const practice = {}; // Antworten in «Wissen», nur für diesen Besuch
 
 // Feste Reihenfolge pro Frage, damit die richtige Antwort nicht immer oben steht
@@ -77,7 +78,8 @@ function answers(s, i, picked, sorted = order(s, i)) {
 }
 function card(s, i, picked, where, next) {
   const t = TIPS[s][i].map(nb), id = s + '-' + i, fav = !!db.fav[id];
-  return `<article class="tip" style="${tint(s, i)}" data-id="${id}" data-where="${where}" ${where === 'today' ? `id="t-${s}"` : ''}>${pic(s, i)}<p class="sub">${NAMES[s]}: ${t[0]}</p><h3>${t[1]}</h3><p>${t[2]}</p>
+  const zu = where === 'today' && !auf.has(s);
+  return `<article class="tip${zu ? ' zu' : ''}" style="${tint(s, i)}" data-id="${id}" data-where="${where}" ${where === 'today' ? `id="t-${s}"` : ''}>${pic(s, i)}${zu ? `<button class="oeffner" data-auf="${s}" aria-expanded="false" aria-label="${NAMES[s]} öffnen: ${esc(TIPS[s][i][1])}">${picked == null ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 5L19 6"/></svg><small>Erledigt</small>'}</button>` : ''}<p class="sub">${NAMES[s]}: ${t[0]}</p><h3>${t[1]}</h3><p>${t[2]}</p>
 ${s === 'mental' ? `<div class="try"><b>Übung:</b> ${t[3]}</div>` : ''}<p class="q">${question(s, i).f}</p>${answers(s, i, picked)}${deeper(s, i)}
 <div class="foot">${source(s, i)}<div class="row">${picked != null && where === 'list' ? `<button class="quiet" data-again="${id}">Nochmals versuchen</button>` : ''}<button class="quiet save" data-fav="${id}" aria-pressed="${fav}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>${fav ? 'Gemerkt' : 'Merken'}</button></div></div>${picked != null && next ? `<button class="main" data-go="${next}">Weiter zu ${NAMES[next]}</button>` : ''}</article>`;
 }
@@ -139,6 +141,7 @@ function drawToday() {
     const [t, src] = WUSSTEST[k][mod(day - START, WUSSTEST[k].length)];
     return `<article class="fact" style="background-color:var(--${c})"><p class="sub">${l}</p><h3>Wusstest du?</h3><p>${nb(t)}</p>${wikiLink(src)}</article>`;
   }).join('');
+  if (auf?.day !== day) { auf = new Set(ALL.filter(s => !got[s]).slice(0, 1)); auf.day = day; }
   $('today').innerHTML = ALL.map((s, n) => card(s, got[s] ? got[s].i : tipIndex(s, day), got[s]?.k, 'today', [...ALL.slice(n + 1), ...ALL.slice(0, n)].find(x => !got[x]))).join('');
 }
 
@@ -322,10 +325,16 @@ function rateTip(id, k) { delete db[k ? 'ok' : 'bad'][id]; db[k ? 'bad' : 'ok'][
 // Nach dem Neuzeichnen einer Karte den Tastaturfokus auf der Karte halten
 const focusCard = (id, where) => { const el = document.querySelector(`[data-id="${id}"][data-where="${where}"]`); if (el) { el.tabIndex = -1; el.focus({ preventScroll: true }); } };
 
+// Karte der Startseite öffnen und hinspringen. Mit «Weiter» klappt die erledigte zu.
+function open(s, only) {
+  const day = auf.day; if (only) { auf = new Set(); auf.day = day; }
+  auf.add(s); drawToday(); const el = $('t-' + s); el.tabIndex = -1; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'start' });
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-go]'); if (!b) return;
   const d = b.dataset, box = b.closest('.tip');
-  if (d.go) return $('t-' + d.go).scrollIntoView({ block: 'start' });
+  if (d.go) return open(d.go, !!box);
+  if (d.auf) return open(d.auf);
   if (d.more) {
     const box = d.more, first = shown[box]; shown[box] += 12;
     ({ list: drawList, styles: drawStyle, mentals: drawMental })[box]();
@@ -366,7 +375,7 @@ document.addEventListener('click', e => {
   save(); if (view() === 'quiz') drawList(); else VIEWS[view()](); focusCard(id, where);
 });
 document.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.go) { e.preventDefault(); $('t-' + e.target.dataset.go).scrollIntoView(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.go) { e.preventDefault(); open(e.target.dataset.go); }
 });
 function toast(text, back, label = 'Rückgängig', ms = 7000) {
   $('msg').textContent = text; $('undo').textContent = label; $('undo').hidden = !back; $('undo').onclick = () => { $('toast').hidden = true; back(); };

@@ -2,6 +2,17 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.14.0
+
+- **Formeln, schön gesetzt:** 468 Formeln und Baupläne mit richtigen Brüchen, Wurzeln und Integralen, jede mit einem Satz dazu. Sie stehen im Kapitel und pro Fach in einer Formelsammlung auf einer Seite. In den Sprachen sind es Baupläne für Zeiten und Sätze.
+- **277 Grafiken statt 49:** Jedes der 128 Kapitel hat jetzt mindestens eine Zeichnung, von der Binomischen Formel über die Synapse bis zum Zeitstrahl der Reformation.
+- **Ausprobieren:** 43 Grafiken mit Schiebereglern. Verändere Parabel, Titration, Linse oder Zinseszins und schau, was passiert.
+- **Jetzt du:** Jedes Kapitel stellt dir Aufgaben mit immer neuen Zahlen und Beispielen. Tipps kommen Schritt für Schritt, am Schluss siehst du den ganzen Lösungsweg. Dazu gibt es Aufgaben direkt in der Grafik.
+- **Gemischt üben:** Auf jeder Fachseite eine Runde quer durch alle Kapitel, ideal vor einer Prüfung.
+- **Übersichtlicher am Handy:** Auf der Startseite ist nur die nächste Etappe offen, die anderen sind Zeilen mit Häkchen. Einmal tippen öffnet sie.
+- **Immer wissen, wo du bist:** In langen Kapiteln und Formelsammlungen läuft das Inhaltsverzeichnis mit und zeigt die aktuelle Stelle. Am Computer steht es links daneben.
+- **Feinschliff:** grössere Regler, Pfeile bei allem, was sich öffnen lässt, kürzere Listen und der Lernbot kennt jetzt «Formeln Physik» und «Übungen Chemie».
+
 ## 1.13.0
 
 - **Theorie viel ausführlicher:** Alle 128 Kapitel haben einen neuen Teil «Genauer erklärt» mit 527 zusätzlichen Abschnitten. Er zeigt, warum etwas gilt, woher es kommt und wo die Grenzen liegen.

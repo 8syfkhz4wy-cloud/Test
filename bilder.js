@@ -1,4 +1,4 @@
-// Zeichnungen zur Theorie: [Fach, Abschnitt, nach dem das Bild steht, Legende, Höhe, Funktion]. Zeichenfläche 340 breit, alles wird erst beim Öffnen gerechnet
+// Zeichnungen zur Theorie: [Fach, Abschnitt, nach dem das Bild steht, Legende, Höhe, Funktion, Beschriftungen zum Abfragen]. Zeichenfläche 340 breit, alles wird erst beim Öffnen gerechnet
 {
 const W = '#fff1f7', S = '#e3bdd9', P = '#ff86bb', Y = '#ffe08a', T = '#7fe3d2', B = '#8fc7ff', V = '#c3a6ff', O = '#ffb877', D = '#2b0b33', n = v => Number(v.toFixed(1));
 const line = (a, b, c, d, col = W, w = 2, dash = '') => `<path d="M${n(a)} ${n(b)}L${n(c)} ${n(d)}" stroke="${col}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash === true ? '5 5' : dash}"` : ''}/>`;
@@ -7,11 +7,11 @@ const path = (d, col = W, w = 2.5, fill = 'none', o = 1) => `<path d="${d}" stro
 const text = (x, y, s, col = W, a = 'middle', size = 14, b = 500) => `<text x="${n(x)}" y="${n(y)}" fill="${col}" text-anchor="${a}" font-size="${size}" font-weight="${b}">${s}</text>`;
 const dot = (x, y, r = 4.5, col = Y, st = 'none', w = 2) => `<circle cx="${n(x)}" cy="${n(y)}" r="${r}" fill="${col}" stroke="${st}" stroke-width="${w}"/>`;
 const box = (x, y, w, h, fill = 'none', st = 'none', rx = 8, o = 1) => `<rect x="${n(x)}" y="${n(y)}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${st}" stroke-width="2"${o < 1 ? ` fill-opacity="${o}"` : ''}/>`;
-const tag = (x, y, w, h, s, fill = P, size = 14) => box(x, y, w, h, fill) + s.split('/').map((t, i, l) => text(x + w / 2, y + h / 2 + 5 + (i - (l.length - 1) / 2) * (size + 3), t, D, 'middle', size, 700)).join('');
+const tag = (x, y, w, h, s, fill = P, size = 14) => `<g data-l="${s.replace(/\//g, ' ')}">` + box(x, y, w, h, fill) + s.split('/').map((t, i, l) => text(x + w / 2, y + h / 2 + 5 + (i - (l.length - 1) / 2) * (size + 3), t, D, 'middle', size, 700)).join('') + '</g>';
 // Funktion zeichnen: f in Bildpunkten, x von a bis b
 const plot = (f, a, b, col = P, w = 3, dash) => { let d = ''; for (let i = 0; i <= 90; i++) { const x = a + (b - a) * i / 90; d += `${i ? 'L' : 'M'}${n(x)} ${n(f(x))}`; } return `<path d="${d}" stroke="${col}" stroke-width="${w}"${dash ? ' stroke-dasharray="6 5"' : ''}/>`; };
 // Achsenkreuz mit Ursprung unten links
-const axes = (x, y, w, h, lx, ly) => arrow(x, y, x + w, y, S) + arrow(x, y, x, y - h, S) + text(x + w, y + 18, lx, S, 'end') + text(x - 2, y - h - 7, ly, S, x < 40 ? 'start' : 'middle');
+const axes = (x, y, w, h, lx, ly) => arrow(x, y, x + w, y, S) + arrow(x, y, x, y - h, S) + text(x + w, y + 18, lx, S, 'end') + text(ly.length > 9 ? 6 : x - 2, y - h - 7, ly, S, x < 40 || ly.length > 9 ? 'start' : 'middle');
 const gauss = (x, m, s, h) => h * Math.exp(-((x - m) ** 2) / (2 * s * s));
 const deg = Math.PI / 180;
 
@@ -74,9 +74,44 @@ const LIST = [
 ['philosophie', 'Lernen, das wirkt', 'Ohne Wiederholen fällt die Kurve schnell. Jede Wiederholung zur rechten Zeit macht sie flacher.', 210, () => { const seg = (a, b, k) => plot(x => 180 - 130 * (.18 + .82 * Math.exp(-(x - a) / k)), a, b, P); const end = (a, b, k) => 180 - 130 * (.18 + .82 * Math.exp(-(b - a) / k)); const q = [[44, 92, 55], [92, 158, 120], [158, 318, 330]]; return axes(44, 180, 282, 158, 'Zeit', 'Behalten') + plot(x => 180 - 130 * (.18 + .82 * Math.exp(-(x - 44) / 55)), 44, 314, S, 2, 1) + q.map(([a, b, k]) => seg(a, b, k)).join('') + q.slice(0, 2).map(([a, b, k]) => line(b, end(a, b, k), b, 50, Y, 2, true) + dot(b, 50) + text(b, 40, 'Karte', Y, 'middle', 13)).join('') + text(312, 122, 'mit Wiederholen', P, 'end', 13) + text(312, 148, 'ohne', S, 'end', 13); }]
 ];
 
-// «Fach|Abschnitt» → fertiges Bild
+// Beschriftungen, die sich abfragen lassen
+const NAMEN = {
+  'Drei Formen': 'Scheitel (3 / −4);c;Symmetrieachse',
+  'Exponentialfunktion': 'linear;exponentiell;f₀',
+  'Vom Dreieck zum Einheitskreis': 'α;cos α;sin α',
+  'Die Idee': 'P;Tangente;Sekanten',
+  'Was welche Ableitung verrät': 'Hochpunkt;Tiefpunkt;Wendepunkt',
+  'Polarform': 'a;b;r;φ',
+  'Teilchenmodell': 'fest;flüssig;gasförmig',
+  'VSEPR': '109.5°;107°;104.5°',
+  'Reaktionsenthalpie': 'Edukte;Produkte;ohne Katalysator;mit;Eₐ',
+  'Titration': 'pH = pKs;Äquivalenzpunkt;Puffer',
+  'Galvanische Zelle': 'Salzbrücke;Anode (−);Kathode (+);Zn²⁺;Cu²⁺',
+  'Herz und Kreislauf': 'Lunge;Körper;Arterie;Vene;Aorta',
+  'Flüssig-Mosaik-Modell': 'Kanal;Pumpe;aussen;innen',
+  'Hemmung': 'ohne Hemmung;kompetitiv;nicht kompetitiv',
+  'Aktionspotential': 'Schwelle;Na⁺ ein;K⁺ aus',
+  'Schiefe Ebene': 'G;G · sin α;G · cos α',
+  'Sammellinse konstruieren': 'F;F′;Gegenstand;Bild',
+  'Zerfallsgesetz': '50 %;25 %;12.5 %',
+  'O-Notation': 'n²;n · log n;log n',
+  'Neuronales Netz': 'Eingabe;verborgen;Ausgabe',
+  'Vom Gatter zum Rechner': 'XOR;AND;Summe;Übertrag',
+  'Verschiebung oder Bewegung': 'Angebot;neu;Nachfrage',
+  'Konjunkturzyklus': 'Hochkonjunktur;Abschwung;Rezession;Aufschwung',
+  'Einfacher Kreislauf': 'Haushalte;Unternehmen;Arbeit;Lohn;Kaufpreis;Güter',
+  'Plattentektonik': 'Tiefseegraben;Vulkan;Erdbebenherde;Kontinent;Ozean',
+  'Föhn': '20 °C;26 °C;6 °C',
+  'Demografischer Übergang': 'Geburten;Sterbefälle;Wachstum',
+  'Jahreszeiten': 'Dezember;Juni;bei uns Sommer;bei uns Winter',
+  'Klassischer Bau': 'Exposition;Steigerung;Höhepunkt;Retardierung;Katastrophe'
+};
+for (const x of LIST) x[5] = NAMEN[x[1]] || x[5];
+// «Fach|Abschnitt» → fertiges Bild. Weitere Zeichnungen kommen aus bilder-*.js dazu und benutzen dasselbe Werkzeug
+const frame = (h, cap, inner) => `<svg viewBox="0 0 340 ${h}" role="img" aria-label="${cap.replace(/"/g, '&quot;')}" fill="none" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 window.Bilder = {
-  list: LIST,
-  after: (s, h) => { const b = LIST.find(x => x[0] === s && x[1] === h); if (!b) return ''; const [, , t, hgt, draw] = b, cap = t.replace(/ ([·=:+−×]) /g, '\u00a0$1 ').replace(/(\d) (?=(?:%|N|m)(?![A-Za-zäöü]))/g, '$1\u00a0'); return `<figure><svg viewBox="0 0 340 ${hgt}" role="img" aria-label="${cap.replace(/"/g, '&quot;')}" fill="none" stroke-linecap="round" stroke-linejoin="round">${draw()}</svg><figcaption>${cap}</figcaption></figure>`; }
+  list: LIST, frame, kit: { W, S, P, Y, T, B, V, O, D, n, line, arrow, path, text, dot, box, tag, plot, axes, gauss, deg },
+  of: (s, h) => LIST.find(x => x[0] === s && x[1] === h),
+  after: (s, h) => { const b = Bilder.of(s, h); if (!b) return ''; const [, , t, hgt, draw] = b, cap = t.replace(/ ([·=:+−×]) /g, '\u00a0$1 ').replace(/(\d) (?=(?:%|N|m)(?![A-Za-zäöü]))/g, '$1\u00a0'); return `<figure>${frame(hgt, cap, draw())}<figcaption>${cap}</figcaption></figure>`; }
 };
 }

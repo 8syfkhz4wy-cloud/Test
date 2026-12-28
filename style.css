@@ -219,3 +219,48 @@ figure{margin:12px 0 6px;background:#2b0b33;border:1px solid var(--line);border-
 .lesen #theorie h2[tabindex]{outline:none}.text>h2,.schritte>h2,.fehler>h2{font-size:clamp(27px,4vw,34px)}.text+.merk+.text{margin-top:44px}
 .schritte,.fehler{display:grid;gap:14px;margin-top:44px}.schritte ol{margin:14px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}.schritte li{counter-increment:s;position:relative;padding-left:44px;min-height:30px;overflow-wrap:anywhere}.schritte li::before{content:counter(s);position:absolute;left:0;top:-1px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--informatik);color:var(--dark);font:700 17px/1 Gabarito,sans-serif}
 .fehler>div{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}.fehler p{display:grid;grid-template-columns:24px 1fr;gap:12px;overflow-wrap:anywhere}.fehler svg{width:24px;height:24px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.nein{color:var(--soft)}.nein svg{color:var(--style)}.ja svg{color:var(--biologie)}
+/* Formelsatz (satz.js) */
+.br{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 .15em;font-size:.88em;max-width:calc(100% - .3em);text-wrap:balance}.br>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .25em .1em}.br>span:last-child{padding:.1em .25em 0}
+.wz{white-space:nowrap}.wz>span:first-child{margin-right:-.05em}.wz>span:last-child{border-top:1.5px solid currentColor;padding:.05em .15em 0 .1em}.vek{position:relative;font-weight:700;padding:0 .05em}.vek::before{content:"→";position:absolute;left:0;right:0;top:-.72em;text-align:center;font-size:.72em;line-height:1}
+.gr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .15em}.gr>span{font-size:1.45em}.gr.li>span{font-size:1em}.gr small{font-size:.62em;font-weight:500;min-height:1em}.gr.li small:first-child{display:none}
+.br .br{font-size:.86em}
+/* Formeln und Baupläne */
+.block{margin-top:44px;display:grid;gap:14px}.block>h2{font-size:clamp(27px,4vw,34px)}.formeln{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.formeln>div{background:var(--field);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:grid;gap:8px;align-content:start}.formeln h3{font-size:18px;color:var(--soft)}.formeln p{font-size:16px;line-height:1.45;overflow-wrap:break-word}.formeln .eq{font-size:21px;line-height:1.55;font-weight:600;color:var(--matura);padding:2px 0;overflow-wrap:anywhere}
+.mehr{margin-top:18px}
+/* Ausprobieren */
+.labor{display:grid;gap:12px}.labor h3{color:var(--matura)}.labor svg,.aufgabe>svg{display:block;width:100%;max-width:520px;margin:auto;background:#2b0b33;border-radius:16px;padding:10px}.labor text,.aufgabe text{font-family:Figtree,system-ui,sans-serif;stroke:none}
+.aus{font-weight:600;min-height:3.1em;overflow-wrap:break-word}.regler{display:grid;gap:4px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.regler label{display:grid;grid-template-columns:1fr auto;gap:0 12px;font-weight:600}.regler b{font-variant-numeric:tabular-nums;color:var(--matura)}
+.panel .regler input{grid-column:1/-1;width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;accent-color:var(--pink);cursor:pointer;touch-action:pan-y}
+/* Regler: überall gleich, gut zu greifen */
+.regler input{-webkit-appearance:none;appearance:none}.regler input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--soft)}.regler input::-moz-range-track{height:8px;border-radius:4px;background:var(--soft)}
+.regler input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:var(--pink);border:4px solid #fff}.regler input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--pink);border:4px solid #fff}
+@media(max-width:559px){.aus{min-height:4.7em}}
+/* Jetzt du */
+.jetzt{margin-top:44px;display:grid;gap:12px;border-color:var(--pink)}.jetzt h2{font-size:clamp(27px,4vw,34px)}.hinweis{color:var(--soft)}.aufgabe{display:grid;gap:14px;margin:0;padding:0}.aufgabe .sub{margin:0!important}.aufgabe .sub a{color:inherit}
+.frage{font-size:20px;line-height:1.5;font-weight:600;outline:none;overflow-wrap:break-word}.frage b{color:var(--matura);font-weight:800}
+.aufgabe pre{margin:0;background:#2b0b33;border-radius:14px;padding:14px 16px;overflow-x:auto;font:15px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.wahl{display:grid;gap:10px}.wahl button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--bg);border:1px solid var(--soft);border-radius:14px;padding:10px 16px;font-weight:600;overflow-wrap:anywhere}.wahl button:disabled{cursor:default;opacity:1;border-color:var(--line);color:var(--soft)}.wahl.gross button{font-size:19px}
+.wahl button.ja{background:var(--biologie);border-color:var(--biologie);color:var(--dark)}.wahl button.nein{border-color:var(--style);color:var(--ink)}.aufgabe button svg,.urteil svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ein{display:grid;gap:8px}.ein label{font-weight:600}.ein>div{display:flex;gap:10px}.ein input{flex:1;font-size:19px}.ein .line{min-width:48px;padding:8px;font-size:20px}.ein small{color:var(--soft);font-size:15px}
+.urteil p{display:flex;gap:10px;font-weight:700}.urteil .ja{color:var(--biologie)}.urteil .nein svg{color:var(--style)}.urteil .nein{color:var(--ink)}.weg{margin:0;padding-left:1.4em;display:grid;gap:6px}.weg li::marker{font-weight:700;color:var(--matura)}.weg li{overflow-wrap:break-word}
+@media(min-width:560px){.wahl:not(.gross){grid-template-columns:1fr 1fr}}
+.urteil:empty{margin-top:-14px}
+/* Leiste mit dem Inhalt: läuft beim Lesen mit, am Computer steht sie links */
+.inhalt{position:sticky;z-index:4}.inhalt button{flex:none}.inhalt [aria-current]{background:var(--ink);color:var(--dark);border-color:var(--ink)}.lesen #theorie h1{outline:none}
+@media(max-width:1099px){.leiste h2{scroll-margin-top:calc(4px + env(safe-area-inset-top,0px))}
+.inhalt{top:env(safe-area-inset-top,0px);flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:calc(-1*var(--gut));padding:8px var(--gut)}.inhalt::-webkit-scrollbar{display:none}.inhalt.fest{background:var(--bg);box-shadow:0 1px var(--line)}.inhalt button{font-size:15px;padding:6px 14px}}
+@media(min-width:900px) and (max-width:1099px){.inhalt{top:61px}.leiste h2{scroll-margin-top:60px}}
+@media(min-width:1100px){.leiste #theorie{display:grid;grid-template-columns:230px minmax(0,720px);justify-content:center;gap:0 50px;max-width:1160px}.leiste #theorie>*{grid-column:2}.leiste #theorie>.back,.leiste #theorie>.quiet{justify-self:start}
+.leiste #theorie>.inhalt{grid-area:1/1/span 40/2;align-self:start;top:92px;max-height:calc(100vh - 120px);overflow-y:auto;scrollbar-width:thin;margin:52px 0 0;display:grid;gap:2px}.leiste .inhalt button{background:none;border-color:#fff0;text-align:left;color:var(--soft);transform:none!important}.leiste .inhalt button:hover{color:var(--ink)}.leiste .inhalt [aria-current]{background:var(--field);border-color:var(--line);color:var(--ink)}
+.leiste .seg{margin-left:max(0px,(100% - 440px)/2)!important}}
+/* Startseite am Handy: nur die nächste Etappe ist offen, die übrigen sind Zeilen */
+.oeffner{display:none}
+@media(max-width:699px){.tips.today{gap:12px}.tips.today .tip{scroll-margin-top:calc(env(safe-area-inset-top,0px) - 62px)}.kap small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.tip.zu{padding:16px 64px 16px 20px;gap:3px}.tip.zu>:not(.pic,.sub,h3,.oeffner){display:none}.tip.zu .sub{padding:0;font-size:15px}.tip.zu h3{font-size:20px}.tip.zu .pic{width:32px;height:32px;right:20px;top:calc(50% - 16px)}
+.tip .oeffner{display:block;position:absolute;inset:0;width:100%;border-radius:22px;background:none;transform:none!important}.tip .oeffner svg{position:absolute;right:14px;top:calc(50% - 22px);width:44px;height:44px;padding:11px;border-radius:50%;background:var(--dark);color:#fff;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.tip .oeffner small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tip.zu:active{filter:brightness(.94)}
+#form .main,.exam .main{flex:1 1 100%}}
+/* Antippbares erkennt man am Pfeil */
+.kap{grid-template-columns:auto 1fr auto}.kap::after{content:"";width:9px;height:9px;margin-right:4px;border:solid var(--soft);border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
+.kap:active,.pick a:active,.soon:active{filter:brightness(.94)}
+@media(hover:hover){.kap:hover{border-color:var(--soft)}.inhalt button:hover{border-color:var(--soft)}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.pick a,.kap,.soon{transition:transform .15s}.pick a:hover,.kap:hover,.soon:hover{transform:translateY(-2px)}}

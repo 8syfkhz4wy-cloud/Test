@@ -1,9 +1,7 @@
-// Lernen: Theorie in Kapiteln, Lernkarten mit Wiederholung in wachsenden Abständen, Tipps pro Fach. Texte in theorie-*.js und vertieft-*.js, Zeichnungen in bilder.js
+// Lernen: Theorie in Kapiteln mit Formeln, Grafiken und Aufgaben, Lernkarten mit Wiederholung in wachsenden Abständen, Tipps pro Fach. Texte in theorie-*.js und vertieft-*.js, Zeichnungen in bilder.js
 {
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-// Formeln: eher nach dem Zeichen umbrechen, e^(2x) hochgestellt, T_U tiefgestellt
-const nb = x => esc(x).replace(/\((−?[\d.]+) \/ (−?[\d.]+)\)/g, '($1\u00a0/\u00a0$2)').replace(/ ([−+·=≈]) /g, '\u00a0$1 ').replace(/(\d) (?=(?:%|°C|[mcdkMGnµ]?(?:m|g|s|V|J|W|N|A|L|Hz|Pa|Wh|eV|mol)|km\/h|Ω)(?![\p{L}]))/gu, '$1\u00a0').replace(/\^\(((?:[^()]|\([^()]*\))+)\)/g, '<sup>$1</sup>').replace(/_(?:\(([^()]*)\)|(n(?=H)|[A-Za-z0-9]+))/g, (m, a, b) => `<sub>${a || b}</sub>`);
+const { esc, nb } = Satz; // Text mit Formeln, siehe satz.js
 // «1. … 2. … 3. …» wird zur Liste, alles andere bleibt ein Absatz
 const para = t => { const [a, ...l] = ` ${t}`.split(/ (?=\d\. )/); return l.length > 2 && l.every((x, i) => x.startsWith(`${i + 1}. `) && /[.?!]$/.test(x)) ? `${a.trim() ? `<p>${nb(a.trim())}</p>` : ''}<ol>${l.map(x => `<li>${nb(x.slice(3))}</li>`).join('')}</ol>` : `<p>${nb(t)}</p>`; };
 const plain = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -109,14 +107,33 @@ const share = s => { const d = deck(s), n = known(d); return [`${n} von ${d.leng
 const back = (href, text) => `<a class="back" href="${href}"><span aria-hidden="true">‹</span> ${esc(text)}</a>`;
 const row = (c, sub) => { const d = unique(c.cards), n = known(d); return `<a class="kap" id="kap-${c.s}-${c.n}" href="#lernen/${c.s}/${c.n + 1}"><i style="${color(c.s)}">${sub ? icon(c.s) : c.n + 1}</i><span><b>${esc(c.t)}</b><small>${sub || (n ? `${n} von ${d.length} Karten gewusst` : esc(c.lead))}</small></span></a>`; };
 
+// Überschrift der Formeln je nach Fach
+const SATZBAU = ['deutsch', 'franz', 'englisch', 'italienisch', 'latein'], BLATT = s => SATZBAU.includes(s) ? 'Baupläne' : s === 'informatik' ? 'Formeln und Muster' : s === 'philosophie' ? 'Auf einen Blick' : 'Formeln';
+const SAMMLUNG = s => SATZBAU.includes(s) ? 'Alle Baupläne' : s === 'philosophie' ? 'Alles auf einen Blick' : 'Formelsammlung';
+const extraRow = (s, ziel, t, sub, d) => `<a class="kap" id="extra-${ziel}" href="#lernen/${s}/${ziel}"><i style="${color(s)}"><svg class="pic" viewBox="0 0 48 48" aria-hidden="true"><path d="${d}"/></svg></i><span><b>${t}</b><small>${sub}</small></span></a>`;
+const blatt = l => `<div class="formeln">${l.map(([t, f, x]) => `<div><h3>${nb(t)}</h3><p class="eq">${nb(f)}</p><p>${nb(x)}</p></div>`).join('')}</div>`;
+function drawFormulas(s, b, box) {
+  const l = b.all.map(c => [c, Ueben.formeln(s, c.t)]).filter(x => x[1].length);
+  box.innerHTML = `${back('#lernen/' + s, name(s))}<h1 id="t-oben" tabindex="-1">${SAMMLUNG(s)}</h1><p class="lead">${name(s)}, ${l.reduce((n, x) => n + x[1].length, 0)} Einträge aus ${l.length} Kapiteln. Lern sie nicht auswendig, sondern mit einem Beispiel dazu.</p>
+<div class="inhalt" role="group" aria-label="Kapitel">${l.map(([c]) => `<button data-jump="f${c.n}">${esc(c.t)}</button>`).join('')}</div>
+${l.map(([c, f]) => `<section class="block" aria-labelledby="t-f${c.n}"><h2 id="t-f${c.n}" tabindex="-1">${esc(c.t)}</h2>${blatt(f)}<p class="src"><a href="#lernen/${s}/${c.n + 1}">Kapitel lesen</a></p></section>`).join('') || `<p class="lead">Für ${name(s)} gibt es keine Formeln. Dafür Zeitstrahlen und Tabellen in den Kapiteln.</p>`}<button class="quiet" data-jump="oben">Nach oben</button>`;
+}
+function drawMixed(s, b, box) {
+  box.innerHTML = `${back('#lernen/' + s, name(s))}<h1>Gemischt üben</h1><p class="lead">${name(s)}, quer durch ${b.all.length} Kapitel. Mischen ist anstrengender als Block um Block, aber es bleibt viel besser hängen.</p>
+<div class="panel jetzt">${Ueben.block(s)}</div>${FORMELN[s] ? `<p class="src"><a href="#lernen/${s}/formeln">${SAMMLUNG(s)}</a></p>` : ''}`;
+}
+
 function drawTheory() {
   const [, s, n] = location.hash.slice(1).split('/'), b = FACH[s] && book()[s], c = b && b.all[n - 1], box = $('theorie');
-  $('v-lernen').classList.toggle('lesen', !!c);
+  const extra = b && (n === 'formeln' ? drawFormulas : n === 'ueben' && drawMixed);
+  $('v-lernen').classList.toggle('lesen', !!(c || extra)); $('v-lernen').classList.toggle('leiste', !!(c || extra === drawFormulas)); spyAt = null;
   if (c) return drawChapter(b, c, box);
+  if (extra) return extra(s, b, box);
   if (b) {
     const [text] = share(s), open = due(deck(s)).length;
     box.innerHTML = `${back('#lernen', 'Alle Fächer')}<h1>${name(s)}</h1><p class="lead">${b.all.length} Kapitel mit Theorie, Aufgaben und Lernkarten. Karten: ${text}.</p>
 <div class="row"><button class="main" data-deck="${s}">Karten üben${open ? ` (${open} fällig)` : ''}</button>${api.quiz(s) ? `<button class="line" data-train="${s}">Quiz starten</button>` : ''}</div>
+<div class="kaps mehr">${extraRow(s, 'ueben', 'Gemischt üben', 'Aufgaben aus allen Kapiteln, immer neu', 'M8 40l4-12L32 8l8 8-20 20zM27 13l8 8')}${FORMELN[s] ? extraRow(s, 'formeln', SAMMLUNG(s), 'Alles auf einer Seite zum Nachschlagen', 'M34 8H14l12 16-12 16h20') : ''}</div>
 <details class="panel rat"><summary><h2>So lernst du ${name(s)}</h2></summary><ol>${b.tips.map(t => `<li>${nb(t)}</li>`).join('')}</ol></details>
 ${[['1. Gymijahr', b.all.slice(0, b.first)], ['Ab dem 2. Jahr bis zur Matura', b.all.slice(b.first)]].filter(x => x[1].length).map(([h, l]) => `<h2 class="klein">${h}</h2><div class="kaps">${l.map(c => row(c)).join('')}</div>`).join('')}`;
     return;
@@ -133,7 +150,7 @@ function search(q, only) {
   const w = plain(q).split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 1); if (!w.length) return [];
   const hit = (t, x) => t.includes(x) || x.length > 6 && t.includes(x.slice(0, -2));
   return (only ? [only] : Object.keys(FACH)).flatMap(s => book()[s].all.map(c => {
-    c.find ||= [plain(c.t), plain(c.terms.join(' ') + ' ' + [...c.parts, ...c.deep].map(p => p[0]).join(' ') + ' ' + name(s)), plain([c.lead, ...c.parts.flat(), ...c.keys, c.top, ...c.deep.flat(), ...c.steps.flat(), ...c.wrong.flat()].join(' '))].map(t => t.replace(/[^\p{L}\p{N}]+/gu, ' '));
+    c.find ||= [plain(c.t), plain(c.terms.join(' ') + ' ' + [...c.parts, ...c.deep, ...Ueben.formeln(s, c.t)].map(p => p[0]).join(' ') + ' ' + name(s)), plain([c.lead, ...c.parts.flat(), ...c.keys, c.top, ...c.deep.flat(), ...c.steps.flat(), ...c.wrong.flat(), ...Ueben.formeln(s, c.t).map(f => f[2])].join(' '))].map(t => t.replace(/[^\p{L}\p{N}]+/gu, ' '));
     let sum = 0; for (const x of w) { const k = c.find.findIndex(t => hit(t, x)); if (k < 0) return [0, c]; sum += [9, 4, 1][k] + (` ${c.find[k]} `.includes(` ${x} `) ? .4 : 0) + Math.min(.4, (c.find[2].split(x).length - 1) * .04); } return [sum / w.length, c];
   })).filter(x => x[0]).sort((a, b) => b[0] - a[0]);
 }
@@ -147,22 +164,40 @@ const opened = (x = api.db().zuletzt) => { const [s, t] = String(x || '').split(
 const HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 5L19 6"/></svg>', KREUZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 function drawChapter(b, c, box) {
   if (opened() !== c) { api.db().zuletzt = `${c.s}|${c.t}`; api.save(); }
-  const d = unique(c.cards), next = b.all[c.n + 1];
-  const toc = [['grund', 'Das Wichtigste'], ['merk', 'Merke dir'], ['tief', 'Genauer erklärt'], ['schritt', 'Schritt für Schritt'], ['fehler', 'Typische Fehler'], ['uben', `${c.tasks.length} Aufgaben`], ['sechs', 'Für die Note 6']];
+  const d = unique(c.cards), next = b.all[c.n + 1], f = Ueben.formeln(c.s, c.t), lab = Labor.of(c.s, c.t);
+  const toc = [['grund', 'Das Wichtigste'], f.length && ['formel', BLATT(c.s)], ['merk', 'Merke dir'], ['tief', 'Genauer erklärt'], lab && ['labor', 'Ausprobieren'], ['schritt', 'Schritt für Schritt'], ['fehler', 'Typische Fehler'], ['jetzt', 'Jetzt du'], ['uben', `${c.tasks.length} Aufgaben`], ['sechs', 'Für die Note 6']].filter(Boolean);
   const h = (id, t) => `<h2 id="t-${id}" tabindex="-1">${t}</h2>`;
-  box.innerHTML = `${back('#lernen/' + c.s, name(c.s))}<p class="sub">Kapitel ${c.n + 1} von ${b.all.length}</p><h1>${esc(c.t)}</h1><p class="lead">${nb(c.lead)}</p>
-<div class="inhalt" id="t-inhalt" role="group" aria-label="Inhalt dieses Kapitels" tabindex="-1">${toc.map(([id, t]) => `<button data-jump="${id}">${t}</button>`).join('')}</div>
+  box.innerHTML = `${back('#lernen/' + c.s, name(c.s))}<p class="sub">Kapitel ${c.n + 1} von ${b.all.length}</p><h1 id="t-oben" tabindex="-1">${esc(c.t)}</h1><p class="lead">${nb(c.lead)}</p>
+<div class="inhalt" role="group" aria-label="Inhalt dieses Kapitels">${toc.map(([id, t]) => `<button data-jump="${id}">${t}</button>`).join('')}</div>
 <section class="text" aria-labelledby="t-grund">${h('grund', 'Das Wichtigste')}${c.parts.map(([t, x]) => `<h3>${esc(t)}</h3>${para(x)}${Bilder.after(c.s, t)}`).join('')}</section>
+${f.length ? `<section class="block" aria-labelledby="t-formel">${h('formel', BLATT(c.s))}${blatt(f)}</section>` : ''}
 <div class="merk">${h('merk', 'Merke dir')}<ul>${c.keys.map(k => `<li>${nb(k)}</li>`).join('')}</ul></div>
-<section class="text" aria-labelledby="t-tief">${h('tief', 'Genauer erklärt')}${c.deep.map(([t, x]) => `<h3>${esc(t)}</h3>${para(x)}`).join('')}</section>
+<section class="text" aria-labelledby="t-tief">${h('tief', 'Genauer erklärt')}${c.deep.map(([t, x]) => `<h3>${esc(t)}</h3>${para(x)}${Bilder.after(c.s, t)}`).join('')}</section>
+${lab ? `<section class="block" aria-labelledby="t-labor">${h('labor', 'Ausprobieren')}${lab}</section>` : ''}
 <section class="schritte" aria-labelledby="t-schritt">${h('schritt', 'Schritt für Schritt')}${c.steps.map(([t, ...l]) => `<div class="panel"><h3>${nb(t)}</h3><ol>${l.map(x => `<li>${nb(x)}</li>`).join('')}</ol></div>`).join('')}</section>
 <section class="fehler" aria-labelledby="t-fehler">${h('fehler', 'Typische Fehler')}${c.wrong.map(([x, y]) => `<div><p class="nein">${KREUZ}<span><span class="hid">Falsch: </span>${nb(x)}</span></p><p class="ja">${HAKEN}<span><span class="hid">Richtig: </span>${nb(y)}</span></p></div>`).join('')}</section>
+<div class="panel jetzt">${h('jetzt', 'Jetzt du')}<p class="hinweis">Immer neue Aufgaben. Rechne zuerst selber, Tipps gibt es Schritt für Schritt.</p>${Ueben.block(`${c.s}/${c.n}`)}</div>
 <div class="panel uben">${h('uben', 'Aufgaben mit Lösung')}${c.tasks.map(([q, a], i) => `<div><p><b>${i + 1}.</b> ${nb(q)}</p><details><summary>Lösung zeigen</summary><p>${nb(a)}</p></details></div>`).join('')}</div>
 <div class="sechs">${h('sechs', 'Für die Note 6')}<p>${nb(c.top)}</p></div>
 <p class="tipp"><b>Tipp:</b> ${nb(c.tip)}</p>
 <h2 class="klein">Begriffe dazu im Lernbot</h2><div class="chips">${c.terms.map(t => `<button data-topic="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-<div class="row weiter"><button class="main" data-deck="${c.s}/${c.n}">${d.length} Karten zu diesem Kapitel</button>${next ? `<a class="line" href="#lernen/${c.s}/${c.n + 2}">Nächstes Kapitel: ${esc(next.t)}</a>` : `<a class="line" href="#lernen/${c.s}">Zur Übersicht</a>`}</div><button class="quiet" data-jump="inhalt">Nach oben zum Inhalt</button>`;
+<div class="row weiter"><button class="main" data-deck="${c.s}/${c.n}">${d.length} Karten zu diesem Kapitel</button>${next ? `<a class="line" href="#lernen/${c.s}/${c.n + 2}">Nächstes Kapitel: ${esc(next.t)}</a>` : `<a class="line" href="#lernen/${c.s}">Zur Übersicht</a>`}</div><button class="quiet" data-jump="oben">Nach oben</button>`;
 }
+
+// Leiste mit dem Inhalt: zeigt beim Scrollen, wo man gerade ist
+let spyAt = null, spyRaf = 0;
+function spy() {
+  spyRaf = 0; const bar = $('theorie').querySelector('.inhalt'); if (!bar || !bar.offsetParent) return;
+  const list = [...bar.children], top = bar.getBoundingClientRect().top, rows = innerWidth < 1100;
+  let now = null; for (const b of list) if ($('t-' + b.dataset.jump).getBoundingClientRect().top < 150) now = b;
+  if (scrollY + innerHeight > document.documentElement.scrollHeight - 4 && scrollY > 300) now = list.at(-1);
+  bar.classList.toggle('fest', rows && !!now && top < 80);
+  if (now === spyAt) return;
+  spyAt?.removeAttribute('aria-current'); now?.setAttribute('aria-current', 'true'); spyAt = now;
+  if (rows) bar.scrollTo({ left: now ? now.offsetLeft - (bar.clientWidth - now.offsetWidth) / 2 : 0 });
+  else now?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+}
+addEventListener('scroll', () => { spyRaf ||= requestAnimationFrame(spy); }, { passive: true });
 
 function answer(k) {
   if (!k.term) return `<p class="try">${nb(k.b)}</p>`;
@@ -196,7 +231,7 @@ function mark(r, el) { if (r === 2 && el) api.burst(el); rate(r); drawCards(); (
 function play(d) { round = null; if (d) start(d); if (location.hash !== '#karten') location.hash = '#karten'; else { drawCards(); scrollTo({ top: 0, behavior: 'instant' }); $('kartei').querySelector('[data-flip],button').focus({ preventScroll: true }); } }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'), d = b?.dataset || {};
-  if (d.jump) { const t = $('t-' + d.jump); t.focus({ preventScroll: true }); return t.scrollIntoView(); }
+  if (d.jump) { const t = $('t-' + d.jump); t.focus({ preventScroll: true }); return d.jump === 'oben' ? scrollTo({ top: 0 }) : t.scrollIntoView(); }
   if ('deck' in d) return play(d.deck);
   if (d.note) return mark(Number(d.note), b);
   if (d.flip || e.target.closest('.karte:not(.auf) .seite')) flip();
@@ -206,16 +241,20 @@ document.addEventListener('keydown', e => { if (/^[123]$/.test(e.key) && round?.
 
 // Lernbot: «Theorie Integral», «Lernkarten Chemie», «Zusammenfassung zur Genetik»
 function ask(q) {
-  const m = /^\s*(?:(?:gib|zeig|mach|öffne|hast|gibt|ich)\b.{0,30}?)?\b(theorie|lernkarten?|karteikarten?|karten|kapitel|zusammenfassung|übersicht|lernstoff|stoff)\b\s*(?:(?:zu[mr]?|über|von|vo[mn]|im?n?|für|fach|der|die|das|den|dem|bitte|mir)\b\s*)*([^?!.]*)[?!. ]*$/i.exec(q); if (!m) return '';
-  const rest = m[2].trim(), kar = /karte/i.test(m[1]); if (!rest) return kar || /^theorie$/i.test(m[1]) ? `<p>Wähl ein Fach, dann geht es los:</p><p class="src"><a href="#lernen">Theorie</a> <a href="#karten">Karten</a></p>` : '';
+  const m = /^\s*(?:(?:gib|zeig|mach|öffne|hast|gibt|ich)\b.{0,30}?)?(?:\b|(?=ü))(theorie|lernkarten?|karteikarten?|karten|kapitel|zusammenfassung|übersicht|lernstoff|stoff|formelsammlung|formeln|baupläne|übungen|übungsaufgaben|aufgaben)\b\s*(?:(?:zu[mr]?|über|von|vo[mn]|im?n?|für|fach|der|die|das|den|dem|bitte|mir)\b\s*)*([^?!.]*)[?!. ]*$/i.exec(q); if (!m) return '';
+  const rest = m[2].trim(), kar = /karte/i.test(m[1]); if (!rest && /^(form|bau)/i.test(m[1])) return `<p>In jedem Fach findest du alle Formeln oder Baupläne auf einer Seite. Wähl eines:</p><p class="src">${Object.keys(FORMELN).map(s => `<a href="#lernen/${s}/formeln">${name(s)}</a>`).join(' ')}</p>`;
+  if (!rest) return kar || /^theorie$/i.test(m[1]) ? `<p>Wähl ein Fach, dann geht es los:</p><p class="src"><a href="#lernen">Theorie</a> <a href="#karten">Karten</a></p>` : '';
   const w = plain(rest), s = Object.keys(FACH).find(s => plain(name(s)).startsWith(w.replace(/^(mathe|franz|geo|bio|info|philo|psycho)\w*$/, '$1')) || s === w || w.length > 4 && plain(name(s)).split(' ').includes(w));
+  if (s && FORMELN[s] && /^(form|bau)/i.test(m[1])) return `<p>${SAMMLUNG(s)} ${name(s)}, nach Kapiteln geordnet:</p><p class="src"><a href="#lernen/${s}/formeln">${SAMMLUNG(s)} öffnen</a></p>`;
+  if (s && /^(übung|aufgabe)/i.test(m[1])) return `<p>Aufgaben aus allen Kapiteln, jedes Mal mit neuen Zahlen und Beispielen:</p><p class="src"><a href="#lernen/${s}/ueben">${name(s)} üben</a></p>`;
   if (s) return `<p>Hier ist ${name(s)}, mit ${book()[s].all.length} Kapiteln:</p><p class="src"><a href="#lernen/${s}">Theorie und Tipps</a></p><p><button class="line" data-deck="${s}">Karten üben</button></p>`;
+  if (/^(form|bau|übung|aufgabe)/i.test(m[1])) return '';
   const all = search(rest), good = all.filter(x => x[0] >= 4 && x[0] * 2 > all[0][0]).slice(0, 3), list = good.length || kar ? good : all.slice(0, 1); // steht es nur im Text, das beste Kapitel
   return list.length ? `<p>Dazu passt:</p><div class="kaps">${list.map(([, c]) => row(c, name(c.s))).join('')}</div>` : '';
 }
 
 window.Lernen = {
-  init: x => { api = x; }, drawTheory, drawCards, play, dueCount, ask, FACH, book, cards, search,
+  init: x => { api = x; Ueben.melden = () => { api.active(); api.save(); }; }, drawTheory, drawCards, play, dueCount, ask, FACH, book, cards, search,
   last: x => opened(x) ? x : '',
   // Passt das Thema einer Prüfung zu einem Kapitel, direkt dorthin, sonst zum Fach
   link: (s, topic) => { if (!FACH[s]) return '#lernen'; const c = search(topic, s)[0]; return `#lernen/${s}${c && c[0] >= 4 ? '/' + (c[1].n + 1) : ''}`; },
@@ -223,6 +262,6 @@ window.Lernen = {
   // Beim Laden einer Sicherung nur übernehmen, was es wirklich gibt
   clean: x => Object.fromEntries(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x : {}).filter(([id, v]) => cards().has(id) && Array.isArray(v) && v.length === 2 && v.every(Number.isInteger) && v[0] >= 0 && v[0] < STEPS.length && v[1] > 0 && v[1] <= api.today() + 90)),
   // Zurück aus einem Kapitel: die Zeile, aus der man kam
-  spot: from => { const [v, s, n] = from.split('/'); return v === '#lernen' && n && location.hash === `#lernen/${s}` ? $(`kap-${s}-${n - 1}`) : null; }
+  spot: from => { const [v, s, n] = from.split('/'); return v === '#lernen' && n && location.hash === `#lernen/${s}` ? $(`kap-${s}-${n - 1}`) || $('extra-' + n) : null; }
 };
 }
