@@ -25,7 +25,8 @@ const pic = (s, i = 0) => `<svg class="pic" viewBox="0 0 48 48" aria-hidden="tru
 // Tage als ganze Zahlen, immer nach lokalem Kalender
 const DAY = 864e5, START = Date.UTC(2026, 11, 26) / DAY;
 const today = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; };
-const fmt = (n, o) => new Date(n * DAY).toLocaleDateString('de-CH', { timeZone: 'UTC', ...o });
+const formate = new Map(); // Datumsformate sind teuer zu erstellen, darum jedes nur einmal
+const fmt = (n, o) => { const k = JSON.stringify(o); if (!formate.has(k)) formate.set(k, new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', ...o })); return formate.get(k).format(n * DAY); };
 const mod = (a, n) => (a % n + n) % n;
 // Jede Stufe hat pro Schulfach 28 Tipps; Mental und Style gelten für alle Stufen
 const pool = s => s === 'style' || s === 'mental' ? [0, TIPS[s].length] : [stage() * 28, 28];
@@ -36,8 +37,11 @@ const given = (s, d) => { const v = (db.a[d] || {})[s]; return typeof v === 'num
 // Speicher: a = Antworten pro Tag, act = aktive Tage, fav = gemerkt, bad = nochmals üben, ex = Prüfungen
 const KEY = 'gipfelroute';
 let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name: '', quiz: null, jar: [], karten: {}, zuletzt: '', denk: Denken.leer() }; // ok = sitzt, jar = Mutglas, karten = Lernkarten, zuletzt = gelesenes Kapitel, denk = Logik und Allgemeinbildung
-try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
-if (!db.denk?.w) db.denk = Denken.leer();
+// Nur Werte in der erwarteten Form übernehmen, sonst bringt ein beschädigter Eintrag ganze Seiten zum Absturz
+const form = x => Array.isArray(x) ? 'liste' : x === null ? 'leer' : typeof x;
+const passt = (soll, x) => Object.fromEntries(Object.entries(form(x) === 'object' ? x : {}).filter(([k, v]) => !(k in soll) || soll[k] === null || form(v) === form(soll[k])));
+try { db = { ...db, ...passt(db, JSON.parse(localStorage.getItem(KEY) || '{}')) }; } catch {}
+db.denk = { ...Denken.leer(), ...passt(Denken.leer(), db.denk) };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
 // Ab dem dritten Schuljahr (August 2028) automatisch Matura-Stoff, von Hand umstellbar
@@ -45,7 +49,7 @@ const stage = () => db.stufe ?? (today() >= Date.UTC(2028, 7, 14) / DAY ? 1 : 0)
 
 window.levelNow = stage;
 let now = today(), day = now, filter = 'alle', styleFilter = 'Alle', quiz = db.quiz; // angefangene Runde übersteht App-Wechsel
-if (quiz && !quiz.list?.every(([s, i]) => s === 'begriff' ? i?.t && i.x?.length === 2 : TIPS[s]?.[i])) quiz = null;
+if (quiz && !(Array.isArray(quiz.list) && quiz.list.length && quiz.n >= 0 && Array.isArray(quiz.wrong)) || quiz && !quiz.list.every(([s, i]) => s === 'begriff' ? i?.t && i.x?.length === 2 : TIPS[s]?.[i])) quiz = null;
 if (!db.ok) { db.ok = {}; for (const d in db.a) for (const s in db.a[d]) { const g = given(s, +d); if (g?.k === 0) db.ok[s + '-' + g.i] = 1; } } // Fortschritt aus älteren Versionen
 let auf = null; // Handy: offene Karten auf der Startseite, die übrigen sind Zeilen zum Antippen
 const practice = {}; // Antworten in «Wissen», nur für diesen Besuch
@@ -110,7 +114,7 @@ function drive() {
   raf = requestAnimationFrame(step);
 }
 park(0);
-const watch = new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; if (seen) drive(); }, { threshold: .3 });
+const watch = new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; e[0].target.classList.toggle('ruht', !seen); if (seen) drive(); }, { threshold: .3 });
 watch.observe(document.querySelector('.hero'));
 
 function drawToday() {
@@ -177,7 +181,7 @@ function newQuiz(what) {
 // Wie viel sitzt schon? Zuletzt richtig beantwortet zählt. Text und Balken für die Kachel
 function progress(k) {
   if (k === 'fehler') { const n = mistakes().length; return `<small>${n === 1 ? '1 Frage zum Üben' : `${n} Fragen zum Üben`}</small>`; }
-  if (k === 'begriff' && !Bot.ready()) { setTimeout(() => { Bot.usable(); const el = document.querySelector('[data-quiz=begriff] .lvl'); if (el) el.innerHTML = progress(k); }, 120); return '<small>Aus dem Lernbot</small><i></i>'; }
+  if (k === 'begriff' && !Bot.ready()) { setTimeout(() => Bot.prepare(false, () => { const el = document.querySelector('[data-quiz=begriff] .lvl'); if (el) el.innerHTML = progress(k); }), 120); return '<small>Aus dem Lernbot</small><i></i>'; }
   const ids = k === 'begriff' ? Bot.usable().map(x => 'begriff-' + x.d.title) : (k === 'alle' ? SUBJECTS : [k]).flatMap(items).map(x => idOf(...x));
   const n = ids.filter(id => db.ok[id]).length;
   return `<small>${n} von ${ids.length} sitzen</small><i><i style="width:${n / ids.length * 100}%"></i></i>`;
@@ -274,8 +278,10 @@ $('draw').onclick = () => {
 if (location.hash === '#wissen') location.replace('#quiz');
 const VIEWS = { heute: drawToday, lernen: Lernen.drawTheory, karten: Lernen.drawCards, quiz: () => { drawQuiz(); drawList(); }, fragen: () => Bot.draw(), style: drawStyle, pruefungen: drawExams, mental: drawMental, denken: Denken.drawDenken, welt: Denken.drawWelt, sudoku: () => Sudoku.draw() };
 const view = () => { const v = location.hash.slice(1).split('/')[0]; return VIEWS[v] ? v : 'heute'; };
+// Nach Mitternacht zum neuen Tag wechseln, auch wenn die App offen blieb
+function morgen() { const t = today(); if (t === now) return false; if (day === now) day = t; now = t; return true; }
 function show() {
-  const v = view();
+  morgen(); const v = view();
   for (const k in VIEWS) $('v-' + k).hidden = k !== v;
   document.querySelectorAll('nav a').forEach(a => a.hash === (['karten', 'quiz'].includes(v) ? '#lernen' : ['welt', 'sudoku'].includes(v) ? '#denken' : '#' + v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('.bit').forEach(b => b.remove());
@@ -322,7 +328,7 @@ function burst(el) {
   }
 }
 window.burst = burst;
-const active = () => { db.act[now] = 1; };
+const active = () => { db.act[today()] = 1; };
 function rateTip(id, k) { delete db[k ? 'ok' : 'bad'][id]; db[k ? 'bad' : 'ok'][id] = k ? 1 : today(); } // bei ok zählt der Tag, damit Wiederholungen bei der ältesten Frage beginnen
 // Nach dem Neuzeichnen einer Karte den Tastaturfokus auf der Karte halten
 const focusCard = (id, where) => { const el = document.querySelector(`[data-id="${id}"][data-where="${where}"]`); if (el) { el.tabIndex = -1; el.focus({ preventScroll: true }); } };
@@ -438,7 +444,7 @@ addEventListener('hashchange', e => {
   const row = Lernen.spot(new URL(e.oldURL).hash); if (row) { row.scrollIntoView({ block: 'center', behavior: 'instant' }); row.focus({ preventScroll: true }); }
 });
 // App blieb über Mitternacht offen: neuen Tag laden
-document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== now) { now = day = today(); show(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== now) { day = now; show(); } });
 
 Lernen.init({ db: () => db, save, active, today, burst, quiz: s => SUBJECTS.includes(s) });
 Denken.init({ db: () => db, save, today });

@@ -42,7 +42,7 @@ function create(level) {
 }
 
 let g = null, sel = 40, notes = false, undo = [];
-try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.v?.length === 81 && o.full?.length === 81) g = o; } catch {}
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (['v', 'full', 'given', 'n'].every(k => Array.isArray(o?.[k]) && o[k].length === 81) && LEVELS[o.level] && o.t >= 0) g = { tips: 0, done: false, ...o }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
 const time = () => `${g.t / 60 | 0}:${String(g.t % 60).padStart(2, '0')}`;
 
@@ -121,5 +121,6 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 setInterval(() => { if (g && !g.done && !document.hidden && !$('v-sudoku').hidden) { g.t++; $('su-time').textContent = time(); if (g.t % 10 === 0) save(); } }, 1000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && g && !g.done && !$('v-sudoku').hidden) save(); }); // Spielzeit nicht verlieren
 window.Sudoku = { draw, create, solve };
 }

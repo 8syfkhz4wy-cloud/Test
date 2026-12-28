@@ -7,11 +7,11 @@ const sup = n => String(n).replace(/-/g, '⁻').replace(/\d/g, d => SUP[d]);
 function show(x) {
   if (!x) return '0';
   const a = Math.abs(x);
-  if (a >= 1e9 || a < 1e-4) { const [m, e] = x.toExponential(4).split('e'); return `${String(+m).replace('-', '−')} · 10${sup(+e)}`; }
+  if (a >= 1e9 || a < 1e-4) { const [m, e] = x.toExponential(4).split('e'); return `${Math.abs(m) === 1 ? (x < 0 ? '−' : '') : String(+m).replace('-', '−') + ' · '}10${sup(+e)}`; }
   const [i, d] = String(+x.toPrecision(a >= 1e6 ? 9 : 6)).split('.');
   return i.replace(/\B(?=(\d{3})+$)/g, i.replace('-', '').length > 4 ? '\u00a0' : '').replace('-', '−') + (d ? '.' + d : '');
 }
-const sign6 = x => near(x, +x.toPrecision(6)) ? '=' : '≈'; // gerundet oder genau
+const sign6 = x => { const a = Math.abs(x); return Math.abs(x - x.toPrecision(a >= 1e9 || a < 1e-4 ? 5 : a >= 1e6 ? 9 : 6)) <= 1e-9 * a ? '=' : '≈'; }; // gerundet oder genau
 const near = (a, b) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 
 // [Grösse, Faktor zur Grundeinheit, weitere Schreibweisen]
@@ -57,7 +57,7 @@ function convert(q) {
 // |x − 2| = 5
 function absolute(q) {
   const m = /^\|([^|]+)\|=(-?\d+(?:\.\d+)?)$/.exec(clean(q)); if (!m) return null;
-  const v = (/[a-z]/.exec(m[1]) || [])[0]; let s; try { s = v && side(m[1], v); } catch { return null; } if (!s || !s[1] || s[2]) return null;
+  const v = (/[a-z]/.exec(m[1]) || [])[0]; let s; try { s = v && side(m[1], v); } catch { return null; } if (!s || !s[1] || s[2] || s[3] || s[4]) return null;
   const nice = z => { const e = frac(z); return /\//.test(e) && sign6(z) === '≈' ? `= ${e}` : `${sign6(z)} ${show(z)}`; };
   const c = +m[2], [b, a] = s, t = poly(0, a, b, v), x = [(-c - b) / a, (c - b) / a].sort((p, q) => p - q);
   if (c < 0) return { title: 'Keine Lösung', text: `Ein Betrag ist nie negativ, |${t}| kann also nicht ${show(c)} sein.`, note: 'Der Betrag ist der Abstand zur Null.' };
@@ -73,20 +73,29 @@ function percent(q) {
 // Einleitende Wörter weglassen und Rechenwörter in Zeichen übersetzen. Bleibt danach Text übrig, rechnet er nicht.
 const LEAD = /^(?:(?:bitte|löse?|loese?|löst|loest|berechne|rechne|vereinfache|was|ist|gibt|ergibt|wie|viele?|wieviel|sind|macht|die|der|das|den|diese|gleichung|quadratische|lineare|aufgabe|mir|man|kannst|du)(?![a-zäöü])[\s:]*)+/;
 const clean = q => q.toLowerCase().replace(LEAD, '').replace(/\s+aus$/, '').replace(/(?:quadrat)?wurzel (?:aus|von)|wurzel/g, '√').replace(/geteilt durch|dividiert durch|\bdurch\b/g, '/').replace(/\bmal\b/g, '*').replace(/\bplus\b/g, '+').replace(/\bminus\b/g, '-').replace(/\bhoch\b/g, '^').replace(/²/g, '^2').replace(/³/g, '^3').replace(/[·×]/g, '*').replace(/[÷:]/g, '/').replace(/[−–]/g, '-').replace(/(\d)\s*x\s*(?=\d)/g, '$1*').replace(/\s+/g, '');
-// Eine Seite der Gleichung als Polynom [c, b, a] lesen, mit Klammern
-function side(s, v) {
-  let i = 0; const eat = c => s[i] === c && ++i;
-  const add = (p, q, k = 1) => Array.from({ length: Math.max(p.length, q.length) }, (_, n) => (p[n] || 0) + k * (q[n] || 0));
-  const mul = (p, q) => { const r = Array(p.length + q.length - 1).fill(0); p.forEach((a, n) => q.forEach((b, m) => { r[n + m] += a * b; })); return r; };
-  const atom = () => { if (eat('(')) { const x = sum(); if (!eat(')')) throw 0; return x; } if (eat(v)) return [0, 1]; const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return [+m[0]]; };
-  const pow = () => { const x = atom(); if (!eat('^')) return x; const m = /^[1-4]/.exec(s.slice(i)); if (!m) throw 0; i++; let r = [1]; for (let n = 0; n < +m[0]; n++) r = mul(r, x); return r; };
-  const sign = () => eat('-') ? mul([-1], sign()) : pow();
-  const prod = () => { let x = sign(); for (;;) { if (eat('*')) x = mul(x, sign()); else if (eat('/')) { const y = sign(); if (y.slice(1).some(Boolean) || !y[0]) throw 0; x = x.map(n => n / y[0]); } else if (s[i] === '(' || s[i] === v) x = mul(x, pow()); else return x; } };
+// Polynome als Listen [Zahl, x, x², …]
+const padd = (p, q, k = 1) => Array.from({ length: Math.max(p.length, q.length) }, (_, n) => (p[n] || 0) + k * (q[n] || 0));
+const pmul = (p, q) => { const r = Array(p.length + q.length - 1).fill(0); p.forEach((a, n) => q.forEach((b, m) => { r[n + m] += a * b; })); return r; };
+const pval = (p, x) => p.reduceRight((s, a) => s * x + a, 0);
+const trim = p => { p = p.map(x => +x.toPrecision(12)); while (p.length > 1 && near(p[p.length - 1], 0)) p.pop(); return p; };
+// Eine Seite der Gleichung als Bruch { n, d } aus zwei Polynomen lesen, mit Klammern. In poles steht alles, was nicht null werden darf.
+function ratio(s, v, poles = []) {
+  let i = 0; const eat = c => s[i] === c && ++i, same = (p, q) => p.length === q.length && p.every((a, n) => near(a, q[n]));
+  const add = (p, q, k = 1) => same(p.d, q.d) ? { n: padd(p.n, q.n, k), d: p.d } : { n: padd(pmul(p.n, q.d), pmul(q.n, p.d), k), d: pmul(p.d, q.d) };
+  const mul = (p, q) => ({ n: pmul(p.n, q.n), d: pmul(p.d, q.d) });
+  const div = (p, q) => { const t = trim(q.n); if (t.length === 1) { if (!t[0]) throw 0; return { n: pmul(p.n, q.d).map(x => x / t[0]), d: p.d }; } poles.push(t); return { n: pmul(p.n, q.d), d: pmul(p.d, t) }; };
+  const atom = () => { if (eat('(')) { const x = sum(); if (!eat(')')) throw 0; return x; } if (eat(v)) return { n: [0, 1], d: [1] }; const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return { n: [+m[0]], d: [1] }; };
+  const pow = () => { const x = atom(); if (!eat('^')) return x; const m = /^[1-4]/.exec(s.slice(i)); if (!m) throw 0; i++; let r = { n: [1], d: [1] }; for (let n = 0; n < +m[0]; n++) r = mul(r, x); return r; };
+  const sign = () => eat('-') ? mul({ n: [-1], d: [1] }, sign()) : pow();
+  const prod = () => { let x = sign(); for (;;) { if (eat('*')) x = mul(x, sign()); else if (eat('/')) x = div(x, sign()); else if (s[i] === '(' || s[i] === v) x = mul(x, pow()); else return x; } };
   const sum = () => { eat('+'); let x = prod(); for (;;) if (eat('+')) x = add(x, prod()); else if (eat('-')) x = add(x, prod(), -1); else return x; };
-  const r = sum(); if (i < s.length || r.slice(3).some(n => !near(n, 0))) throw 0;
-  return [r[0] || 0, r[1] || 0, r[2] || 0];
+  const r = sum(); if (i < s.length) throw 0;
+  return { n: trim(r.n), d: trim(r.d), poles };
 }
-const poly = (a, b, c, v) => [[a, v + '²'], [b, v], [c, '']].filter(([n]) => n).map(([n, t], i) => `${n < 0 ? (i ? ' − ' : '−') : i ? ' + ' : ''}${Math.abs(n) === 1 && t ? '' : show(Math.abs(n))}${t}`).join('') || '0';
+// Eine Seite ohne x im Nenner als Polynom [Zahl, x, x², x³, x⁴]
+function side(s, v) { const { n, d } = ratio(s, v); if (d.length > 1 || n.length > 5) throw 0; return Array.from({ length: 5 }, (_, k) => (n[k] || 0) / d[0]); }
+const polyN = (p, v) => p.map((n, k) => [n, k ? v + (k > 1 ? sup(k) : '') : '']).reverse().filter(([n]) => n).map(([n, t], i) => `${n < 0 ? (i ? ' − ' : '−') : i ? ' + ' : ''}${Math.abs(n) === 1 && t ? '' : show(Math.abs(n))}${t}`).join('') || '0';
+const poly = (a, b, c, v) => polyN([c, b, a], v);
 const par = n => n < 0 ? `(${show(n)})` : show(n);
 // (−b ± √D) / 2a mit gekürzter Wurzel, wenn alles ganze Zahlen sind und die Wurzel nicht aufgeht
 function surd(a, b, D) {
@@ -95,11 +104,53 @@ function surd(a, b, D) {
   const g = (x, y) => y ? g(y, x % y) : Math.abs(x), t = g(g(b, s), 2 * a), d = Math.abs(2 * a / t), p = -b / t * Math.sign(a), w = `${s / t === 1 ? '' : s / t}√${r}`, top = p ? `${show(p)} ± ${w}` : `±${w}`;
   return d === 1 ? top : `(${top}) / ${d}`;
 }
+// Lösungen eines Polynoms bis Grad 4: erst Brüche durchprobieren und abspalten, dann Mitternachtsformel oder Wurzel. null = so nicht lösbar
+function roots(p) {
+  p = trim(p); const out = [], how = []; let k = 1; while (k <= 1000 && !p.every(x => near(x * k, Math.round(x * k)))) k++;
+  if (k <= 1000) p = p.map(x => Math.round(x * k));
+  while (p.length > 1 && !p[0]) { p = p.slice(1); if (!out.includes(0)) { out.push(0); how.push(0); } }
+  const teiler = n => { n = Math.abs(n); const r = []; for (let d = 1; d * d <= n; d++) if (n % d === 0) r.push(d, n / d); return r; };
+  while (p.length > 3 && p.every(Number.isInteger) && Math.abs(p[0]) <= 1e8 && Math.abs(p[p.length - 1]) <= 1e4) {
+    const x = teiler(p[p.length - 1]).flatMap(q => teiler(p[0]).flatMap(t => [t / q, -t / q])).sort((a, b) => Number.isInteger(b) - Number.isInteger(a) || Math.abs(a) - Math.abs(b) || b - a).find(x => Math.abs(pval(p, x)) < 1e-9 * p.reduce((s, a, n) => s + Math.abs(a * x ** n), 0));
+    if (x == null) break;
+    const r = []; let c = 0; for (let n = p.length - 1; n > 0; n--) { c = c * x + p[n]; r[n - 1] = c; }
+    p = trim(r); if (!out.includes(x)) { out.push(x); how.push(x); }
+  }
+  const quad = ([c, b, a]) => { const D = +(b * b - 4 * a * c).toPrecision(12); return D < 0 ? [] : [(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)]; }, g = p.length - 1;
+  if (g === 1) out.push(-p[0] / p[1]);
+  else if (g === 2) out.push(...quad(p));
+  else if (g === 3 && !p[1] && !p[2]) out.push(Math.cbrt(-p[0] / p[3]));
+  else if (g === 4 && !p[1] && !p[3]) for (const u of quad([p[0], p[2], p[4]])) { if (u >= 0) out.push(Math.sqrt(u), -Math.sqrt(u)); }
+  else if (g > 0) return null;
+  return { x: out.map(x => +x.toPrecision(12) || 0).sort((a, b) => a - b).filter((x, i, a) => !i || !near(x, a[i - 1])), how, rest: p };
+}
+const exact = x => { const e = frac(x); return /\//.test(e) && sign6(x) === '≈' ? `= ${e} ≈ ${show(x)}` : `${sign6(x)} ${show(x)}`; };
+const listed = (x, v) => x.length === 1 ? `${v} ${exact(x[0])}` : x.map((n, i) => `${v}${'₁₂₃₄'[i]} ${exact(n)}`).join(', ').replace(/, (?=[^,]*$)/, ' und ');
+const FALLS = 'Mach die Probe: Setz jede Lösung in die ursprüngliche Gleichung ein.';
+// Gleichungen dritten und vierten Grades
+function higher(p, v) {
+  const r = roots(p); if (!r) return null;
+  const start = `Alles auf eine Seite: ${polyN(p, v)} = 0.`, pure = p.slice(1, -1).every(x => !x) && p[0], n = p.length - 1;
+  if (!r.x.length) return { title: 'Keine reelle Lösung', text: `${start} Die linke Seite wird nie null.`, note: '' };
+  const text = pure ? `Nach ${v}${sup(n)} auflösen: ${v}${sup(n)} = ${show(-p[0] / p[n])}. Dann die ${n === 3 ? 'dritte' : 'vierte'} Wurzel ziehen.`
+    : r.how.length ? `${start} ${r.how[0] === 0 ? `${v} ausklammern: Eine Lösung ist 0.` : 'Eine Lösung durch Probieren finden, meist ein Teiler der Zahl ohne ' + v + `: ${v} = ${show(r.how[0])}.`}${r.how.length > 1 ? ` Ebenso ${r.how.slice(1).map(x => `${v} = ${show(x)}`).join(' und ')}.` : ''}${r.rest.length > 1 ? ` Abspalten, dann bleibt ${polyN(r.rest, v)} = 0.` : ''}`
+    : `${start} Ersetze ${v}² durch u, dann ist es eine quadratische Gleichung.`;
+  return { title: listed(r.x, v), text, note: pure && n === 4 ? 'Bei geradem Exponenten gibt es eine positive und eine negative Lösung.' : FALLS };
+}
+// Gleichungen mit x im Nenner: mit den Nennern multiplizieren und verbotene Werte ausschliessen
+function broken(l, r, v) {
+  const p = trim(padd(pmul(l.n, r.d), pmul(r.n, l.d), -1)); if (p.length > 5) return null;
+  const poles = [...l.poles, ...r.poles], bad = [...new Set(poles.flatMap(x => roots(x)?.x || []))].sort((a, b) => a - b), not = bad.length ? `${v} darf nicht ${bad.map(show).join(' oder ')} sein, sonst steht null im Nenner. ` : '';
+  if (p.length === 1) return near(p[0], 0) ? { title: 'Jede erlaubte Zahl ist eine Lösung', text: `${not}Beide Seiten sind gleich.`, note: '' } : { title: 'Keine Lösung', text: `${not}Mit den Nennern multipliziert bleibt ${show(p[0])} = 0, das ist nie wahr.`, note: '' };
+  const s = roots(p); if (!s) return null;
+  const ok = s.x.filter(x => !poles.some(q => Math.abs(pval(q, x)) <= 1e-9 * q.reduce((a, c, n) => a + Math.abs(c * x ** n), 0))), out = s.x.length - ok.length, text = `${not}Mit den Nennern multiplizieren und alles auf eine Seite bringen: ${polyN(p, v)} = 0.${out ? ' Eine Lösung davon ist verboten und fällt weg.' : ''}`;
+  return ok.length ? { title: listed(ok, v), text, note: FALLS } : { title: out ? 'Keine Lösung' : 'Keine reelle Lösung', text, note: '' };
+}
 function equation(q) {
   const m = /^([^=]+)=([^=]+)$/.exec(clean(q)); if (!m) return null;
   const s = m[0], one = [...new Set(s.replace(/[^a-z]/g, ''))], v = (/[xyz]/.exec(s) || [])[0] || (one.length === 1 && /\d[a-z]|[a-z][-+*/^)]|[-+*/(][a-z]/.test(s) && one[0]); if (!v) return null;
-  let l, r; try { l = side(m[1], v); r = side(m[2], v); } catch { return null; }
-  const [c, b, a] = l.map((x, i) => +(x - r[i]).toPrecision(12));
+  let l, r; try { l = ratio(m[1], v); r = ratio(m[2], v); if (l.d.length > 1 || r.d.length > 1 || l.poles.length || r.poles.length) return broken(l, r, v); l = side(m[1], v); r = side(m[2], v); } catch { return null; }
+  const all = trim(l.map((x, i) => x - r[i])), [c, b = 0, a = 0] = all; if (all.length > 3) return higher(all, v);
   if (!a) {
     const sum = `Vereinfacht: ${poly(l[2], l[1], l[0], v)} = ${poly(r[2], r[1], r[0], v)}. `;
     if (!b) return { title: near(c, 0) ? 'Jede Zahl ist eine Lösung' : 'Keine Lösung', text: `${sum}${v} fällt weg, übrig bleibt ${show(c)} = 0. Das ist ${near(c, 0) ? 'immer' : 'nie'} wahr.`, note: '' };
@@ -124,7 +175,7 @@ function term(q) {
   const sum = () => { let v = prod(); for (;;) if (eat('+')) v += prod(); else if (eat('-')) v -= prod(); else return v; };
   try {
     const v = sum(); if (i < s.length) return null;
-    const pretty = s.replace(/\^\(?(-?\d+)\)?(?![.\d])/g, (_, n) => sup(n)).replace(/\*/g, ' · ').replace(/\//g, ' : ').replace(/([\d)⁰¹²³⁴⁵⁶⁷⁸⁹])([-+])/g, '$1 $2 ').replace(/-/g, '−');
+    const pretty = s.replace(/\^(\d+\^(?:\(-?\d+\)|-?\d+))(?![.\d^])/g, '^($1)').replace(/\^(?:\((-?\d+)\)|(-?\d+))(?![.\d^])/g, (_, a, b) => sup(a ?? b)).replace(/\*/g, ' · ').replace(/\//g, ' : ').replace(/([\d)⁰¹²³⁴⁵⁶⁷⁸⁹])([-+])/g, '$1 $2 ').replace(/-/g, '−');
     if (!Number.isFinite(v)) return { title: 'Das geht nicht', text: `${pretty} hat kein Ergebnis. Durch null teilen und Wurzeln aus negativen Zahlen sind nicht erlaubt.`, note: '' };
     const round = +v.toPrecision(12), out = show(round);
     if (pretty === out) return null;
@@ -154,6 +205,8 @@ function whole(q) {
 }
 // sin, cos, tan in Grad; log zur Basis 10, ln zur Basis e
 function func(q) {
+  const l = /^log_?(\d+)\s*\(\s*(\d+(?:\.\d+)?)\s*\)$|^log(?:arithmus)? (?:von )?(\d+(?:\.\d+)?) zur basis (\d+(?:\.\d+)?)$/.exec(q.toLowerCase().replace(LEAD, ''));
+  if (l) { const b = +(l[1] ?? l[4]), x = +(l[2] ?? l[3]); if (b > 0 && b !== 1 && x > 0) { const y = +(Math.log(x) / Math.log(b)).toPrecision(12); return { title: `log${String(b).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d])}(${show(x)}) ${sign6(y)} ${show(y)}`, text: `Die Frage dahinter: ${show(b)} hoch wie viel ergibt ${show(x)}?`, note: 'Am Taschenrechner: log(Zahl) : log(Basis)' }; } }
   const m = /^(sin|cos|tan|log|lg|ln|lb|ld)\s*\(?\s*(-?\d+(?:\.\d+)?|e)\s*(°|grad)?\s*\)?$/.exec(q.toLowerCase().replace(LEAD, '')); if (!m) return null;
   if (m[2] === 'e' && m[1] !== 'ln') return null;
   const x = m[2] === 'e' ? Math.E : +m[2], f = m[1], trig = /^[sct]/.test(f);
@@ -167,9 +220,12 @@ function func(q) {
 const split = s => { const out = []; let d = 0, t = ''; for (const c of s) { if (c === '(') d++; if (c === ')') d--; if (!d && /[+-]/.test(c) && t && !/[\^*/(]$/.test(t)) { out.push(t); t = c === '-' ? '-' : ''; } else if (!(c === '+' && !t)) t += c; } return t ? [...out, t] : out; };
 const num = x => x === '' || x === '+' ? 1 : x === '-' ? -1 : /^-?\d+(\.\d+)?(\/\d+)?$/.test(x) ? (([a, b = 1]) => a / b)(x.split('/').map(Number)) : NaN;
 const frac = x => { if (Number.isInteger(+x.toFixed(9))) return show(+x.toFixed(9)); for (let d = 2; d < 13; d++) if (near(x * d, Math.round(x * d))) return `${x < 0 ? '−' : ''}${Math.abs(Math.round(x * d))}/${d}`; return show(x); };
-// Ein Summand: { k, n } für k·xⁿ oder { k, f, a } für k·f(ax)
+// Ein Summand: { k, n } für k·xⁿ, { k, f, a } für k·f(ax), mit m zusätzlich mal xᵐ, mit c für k·(cx + b)ⁿ
 function piece(t) {
   t = t.replace(/\*/g, '').replace(/\(x\)/g, 'x'); let m;
+  if ((m = /^(-?[\d./]*)\/\((-?\d*(?:\.\d+)?)x([+-]\d+(?:\.\d+)?)\)(?:\^(\d+))?$/.exec(t)) && !/^-?$/.test(m[1])) return { k: num(m[1]), n: -(m[4] || 1), c: num(m[2]), b: +m[3] };
+  if ((m = /^(-?[\d./]*)\((-?\d*(?:\.\d+)?)x([+-]\d+(?:\.\d+)?)\)(?:\^\(?(-?\d+)\)?)?$/.exec(t))) return { k: num(m[1]), n: +(m[4] ?? 1), c: num(m[2]), b: +m[3] };
+  if ((m = /^(-?[\d./]*)x(?:\^(\d+))?((?:sin|cos|ln|e\^).+)$/.exec(t))) { const p = piece(m[3]); return p && p.f && !p.m ? { ...p, k: num(m[1]), m: +(m[2] || 1) } : null; }
   if ((m = /^(-?[\d./]*)(?:\/x(?:\^(\d+))?)$/.exec(t)) && m[1] !== '' && m[1] !== '-') return { k: num(m[1]), n: -(m[2] || 1) };
   if ((m = /^(-?[\d./]*)√x$/.exec(t))) return { k: num(m[1]), n: .5 };
   if ((m = /^(-?[\d./]*)x(?:\^\(?(-?\d+(?:\.\d+)?)\)?)?(?:\/(\d+))?$/.exec(t))) return { k: num(m[1]) / (m[3] || 1), n: +(m[2] ?? 1) };
@@ -178,7 +234,9 @@ function piece(t) {
 }
 const inner = a => a === 1 ? 'x' : a === -1 ? '−x' : show(a) + 'x';
 function write(list) {
-  const out = list.filter(p => p.k).map(p => { const k = Math.abs(p.k), body = p.f === 'e' ? `e^(${inner(p.a)})`.replace('^(x)', 'ˣ') : p.f ? `${p.f}(${inner(p.a)})` : p.n === 0 ? '' : p.n === .5 ? '√x' : p.n === 1 ? 'x' : 'x' + (Number.isInteger(p.n) ? sup(p.n) : `^(${frac(p.n)})`); const f = frac(k); return [p.k < 0, body ? (near(k, 1) ? '' : /\//.test(f) ? f + ' · ' : f) + body : f]; });
+  const sum = new Map(); for (const p of list) { const id = [p.f, p.a, p.m || 0, p.n, p.c, p.b].join(); sum.set(id, sum.has(id) ? { ...p, k: p.k + sum.get(id).k } : p); }
+  const pot = n => n === 1 ? '' : Number.isInteger(n) ? sup(n) : `^(${frac(n)})`;
+  const out = [...sum.values()].filter(p => p.k).map(p => { const k = Math.abs(p.k), body = (p.m ? `x${pot(p.m)} · ` : '') + (p.c && p.n ? `(${inner(p.c)} ${p.b < 0 ? '−' : '+'} ${show(Math.abs(p.b))})${pot(p.n)}` : p.f === 'log' ? `ln|${p.c ? `${inner(p.c)} ${p.b < 0 ? '−' : '+'} ${show(Math.abs(p.b))}` : 'x'}|` : p.f === 'e' ? `e^(${inner(p.a)})`.replace('^(x)', 'ˣ') : p.f ? `${p.f}(${inner(p.a)})` : p.n === 0 ? '' : p.n === .5 ? '√x' : p.n === 1 ? 'x'  : 'x' + pot(p.n)); const f = frac(k); return [p.k < 0, body ? (near(k, 1) ? '' : /\//.test(f) ? f + ' · ' : f) + body : f]; });
   return out.map(([neg, t], i) => (i ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + t).join('') || '0';
 }
 function calculus(q) {
@@ -188,17 +246,17 @@ function calculus(q) {
   const body = f.replace(/(?:in den grenzen )?von\s+-?\d+(?:\.\d+)?\s+bis\s+-?\d+(?:\.\d+)?/, '').replace(/f['′]*\s*\(x\)\s*=?|y\s*=|\bdx\b|2\. ableitung|[a-zäöü]{3,}/g, x => x === 'sin' || x === 'cos' ? x : ' ').replace(/\b(?:ab|zu|ist|die|der|das|von|was)\b|[?:,;]/g, ' ').replace(/\s+/g, '');
   if (!/x/.test(body) || !/^[-+*/^√().\dxesincoln]+$/.test(body)) return null;
   const list = split(body).map(piece); if (list.some(p => !p || !Number.isFinite(p.k))) return null;
-  const orig = write(list), D = l => l.map(p => p.f === 'sin' ? { k: p.k * p.a, f: 'cos', a: p.a } : p.f === 'cos' ? { k: -p.k * p.a, f: 'sin', a: p.a } : p.f === 'e' ? { k: p.k * p.a, f: 'e', a: p.a } : p.f === 'ln' ? { k: p.k, n: -1 } : { k: p.k * p.n, n: p.n - 1 });
+  const orig = write(list), D = l => l.flatMap(p => p.m ? [{ ...p, k: p.k * p.m, m: p.m - 1 }, ...D([{ ...p, m: 0 }]).map(d => d.f ? { ...d, m: p.m } : { k: d.k, n: d.n + p.m })] : [p.c ? { ...p, k: p.k * p.n * p.c, n: p.n - 1 } : p.f === 'sin' ? { k: p.k * p.a, f: 'cos', a: p.a } : p.f === 'cos' ? { k: -p.k * p.a, f: 'sin', a: p.a } : p.f === 'e' ? { k: p.k * p.a, f: 'e', a: p.a } : p.f === 'ln' ? { k: p.k, n: -1 } : { k: p.k * p.n, n: p.n - 1 }]);
   if (dif) {
     const one = D(list), two = second ? D(one) : null;
-    return { title: `f${second ? '″' : '′'}(x) = ${write(two || one)}`, text: `f(x) = ${orig}. Jeden Summanden einzeln ableiten.${two ? ` Erste Ableitung: f′(x) = ${write(one)}.` : ''}`, note: list.some(p => p.f) ? '(sin x)′ = cos x, (cos x)′ = −sin x, (eˣ)′ = eˣ, (ln x)′ = 1/x. Ein Faktor vor dem x kommt nach vorne.' : 'Potenzregel: Exponent nach vorne, dann um 1 verkleinern. Konstanten fallen weg.' };
+    return { title: `f${second ? '″' : '′'}(x) = ${write(two || one)}`, text: `f(x) = ${orig}. ${list.length > 1 ? 'Jeden Summanden einzeln ableiten.' : list[0].m ? 'Produktregel anwenden.' : list[0].c ? 'Kettenregel anwenden.' : 'Regel anwenden.'}${two ? ` Erste Ableitung: f′(x) = ${write(one)}.` : ''}`, note: list.some(p => p.m) ? 'Produktregel: (u · v)′ = u′ · v + u · v′' : list.some(p => p.c) ? 'Kettenregel: äussere Ableitung mal innere Ableitung. Die innere ist die Zahl vor dem x.' : list.some(p => p.f) ? '(sin x)′ = cos x, (cos x)′ = −sin x, (eˣ)′ = eˣ, (ln x)′ = 1/x. Ein Faktor vor dem x kommt nach vorne.' : 'Potenzregel: Exponent nach vorne, dann um 1 verkleinern. Konstanten fallen weg.' };
   }
-  if (list.some(p => p.f === 'ln' || p.n === -1)) return null;
-  const F = list.map(p => p.f === 'sin' ? { k: -p.k / p.a, f: 'cos', a: p.a } : p.f === 'cos' ? { k: p.k / p.a, f: 'sin', a: p.a } : p.f ? { k: p.k / p.a, f: 'e', a: p.a } : { k: p.k / (p.n + 1), n: p.n + 1 });
-  if (!range) return { title: `F(x) = ${write(F)} + C`, text: `f(x) = ${orig}. Jeden Summanden einzeln integrieren.`, note: 'Potenzen: Exponent um 1 erhöhen, dann durch den neuen Exponenten teilen. Probe: F ableiten.' };
-  const [a, b] = [+range[1], +range[2]], at = x => F.reduce((s, p) => s + p.k * (p.f === 'e' ? Math.exp(p.a * x) : p.f ? Math[p.f](p.a * x) : x ** p.n), 0), y = +(at(b) - at(a)).toPrecision(12);
-  if (!Number.isFinite(y) || (Math.min(a, b) <= 0 && Math.max(a, b) >= 0 && list.some(p => p.n < 0))) return null;
-  return { title: `Integral ${sign6(y)} ${/\//.test(frac(y)) ? `${frac(y)} ≈ ${show(y)}` : show(y)}`.replace('≈ ' + frac(y), '= ' + frac(y)), text: `Stammfunktion: F(x) = ${write(F)}. Dann F(${show(b)}) − F(${show(a)}) = ${show(at(b))} − ${par(+at(a).toPrecision(12) || 0)}.`, note: 'Flächen unter der x-Achse zählen negativ.' };
+  if (list.some(p => p.f === 'ln' || p.m)) return null;
+  const F = list.map(p => p.n === -1 ? { ...p, k: p.k / (p.c || 1), f: 'log', n: undefined } : p.c ? { ...p, k: p.k / (p.c * (p.n + 1)), n: p.n + 1 } : p.f === 'sin' ? { k: -p.k / p.a, f: 'cos', a: p.a } : p.f === 'cos' ? { k: p.k / p.a, f: 'sin', a: p.a } : p.f ? { k: p.k / p.a, f: 'e', a: p.a } : { k: p.k / (p.n + 1), n: p.n + 1 });
+  if (!range) return { title: `F(x) = ${write(F)} + C`, text: `f(x) = ${orig}. ${list.length > 1 ? 'Jeden Summanden einzeln integrieren.' : 'Regel umkehren.'}`, note: list.some(p => p.n === -1) ? 'Die Stammfunktion von 1/x ist ln|x|. Probe: F ableiten.' : 'Potenzen: Exponent um 1 erhöhen, dann durch den neuen Exponenten teilen. Probe: F ableiten.' };
+  const [a, b] = [+range[1], +range[2]], at = x => F.reduce((s, p) => s + p.k * (p.f === 'log' ? Math.log(Math.abs(p.c ? p.c * x + p.b : x)) : p.c ? (p.c * x + p.b) ** p.n : p.f === 'e' ? Math.exp(p.a * x) : p.f ? Math[p.f](p.a * x) : x ** p.n), 0), y = +(at(b) - at(a)).toPrecision(12);
+  if (!Number.isFinite(y) || list.some(p => p.n < 0 && Math.min(a, b) <= (p.c ? -p.b / p.c : 0) && Math.max(a, b) >= (p.c ? -p.b / p.c : 0))) return null;
+  return { title: `Integral ${sign6(y)} ${/\//.test(frac(y)) ? `${frac(y)} ≈ ${show(y)}` : show(y)}`.replace(/≈ (?=−?\d+\/)/, '= '), text: `Stammfunktion: F(x) = ${write(F)}. Dann F(${show(b)}) − F(${show(a)}) = ${show(at(b))} − ${par(+at(a).toPrecision(12) || 0)}.`, note: 'Flächen unter der x-Achse zählen negativ.' };
 }
 // ---- Zwei Gleichungen mit x und y ----
 function away([a, b, c], [d, g, h]) {
@@ -263,7 +321,7 @@ function counting(q) {
 function solve(q) {
   const raw = q.trim().replace(/[?.]+$/, '');
   if (/\d/.test(raw)) { const r = stats(raw) || counting(raw); if (r) return r; }
-  q = q.trim().replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/=[^=]*,[^=]*=/, x => x.replace(',', ';')).replace(/(\d),(?=\d)/g, '$1.').replace(/[?!.]+$/, '').trim()
+  q = q.trim().replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3}){2,}(?![\d.])/g, x => x.replace(/\./g, '')).replace(/=[^=]*,[^=]*=/, x => x.replace(',', ';')).replace(/(\d),(?=\d)/g, '$1.').replace(/[?!.]+$/, '').trim()
     .replace(/^wie ?viele?\s+(\S+)\s+(?:hat|haben|sind|ist|gibt)\s+(\d\S*|eine?)\s+(\S+)$/i, (_, b, n, a) => `${/^ein/i.test(n) ? 1 : n} ${a} in ${b}`);
   // «Löse nach x auf: 3x + 5 = 20»
   if (q.includes('=')) q = q.replace(/\b(?:und\s+)?nach\s+([a-z])(?![a-zäöü])\s*(?:auf(?:lösen|loesen|gelöst)?|umstellen|um)?\s*:?/i, ' ').replace(/\s+(?:auflösen|lösen|umstellen)\s*$/i, '').trim();

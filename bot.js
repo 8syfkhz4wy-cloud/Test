@@ -9,7 +9,7 @@ const link = (url, text) => `<a target="_blank" rel="noopener" href="${esc(url)}
 const wikiLink = (title, text = title) => link(WIKI + 'index.php?title=Spezial:Suche&go=Artikel&search=' + encodeURIComponent(title), text);
 
 const STOP = new Set(('kostet kosten werde werd hilft gut besser loesen loese loest leicht was wie wo wer wen wem wann warum wieso weshalb welche welcher welches woher wohin wozu ist sind war waren wird werden wurde bin bist sein hat habe haben hatte kann kannst koennen koennte soll sollte muss muessen darf will gibt geht macht machen mache mach tun tut funktioniert funktionieren bedeutet heisst nennt man entsteht entstehen passiert berechnet berechne berechnen rechnet rechne erklaer erklaere erklaeren erklaerung definition bitte mal mir mich mein meine meinen meinem meiner dir dich dein deine du ich er sie es wir ihr ihre uns der die das den dem des ein eine einen einem einer eines kein keine und oder aber als auch auf an am im in ins zu zum zur von vom mit ohne fuer gegen bei beim nach vor aus ueber unter um ab bis durch zwischen so sehr viel viele mehr nicht noch nur schon denn doch dann wenn ob dass eigentlich genau einfach kurz frage unterschied hilfe hilf brauche verstehe weiss wissen sag sagen zeig beispiel etwas alles immer oft hallo hoi nenne nenn nennen schreibe schreibt schreiben gute guten guter gutes mag magst findet statt passiert geschieht').split(' '));
-const fold = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const fold = s => /^[\x00-\x7f]*$/.test(s) ? s.toLowerCase() : s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const words = s => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
 const stem = w => w.length > 5 ? w.replace(/(en|er|es|em|e|n|s)$/, '') : w;
 // Alltagswörter auf die Begriffe der Tipps lenken
@@ -103,11 +103,10 @@ const HELPTEXT = `<p><b>Das klingt wichtig. Du musst damit nicht allein bleiben.
 
 const START = ['Teste mich', 'Prüfungsfrage Biologie', 'Wie funktioniert ein Sprachmodell?', 'Warum schwimmt Eis?', 'Gib mir eine Rechenaufgabe', '5/6 : 2/3', 'Ich bin nervös vor der Prüfung'];
 const log = [];
-let busy = false;
 const say = (who, html) => { log.push({ who, html }); draw(); };
 let warm = 0; // Nachschlagewerk vorbereiten, sobald der Bot offen ist: Die erste Antwort kommt sonst spürbar später
 function draw() {
-  if (!warm && !$('v-fragen').hidden) warm = setTimeout(() => { lookup('zelle'); ownTips(['zell'], 0); [usable, () => solved('Was ist eine Zelle?'), () => mention('zelle')].forEach((f, i) => setTimeout(f, 200 + 150 * i)); }, 350);
+  if (!warm && !$('v-fragen').hidden) warm = setTimeout(() => prepare(true), 350);
   // Nur Neues zeichnen: Aufgeklapptes bleibt offen, und Vorlesehilfen lesen nicht alles nochmals
   const box = $('chat');
   log.forEach((m, i) => {
@@ -159,7 +158,7 @@ function open() {
   if (book) return book;
   book = Object.entries(WISSEN).flatMap(([s, t]) => t.trim().split('\n').map(l => { const [n, text, note, src] = l.split('|'), names = n.split(';'); return { s, title: names[0], names, text, note, src: src || names[0] }; }));
   book.push(...ELEMENTE.split(',').map(element));
-  for (const d of book) { d.alias = d.names.map(terms).filter(x => x.length); d.body = terms(d.title + ' ' + d.text + ' ' + d.note); }
+  for (const d of book) { d.alias = d.names.map(terms).filter(x => x.length); let body; Object.defineProperty(d, 'body', { get: () => body ||= terms(d.title + ' ' + d.text + ' ' + d.note) }); }
   return book;
 }
 // Bester Eintrag = deckt am meisten Wörter der Frage mit einem Suchwort ab; Wörter im Text zählen ein wenig mit
@@ -380,10 +379,11 @@ function solved(q) {
 }
 // Wort kommt im Nachschlagewerk nicht als Begriff vor, wohl aber in einer Vertiefung
 let full = null;
+const satzteile = x => ['more', 'ex', 'trap', 'a', 'uni'].flatMap(k => x[k].replace(/([^ ]{3}[.!?»)]) (?=[A-ZÄÖÜ«])/g, '$1\n').split('\n').map(t => ({ x, t, k, w: plainTerms(t) })));
 function mention(q) {
   const keys = terms(q).filter(w => !VAGUE.has(w)), one = keys.length < 2; if (!keys.length) return null;
   if (one && !/^((was|wer) (ist|sind|war|waren|heisst|bedeutet)|erklaer\w*( mir)?|kennst du|\S+[?. ]*$)/.test(fold(q).trim())) return null;
-  full ||= [...deeps().all.values()].flatMap(x => ['more', 'ex', 'trap', 'a', 'uni'].flatMap(k => x[k].replace(/([^ ]{3}[.!?»)]) (?=[A-ZÄÖÜ«])/g, '$1\n').split('\n').map(t => ({ x, t, k, w: plainTerms(t) }))));
+  full ||= [...deeps().all.values()].flatMap(satzteile);
   let hits = full.filter(h => keys.every(k => h.w.some(w => k === w || (k.length > 4 && eq(k, w)))));
   // Ein Wort allein: nur Fachwörter, die an wenigen Stellen erklärt werden, keine Alltagswörter wie «Liebe»
   if (one) { hits = hits.filter(h => h.k !== 'ex' && h.k !== 'trap'); const at = new Set(hits.map(h => h.x)).size; if (keys[0].length < 5 || at > 4 || (at > 1 && keys[0].length < 7)) return null; }
@@ -405,14 +405,30 @@ let last = null; // letzter Begriff, für Nachfragen wie «mehr»
 
 // ---- Abfragen ----
 // Definition ohne den gesuchten Namen, dazu zwei falsche Begriffe aus demselben Gebiet
-const HIDE = '…';
+const HIDE = '…', kern = new Map(), kernOf = w => { let k = kern.get(w); if (k == null) kern.set(w, k = norm(fold(w.normalize('NFKC'))).replace(/[^a-z0-9]/g, '')); return k; };
 function blank(d) {
   const own = [...new Set(d.names.filter(n => n.split(' ').length < 3).flatMap(terms))].filter(w => w.length > 1);
-  const text = d.text.replace(/[\p{L}\d₀-₉]+(?:-[\p{L}\d₀-₉]+)*/gu, w => { const k = norm(fold(w.normalize('NFKC'))).replace(/[^a-z0-9]/g, ''); return own.some(o => eq(k, o) || (o.length > 3 && k.includes(o)) || w.split('-').some(x => norm(fold(x)) === o) || (k.length > 4 && o.includes(k))) ? HIDE : w; });
+  const text = d.text.replace(/[\p{L}\d₀-₉]+(?:-[\p{L}\d₀-₉]+)*/gu, w => { const k = kernOf(w), teile = w.includes('-') ? w.split('-').map(kernOf) : [k]; return own.some(o => eq(k, o) || (o.length > 3 && k.includes(o)) || teile.includes(o) || (k.length > 4 && o.includes(k))) ? HIDE : w; });
   return text.replace(/…(?:[ -]…)+/g, HIDE);
 }
 let asks = null;
-const usable = () => asks ||= open().filter(d => !d.el && !/ und |^(Meer salzig|Himmel blau|Flugzeug)$/.test(d.title) && d.title.length < 32).map(d => ({ d, f: blank(d) })).filter(x => (x.f.match(/…/g) || []).length < 3 && !/…:/.test(x.f) && x.f.replace(/…/g, '').length > 60);
+const askable = d => !d.el && !/ und |^(Meer salzig|Himmel blau|Flugzeug)$/.test(d.title) && d.title.length < 32, gapped = d => d.gap ??= blank(d);
+// Vorbereiten in kleinen Häppchen, damit Tippen und Scrollen auf dem Handy nie stocken. all = auch, was nur der Chat braucht
+function* chores(all) {
+  open(); yield;
+  for (const d of open()) if (askable(d)) { gapped(d); yield; }
+  usable(); yield;
+  if (!all) return;
+  for (const d of open()) { d.body; yield; }
+  ownTips(['zell'], 0); yield; solved('Was ist eine Zelle?'); yield;
+  const list = []; for (const x of deeps().all.values()) { list.push(...satzteile(x)); yield; }
+  full ||= list;
+}
+function prepare(all, then) {
+  const jobs = chores(all), step = () => { const end = performance.now() + 6; while (performance.now() < end) if (jobs.next().done) return then?.(); setTimeout(step, 4); };
+  step();
+}
+const usable = () => asks ||= open().filter(askable).map(d => ({ d, f: gapped(d) })).filter(x => (x.f.match(/…/g) || []).length < 3 && !/…:/.test(x.f) && x.f.replace(/…/g, '').length > 60);
 const mixed = list => { list = [...list]; for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
 function others(d) {
   const low = fold(d.text + ' ' + d.note);
@@ -580,6 +596,7 @@ function quick(q, level) {
     const f = fold(q), he = /\b(er|sie|ihn|ihm|ihr|sein|seine|ihre)\b/i;
     if (he.test(f) && f.split(/\s+/).length < 9 && /^(und )?(was|wie|wer|wann|wo|warum|wieso|woher|womit|wofuer|welche\w*)\b/.test(f) && !lookup(q).length) { const r = Fakten.find(f.replace(he, who.name)); if (r?.who) return quick(f.replace(he, who.name), level); person = who; return { html: `<p>Zu <b>${esc(who.name)}</b>:</p>`, online: () => online(who.src, keysOf(q), { src: who.src, ask: f }) }; }
   }
+  q = q.replace(/\bsqrt\s*(?=[(\d])/gi, '√');
   q = q.replace(/\bleite(?:t|n|st)?\b(.*)\bab\b/i, 'ableiten $1');
   q = q.replace(/^(?:was ist |wie (?:heisst|lautet|ist) )?(?:das |die )?(?:element|chemische |chemisches )?(?:symbol|abkürzung|zeichen) (?:von|für) (?=\p{Lu}\p{Ll}+[?. ]*$)/iu, '');
   const f = fold(q);
@@ -704,17 +721,17 @@ async function online(plain, keys, opt) {
 async function answer(q, level) { const a = quick(q, level); return a.html + (a.online ? await a.online() : ''); }
 
 async function ask(q) {
-  q = q.trim(); if (!q || busy) return;
-  busy = true; $('frage').value = '';
+  q = q.trim(); if (!q) return;
+  $('frage').value = '';
   say('me', `<p>${esc(q)}</p>`);
   let a;
   try { a = quick(q, window.levelNow?.()); } catch { a = { html: '<p>Da ist etwas schiefgelaufen. Frag mich bitte nochmals.</p>' }; }
   if (a.ok) window.burst?.($('askbot').querySelector('button'));
   say('bot' + (a.online ? ' wait' : ''), a.html + (a.online ? '<p class="load">Ich suche online weiter …</p>' : ''));
-  const show = () => { if (!$('v-fragen').hidden) $('chat').children[log.length - 2]?.scrollIntoView({ block: 'start' }); };
+  const at = log.length - 1, show = () => { if (!$('v-fragen').hidden && at === log.length - 1) $('chat').children[at - 1]?.scrollIntoView({ block: 'start' }); };
   show();
-  if (a.online) { const more = await a.online(); log[log.length - 1] = { who: 'bot', html: a.html + more }; draw(); if (!a.html) show(); }
-  busy = false;
+  // Inzwischen darf schon die nächste Frage kommen: Die Ergänzung landet bei ihrer eigenen Antwort
+  if (a.online) { const more = await a.online().catch(() => web(q)); log[at] = { who: 'bot', html: a.html + more }; draw(); if (!a.html) show(); }
 }
 $('askbot').onsubmit = e => { e.preventDefault(); $('frage').blur(); ask($('frage').value); };
 $('asks').innerHTML = START.map(q => `<button type="button">${q}</button>`).join('');
@@ -728,5 +745,5 @@ $('topics').addEventListener('toggle', e => {
   const box = e.target.querySelector('.chips'); if (!e.target.open || box.innerHTML) return;
   box.outerHTML = chips(open().filter(d => d.s === e.target.dataset.area && !d.el).map(d => d.title).sort((a, b) => a.localeCompare(b, 'de')));
 }, true);
-window.Bot = { ready: () => !!asks, deepTip, deepOf, deeps, solved, mention, draw, ask, answer, quick, open, usable, question, byTitle, area: s => AREA[s], color: s => COLOR[s] };
+window.Bot = { prepare, ready: () => !!asks, deepTip, deepOf, deeps, solved, mention, draw, ask, answer, quick, open, usable, question, byTitle, area: s => AREA[s], color: s => COLOR[s] };
 }

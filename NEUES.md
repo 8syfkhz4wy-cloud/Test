@@ -2,6 +2,16 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.16.0
+
+- **Rechner kann mehr:** Gleichungen dritten und vierten Grades wie x³ − x = 0, Gleichungen mit x im Nenner wie 3/(x + 1) = 2, Logarithmen zu jeder Basis und «sqrt(16)». Beim Ableiten kennt er die Produktregel und die Kettenregel für Klammern wie (3x + 1)⁴, beim Integrieren auch 1/x.
+- **Rechner schreibt richtig:** 2^3^2 erscheint als 2^(3²) statt als 2³², und = oder ≈ stimmt auch bei sehr grossen und kleinen Zahlen.
+- **Lernbot hört immer zu:** Du kannst schon die nächste Frage stellen, während er online noch sucht. Die Ergänzung landet bei der richtigen Antwort.
+- **Flüssiger am Handy:** Quiz und Lernbot bereiten sich in kleinen Schritten vor, das Tippen und Scrollen stockt nicht mehr. Bewegte Bilder ruhen, wenn du sie nicht siehst.
+- **Neuer Tag um Mitternacht:** Auch wenn die App offen bleibt, zählt die Aktivität zum richtigen Tag.
+- **Robuster:** Beschädigte Speicherdaten bringen keine Seite mehr zum Absturz, und beim Sudoku geht keine Spielzeit verloren.
+- **Aufgabe korrigiert:** Beim Ableiten gab es manchmal zweimal dieselbe Antwort.
+
 ## 1.15.0
 
 - **Neuer Bereich «Denken»:** Logik, Allgemeinbildung und Sudoku unter einem Knopf.

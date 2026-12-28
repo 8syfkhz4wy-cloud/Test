@@ -134,7 +134,7 @@ nav a{display:flex;align-items:center;gap:8px;font-size:16px;margin:8px 0;paddin
 .toast{bottom:24px}.tip{padding:28px}}
 @media(prefers-reduced-motion:no-preference){.stop circle{transition:fill .3s}.tip{transition:none}html{scroll-behavior:smooth}
 .sway{animation:sway 6s ease-in-out infinite alternate}@keyframes sway{from{rotate:-4deg}to{rotate:5deg}}
-.drift{animation:drift 60s linear infinite alternate}@keyframes drift{to{transform:translateX(160px)}}
+.ruht *{animation-play-state:paused!important}.drift{animation:drift 60s linear infinite alternate}@keyframes drift{to{transform:translateX(160px)}}
 .glint path{animation:glint 2.6s ease-in-out infinite alternate}.glint path:nth-child(2n){animation-delay:-1.3s}@keyframes glint{to{transform:translateX(16px);opacity:.45}}
 .enter .tip,.enter .exam,.enter .pick button{animation:up .5s both cubic-bezier(.2,.8,.3,1)}.enter .tip:nth-child(2),.enter .pick>:nth-child(2n){animation-delay:.07s}.enter .tip:nth-child(3){animation-delay:.14s}
 @keyframes up{from{opacity:0;transform:translateY(26px)}}
