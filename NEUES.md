@@ -2,6 +2,15 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.15.0
+
+- **Neuer Bereich «Denken»:** Logik, Allgemeinbildung und Sudoku unter einem Knopf.
+- **Logisch denken:** elf Arten von Rätseln mit je fünf Stufen: Zahlenreihen, Muster, Drehen und Falten, richtig schliessen, Wahrheit oder Lüge, Logikrätsel, Symbolwaage, Wortpaare, Denkfallen, Argumente prüfen und Knobelaufgaben. Drei richtige in Folge bringen dich eine Stufe weiter.
+- **Immer mit Lösungsweg:** Nach jeder Antwort siehst du, wie man darauf kommt. Zu jeder Art gibt es Tipps, wie du vorgehst, dazu sechs Werkzeuge für jedes Problem.
+- **Allgemeinbildung:** 237 Fragen zu Schweiz, Welt, Geschichte, Politik, Kunst, Literatur, Technik, Natur, Geld, Religionen und Medien, jede mit Erklärung. Dazu alle Hauptstädte und Kantone. Was du falsch hast, kommt am nächsten Tag wieder.
+- **Jeden Tag auf der Startseite:** ein Rätsel des Tages und fünf Fragen, zusammen rund vier Minuten.
+- **Lernbot:** kennt jetzt «Gib mir ein Rätsel» und «Allgemeinbildung».
+
 ## 1.14.0
 
 - **Formeln, schön gesetzt:** 468 Formeln und Baupläne mit richtigen Brüchen, Wurzeln und Integralen, jede mit einem Satz dazu. Sie stehen im Kapitel und pro Fach in einer Formelsammlung auf einer Seite. In den Sprachen sind es Baupläne für Zeiten und Sätze.

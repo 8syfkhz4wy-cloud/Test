@@ -35,8 +35,9 @@ const given = (s, d) => { const v = (db.a[d] || {})[s]; return typeof v === 'num
 
 // Speicher: a = Antworten pro Tag, act = aktive Tage, fav = gemerkt, bad = nochmals üben, ex = Prüfungen
 const KEY = 'gipfelroute';
-let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name: '', quiz: null, jar: [], karten: {}, zuletzt: '' }; // ok = sitzt, jar = Mutglas, karten = Lernkarten, zuletzt = gelesenes Kapitel
+let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name: '', quiz: null, jar: [], karten: {}, zuletzt: '', denk: Denken.leer() }; // ok = sitzt, jar = Mutglas, karten = Lernkarten, zuletzt = gelesenes Kapitel, denk = Logik und Allgemeinbildung
 try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+if (!db.denk?.w) db.denk = Denken.leer();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
 // Ab dem dritten Schuljahr (August 2028) automatisch Matura-Stoff, von Hand umstellbar
@@ -142,6 +143,7 @@ function drawToday() {
     return `<article class="fact" style="background-color:var(--${c})"><p class="sub">${l}</p><h3>Wusstest du?</h3><p>${nb(t)}</p>${wikiLink(src)}</article>`;
   }).join('');
   if (auf?.day !== day) { auf = new Set(ALL.filter(s => !got[s]).slice(0, 1)); auf.day = day; }
+  $('kopf').hidden = day !== now; $('kopf').innerHTML = Denken.tages();
   $('today').innerHTML = ALL.map((s, n) => card(s, got[s] ? got[s].i : tipIndex(s, day), got[s]?.k, 'today', [...ALL.slice(n + 1), ...ALL.slice(0, n)].find(x => !got[x]))).join('');
 }
 
@@ -270,12 +272,12 @@ $('draw').onclick = () => {
 
 // Alte Adresse #wissen weiterhin öffnen
 if (location.hash === '#wissen') location.replace('#quiz');
-const VIEWS = { heute: drawToday, lernen: Lernen.drawTheory, karten: Lernen.drawCards, quiz: () => { drawQuiz(); drawList(); }, fragen: () => Bot.draw(), style: drawStyle, pruefungen: drawExams, mental: drawMental, sudoku: () => Sudoku.draw() };
+const VIEWS = { heute: drawToday, lernen: Lernen.drawTheory, karten: Lernen.drawCards, quiz: () => { drawQuiz(); drawList(); }, fragen: () => Bot.draw(), style: drawStyle, pruefungen: drawExams, mental: drawMental, denken: Denken.drawDenken, welt: Denken.drawWelt, sudoku: () => Sudoku.draw() };
 const view = () => { const v = location.hash.slice(1).split('/')[0]; return VIEWS[v] ? v : 'heute'; };
 function show() {
   const v = view();
   for (const k in VIEWS) $('v-' + k).hidden = k !== v;
-  document.querySelectorAll('nav a').forEach(a => a.hash === (['karten', 'quiz'].includes(v) ? '#lernen' : '#' + v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('nav a').forEach(a => a.hash === (['karten', 'quiz'].includes(v) ? '#lernen' : ['welt', 'sudoku'].includes(v) ? '#denken' : '#' + v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('.bit').forEach(b => b.remove());
   if (v !== 'mental') stop();
   VIEWS[v]();
@@ -393,7 +395,7 @@ const plain = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const only = (x, ok) => Object.fromEntries(Object.keys(plain(x)).filter(ok).map(k => [k, 1]));
 // Fremde oder beschädigte Dateien: nur übernehmen, was die App wirklich kennt
 function tidy(x) {
-  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), karten: Lernen.clean(x.karten), zuletzt: Lernen.last(x.zuletzt), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
+  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), karten: Lernen.clean(x.karten), zuletzt: Lernen.last(x.zuletzt), denk: Denken.clean(x.denk), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
   n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: 'e' + Date.now() + i, s: e.s, t: String(e.t).slice(0, 80), d: e.d }));
   n.jar = (Array.isArray(x.jar) ? x.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
   for (const d of Object.keys(plain(x.a)).filter(k => /^\d+$/.test(k))) for (const s of ALL) {
@@ -439,6 +441,7 @@ addEventListener('hashchange', e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== now) { now = day = today(); show(); } });
 
 Lernen.init({ db: () => db, save, active, today, burst, quiz: s => SUBJECTS.includes(s) });
+Denken.init({ db: () => db, save, today });
 show();
 navigator.storage?.persist?.().catch(() => {}); // Browser bitten, den Lernstand nicht aufzuräumen
 if ('serviceWorker' in navigator) try {

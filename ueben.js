@@ -653,9 +653,12 @@ function quellen(s, n) {
 }
 
 // ---- Bedienung ---- stand[«fach/kapitel» oder «fach»] = laufende Aufgabe
-const stand = {}, zuletzt = {};
+// EIGEN[Bereich] liefert Aufgaben ausserhalb der Fächer (denken.js): neu(k, alte), kopf(k, a), fertig(k, gut, a), schluss(k)
+const stand = {}, zuletzt = {}, EIGEN = {};
 function neu(key) {
-  const [s, k] = key.split('/'), old = stand[key], seen = zuletzt[key] ||= [];
+  const [s, k] = key.split('/'), old = stand[key], e = EIGEN[s];
+  if (e) { const x = e.neu(k, old), l = x?.o && mix([...new Set(x.o)]); return stand[key] = { x, e, nr: (old?.nr || 0) + 1, folge: old?.folge || 0, gut: old?.gut || 0, tipp: 0, wahl: l && (x.letzte ? [...l.filter(o => o !== x.letzte), x.letzte] : l), text: '', wert: '' }; }
+  const seen = zuletzt[key] ||= [];
   for (let i = 0; i < 40; i++) {
     const m = k == null ? R(0, Lernen.book()[s].all.length - 1) : Number(k), g = pick(quellen(s, m)); if (i < 20 && g === old?.g) continue;
     const x = g(); if (!x || i < 20 && seen.includes(x.q + (x.a ?? x.t ?? x.o[0]))) continue;
@@ -690,21 +693,23 @@ function pruef(x, t) {
 }
 const OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 5L19 6"/></svg>', NO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 function inhalt(key) {
-  const a = stand[key] || neu(key), { x } = a, c = kapitel(key.split('/')[0], a.n), rest = x.s.length - a.tipp;
+  const a = stand[key] || neu(key), { x, e } = a, k = key.split('/')[1]; if (!x) return e.schluss(k);
+  const c = !e && kapitel(key.split('/')[0], a.n), rest = x.s.length - a.tipp;
   const id = 'eingabe-' + key.replace('/', '-');
-  return `<p class="sub">Aufgabe ${a.nr}${a.folge > 1 ? `, ${a.folge} in Folge richtig` : ''}${key.includes('/') ? '' : `. Kapitel: <a href="#lernen/${c.s}/${c.n + 1}">${esc(c.t)}</a>`}</p>
-<p class="frage" tabindex="-1">${satz(x.q, x)}</p>${x.c ? `<pre tabindex="0" role="group" aria-label="Programm">${esc(x.c)}</pre>` : ''}${x.f ? `<svg viewBox="0 0 340 ${x.f[0]}" role="img" aria-label="Grafik zur Aufgabe" fill="none" stroke-linecap="round" stroke-linejoin="round">${x.f[1]()}</svg>` : ''}
-${x.o ? `<div class="wahl${x.gross ? ' gross' : ''}" role="group" aria-label="Antworten">${a.wahl.map((o, i) => `<button type="button" data-antwort="${i}"${a.fertig ? ` disabled class="${o === x.o[0] ? 'ja' : i === a.klick ? 'nein' : ''}"` : ''}>${a.fertig && o === x.o[0] ? OK : a.fertig && i === a.klick ? NO : ''}<span>${satz(o, x)}</span></button>`).join('')}</div>`
+  return `<p class="sub">${e ? e.kopf(k, a) : `Aufgabe ${a.nr}${a.folge > 1 ? `, ${a.folge} in Folge richtig` : ''}${key.includes('/') ? '' : `. Kapitel: <a href="#lernen/${c.s}/${c.n + 1}">${esc(c.t)}</a>`}`}</p>
+<p class="frage" tabindex="-1">${satz(x.q, x)}</p>${x.c ? `<pre tabindex="0" role="group" aria-label="Programm">${esc(x.c)}</pre>` : ''}${x.f ? `<svg viewBox="0 0 340 ${x.f[0]}" role="img" aria-label="${x.alt ? esc(x.alt) : 'Grafik zur Aufgabe'}" fill="none" stroke-linecap="round" stroke-linejoin="round">${x.f[1]()}</svg>` : ''}${x.l ? `<ul class="hinweise">${x.l.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}
+${x.o ? `<div class="wahl${x.gross ? ' gross' : ''}${x.svg ? ' bilder' : ''}" role="group" aria-label="Antworten">${a.wahl.map((o, i) => `<button type="button" data-antwort="${i}"${a.fertig ? ` disabled class="${o === x.o[0] ? 'ja' : i === a.klick ? 'nein' : ''}"` : ''}>${a.fertig && o === x.o[0] ? OK : a.fertig && i === a.klick ? NO : ''}${x.svg ? `${x.svg(o)}<span class="hid">${esc(x.name ? x.name(o) : o)}</span>` : `<span>${satz(o, x)}</span>`}</button>`).join('')}</div>`
     : `<div class="ein"><label for="${id}">Deine Antwort${x.u ? ` in ${esc(x.u).replace(/^\. /, '')}` : ''}</label><div>${x.a != null ? '<button type="button" class="line" data-minus aria-label="Vorzeichen wechseln">±</button>' : ''}<input id="${id}" type="text" inputmode="${x.t && !/^[01]+$/.test(x.t[0]) || x.br ? 'text' : 'decimal'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${esc(a.wert)}"${a.fertig ? ' readonly' : ''}>${a.fertig ? '' : '<button class="main">Prüfen</button>'}</div>${x.a != null && !glatt(x.a) && !a.fertig ? '<small>Drei Ziffern genügen, zum Beispiel 12.3 oder 0.456.</small>' : ''}</div>`}
-<div class="urteil" aria-live="polite">${a.text ? `<p class="${a.fertig === 1 ? 'ja' : 'nein'}">${a.fertig === 1 ? OK : a.fertig ? '' : NO}<span>${a.text}</span></p>` : ''}</div>
+<div class="urteil" aria-live="polite">${a.text ? `<p class="${a.fertig === 1 ? 'ja' : 'nein'}">${a.fertig === 1 ? OK : a.fertig || a.hilfe ? '' : NO}<span>${a.text}</span></p>` : ''}</div>
 ${a.tipp ? `<ol class="weg">${x.s.slice(0, a.tipp).map(t => `<li>${satz(t, x)}</li>`).join('')}</ol>` : ''}
-<div class="row">${a.fertig ? '<button type="button" class="main" data-neu>Nächste Aufgabe</button>' : `${x.o ? '' : `<button type="button" class="line" data-tipp>${rest > 1 ? 'Tipp' : 'Lösung zeigen'}</button>`}<button type="button" class="quiet" data-neu>Andere Aufgabe</button>`}</div>`;
+<div class="row">${a.fertig ? `<button type="button" class="main" data-neu>${x.tag ? 'Weiter' : 'Nächste Aufgabe'}</button>` : `${x.o ? x.h && !a.hilfe ? '<button type="button" class="line" data-tipp>Tipp</button>' : '' : `<button type="button" class="line" data-tipp>${rest > 1 ? 'Tipp' : 'Lösung zeigen'}</button>`}${x.tag ? '' : '<button type="button" class="quiet" data-neu>Andere Aufgabe</button>'}`}</div>`;
 }
 const block = key => `<form class="aufgabe" data-aufgabe="${key}" novalidate>${inhalt(key)}</form>`;
 const zeig = (f, wo) => { f.innerHTML = inhalt(f.dataset.aufgabe); const el = wo && f.querySelector(wo); if (el) el.focus({ preventScroll: true }); };
 function fertig(f, a, gut) {
   a.fertig = gut ? 1 : 2; a.tipp = a.x.s.length; a.folge = gut ? a.folge + 1 : 0; a.gut += gut ? 1 : 0;
   a.text = gut ? pick(['Richtig!', 'Genau!', 'Stimmt!', 'Sehr gut!']) + (a.x.o ? '' : ` ${satz(loesung(a.x), a.x)}`) : a.x.o ? 'Das war es nicht. Die richtige Antwort ist markiert.' : `Lösung: ${satz(loesung(a.x), a.x)}`;
+  if (a.e) a.text += a.e.fertig(f.dataset.aufgabe.split('/')[1], gut, a);
   Ueben.melden?.(); zeig(f, '[data-neu]'); if (gut) burst(f.querySelector('.urteil'));
 }
 document.addEventListener('submit', e => {
@@ -719,8 +724,9 @@ document.addEventListener('click', e => {
   const f = b.closest('form'), key = f.dataset.aufgabe, a = stand[key], d = b.dataset, inp = f.querySelector('input'); if (inp) a.wert = inp.value;
   if ('minus' in d) { if (!a.fertig) { inp.value = a.wert = /^\s*[-−]/.test(a.wert) ? a.wert.replace(/^\s*[-−]/, '') : '−' + a.wert; inp.focus({ preventScroll: true }); } }
   else if (d.antwort && !a.fertig) { a.klick = Number(d.antwort); fertig(f, a, a.wahl[a.klick] === a.x.o[0]); }
+  else if ('tipp' in d && a.x.o) { a.hilfe = 1; a.text = satz(a.x.h, a.x); zeig(f, '[data-antwort]'); }
   else if ('tipp' in d) { a.tipp++; if (a.tipp >= a.x.s.length) { fertig(f, a, false); } else { a.text = ''; zeig(f, '[data-tipp]'); } }
   else if ('neu' in d) { neu(key); zeig(f, '.frage'); const y = f.getBoundingClientRect().top; if (y < 0 || y > innerHeight * .7) f.scrollIntoView({ block: 'start' }); }
 });
-window.Ueben = { GEN, quellen, formeln, block, pruef, loesung, satz, stand };
+window.Ueben = { EIGEN, neu, GEN, quellen, formeln, block, pruef, loesung, satz, stand };
 }

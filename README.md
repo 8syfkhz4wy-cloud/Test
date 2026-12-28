@@ -9,7 +9,10 @@ Lern-App fürs Gymnasium (Schweiz), vom 1. Jahr bis zur Matura. Animierter Look 
 - **Style:** Modetrends, Beauty und Styling
 - **Prüfungen:** Countdown, Lernplan und direkt üben, auch langfristig für die Matura
 - **Mental:** Atemübung, Blackout-Plan, Übungen zu Resilienz, Mut und Selbstbewusstsein, Mutglas
-- **Sudoku:** drei Stufen, Notizen, Tipps; jedes Rätsel hat genau eine Lösung (`sudoku.js`)
+- **Denken:** drei Teile unter einem Knopf.
+  - *Logik* (`denken.js`): elf Arten von Rätseln mit je fünf Stufen, dazu «Gemischt trainieren» und das Rätsel des Tages. Zahlenreihen, Muster, Figuren, Schlüsse, Lügenrätsel, Logikrätsel und Symbolwaage entstehen immer neu und werden durchgerechnet, bis genau eine Lösung bleibt.
+  - *Wissen*: 237 Fragen zur Allgemeinbildung aus elf Gebieten, dazu Hauptstädte und Kantone. Jeden Tag fünf Fragen, Falsches kommt am nächsten Tag wieder.
+  - *Sudoku* (`sudoku.js`): drei Stufen, Notizen, Tipps; jedes Rätsel hat genau eine Lösung
 
 Es gibt zwei Niveaus: Grundlagen und Matura-Stoff. Ab August 2028 wechselt die App von selbst, unter «Heute» lässt es sich jederzeit umstellen.
 
@@ -48,6 +51,8 @@ Die App startet immer aus dem Speicher des Geräts (`sw.js`). Neue Versionen lä
 | `formelblatt.js` | Formeln und Baupläne pro Kapitel: Name, Formel, Erklärung |
 | `labor.js` | Grafiken mit Schiebereglern pro Kapitel |
 | `ueben.js` | Aufgaben mit immer neuen Zahlen und Beispielen, dazu Aufgaben aus Formeln, Grafiken und Karten |
+| `denkfragen.js` | Wortpaare, Denkfallen, Argumente und Knobelaufgaben: `Stufe Frage, richtig, falsch, falsch, Erklärung`. Der Stand hängt an der Frage |
+| `weltwissen.js` | Allgemeinbildung pro Gebiet: `Frage, richtig, falsch, falsch, Erklärung`. Der Stand hängt an der Frage |
 | `wusstest.js` | «Wusstest du?», ein Eintrag pro Tag |
 | `tips-style.js` | Mode, Beauty, Styling mit Quellen (Trends pro Saison erneuern) |
 | `quellen.js` | Artikel zum Nachschlagen für die übrigen Fächer, gleiche Reihenfolge wie die Tipps |

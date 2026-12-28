@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Brain &amp; Beauty</title>
-<meta name="claude:search" content="Tägliche Lern-App auf Deutsch fürs Gymnasium bis zur Matura: jeden Tag je ein Tipp mit Quizfrage zu Mathematik, Chemie, Biologie, Physik, Informatik und mentaler Stärke, mit Links zum Nachschlagen, dazu «Wusstest du?» und ein Lernbot, der online Erklärungen findet. Dazu Quizrunden, Prüfungsplaner, Atemübung und Tipps zu Mode, Beauty und Styling und ein Sudoku. Animierte Küstenstrasse mit Palmen im pinken Sonnenuntergang.">
+<meta name="claude:search" content="Tägliche Lern-App auf Deutsch fürs Gymnasium bis zur Matura: jeden Tag je ein Tipp mit Quizfrage zu Mathematik, Chemie, Biologie, Physik, Informatik und mentaler Stärke, mit Links zum Nachschlagen, dazu «Wusstest du?» und ein Lernbot, der online Erklärungen findet. Dazu Quizrunden, Prüfungsplaner, Atemübung und Tipps zu Mode, Beauty und Styling. Neu mit Denktraining: Logikrätsel, Rätsel des Tages, Allgemeinbildung und Sudoku. Animierte Küstenstrasse mit Palmen im pinken Sonnenuntergang.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2a0f3d">
 <meta name="robots" content="noindex">
@@ -23,7 +23,7 @@
 <a href="#style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 3 6l2 5 2-1v11h10V10l2 1 2-5-6-3a3 3 0 0 1-6 0z"/></svg>Style</a>
 <a href="#pruefungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Prüfung</a>
 <a href="#mental"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C7 16 3 13 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 13 17 16 12 20z"/></svg>Mental</a>
-<a href="#sudoku"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/></svg>Sudoku</a>
+<a href="#denken"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19h6M10 22h4M12 2a7 7 0 0 0-4.500 12.300C8.500 15.200 9 16 9 17h6c0-1 .5-1.800 1.500-2.700A7 7 0 0 0 12 2z"/></svg>Denken</a>
 </nav>
 
 <main>
@@ -48,6 +48,7 @@
 <div class="hinweis"><a class="soon" id="soon" href="#pruefungen" hidden></a><a class="soon" id="due" href="#karten" hidden></a></div>
 <div class="days"><h2 id="dayname"></h2><div><button class="arrow" id="prev" aria-label="Einen Tag zurück">‹</button><button class="arrow" id="next" aria-label="Einen Tag vor">›</button></div></div>
 <div class="facts" id="facts"></div>
+<div class="kaps" id="kopf"></div>
 <div class="tips today" id="today"></div>
 <details class="panel" id="einst"><summary><h2>Einstellungen und Sicherung</h2></summary><div class="set"><label for="name2">Mein Name<input id="name2" maxlength="20" autocomplete="given-name"></label><label for="stufe">Mein Niveau<select id="stufe"><option value="0">Grundlagen (1. und 2. Jahr)</option><option value="1">Matura-Stoff (ab 3. Jahr)</option></select></label></div>
 <div class="safe"><h3>Lernstand sichern</h3><p>Alles liegt nur auf diesem Gerät. Löschst du die App vom Home-Bildschirm oder bekommst du ein neues Handy, ist es weg. Speichere darum ab und zu eine Sicherung.</p><div class="row"><button class="line" id="backup">Sicherung speichern</button><button class="line" id="load">Sicherung laden</button><input type="file" id="restore" accept=".txt,.json,text/plain,application/json" hidden aria-label="Sicherung auswählen"></div></div></details>
@@ -115,7 +116,16 @@
 <div><h2>Nachher</h2><ol><li>Pause machen, Antworten nicht endlos vergleichen.</li><li>Fehler einteilen: nicht gewusst, falsch verstanden, flüchtig.</li><li>Einen Punkt für das nächste Mal festlegen.</li><li>Auch festhalten, was gut lief.</li></ol></div></div>
 <p class="lead" style="margin-top:36px;color:var(--ink)">Wenn Prüfungsangst dich oft plagt oder dir den Schlaf nimmt, sprich mit jemandem, dem du vertraust, oder mit der Beratung an deiner Schule. Bei Pro Juventute kannst du rund um die Uhr gratis und vertraulich anrufen oder schreiben: <a href="tel:147" style="color:inherit;font-weight:700">147</a>.</p></div>
 </section>
+<section id="v-denken" class="band" hidden>
+<div class="seg" role="group" aria-label="Denkart"><a href="#denken" aria-current="true">Logik</a><a href="#welt">Wissen</a><a href="#sudoku">Sudoku</a></div>
+<div id="denkbox"></div>
+</section>
+<section id="v-welt" class="band" hidden>
+<div class="seg" role="group" aria-label="Denkart"><a href="#denken">Logik</a><a href="#welt" aria-current="true">Wissen</a><a href="#sudoku">Sudoku</a></div>
+<div id="weltbox"></div>
+</section>
 <section id="v-sudoku" class="band" hidden>
+<div class="seg" role="group" aria-label="Denkart"><a href="#denken">Logik</a><a href="#welt">Wissen</a><a href="#sudoku" aria-current="true">Sudoku</a></div>
 <h1>Sudoku</h1><p class="lead">Gute Pause zwischen zwei Lernblöcken. Jede Zeile, jede Spalte und jeder Block enthält die Zahlen 1 bis 9 genau einmal.</p>
 <div class="su">
 <div class="grid" id="grid" role="group" aria-label="Sudoku-Feld"></div>
@@ -168,6 +178,9 @@
 <script src="sprachen.js"></script>
 <script src="fakten.js"></script>
 <script src="bot.js"></script>
+<script src="denkfragen.js"></script>
+<script src="weltwissen.js"></script>
+<script src="denken.js"></script>
 <script src="sudoku.js"></script>
 <script src="app.js"></script>
 </body>
