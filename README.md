@@ -8,7 +8,7 @@ Lern-App fürs Gymnasium (Schweiz), vom 1. Jahr bis zur Matura. Animierter Look 
 - **Fragen:** Lernbot (`bot.js`). Antwortet sofort und offline aus `wissen.js`, `wissen-natur.js` und `wissen-faecher.js` (1233 Begriffe aus 12 Gebieten, 118 Elemente). Jeder Begriff hat in `tiefe-natur.js` oder `tiefe-faecher.js` eine Vertiefung, die wichtigsten auch auf Uni-Niveau («Weiter gedacht»). Er stellt offene Prüfungsfragen mit Lösung, vergleicht Begriffe, erkennt Tippfehler, fragt ab, gibt Lernhilfe und sucht bei Wikipedia die passende Stelle im Artikel. `rechner.js`, `algebra.js` und `formeln.js` rechnen mit Rechenweg: Einheiten, Brüche, Prozente, Dreisatz, Terme, Gleichungen, Geraden, Ableitungen, Integrale, Statistik, Textaufgaben mit Formeln, Geometrie, Zahlensysteme und Vektoren. `algebra.js` stellt auch Übungsaufgaben mit neuen Zahlen. `formeln.js` stellt auch Formeln um und erkennt bekannte Formeln. `fakten.js` beantwortet kurze Fragen direkt (Wer, Wann, Wie viele, Wie heiss) mit rund 650 Einträgen zu Personen, Werken, Stoffen, Bergen und Planeten und versteht einfaches Schweizerdeutsch. Dazu Reaktionsgleichungen, Atombau, Hauptstädte, Kantone, Orte und Verbformen. Kein Sprachmodell, kein Schlüssel nötig. Bei Notlagen verweist er auf 147.
 - **Style:** Modetrends, Beauty und Styling
 - **Prüfungen:** Countdown, Lernplan und direkt üben, auch langfristig für die Matura
-- **Mental:** Atemübung, Blackout-Plan, Übungen zu Resilienz, Mut und Selbstbewusstsein, Mutglas
+- **Mental:** drei Atemübungen, acht geführte Entspannungsübungen mit Vorlesen, Stress-Check mit Verlauf, Sorgen sortieren, Blackout-Plan, Übungen zu Resilienz, Mut und Selbstbewusstsein, Mutglas
 - **Denken:** drei Teile unter einem Knopf.
   - *Logik* (`denken.js`): elf Arten von Rätseln mit je fünf Stufen, dazu «Gemischt trainieren» und das Rätsel des Tages. Zahlenreihen, Muster, Figuren, Schlüsse, Lügenrätsel, Logikrätsel und Symbolwaage entstehen immer neu und werden durchgerechnet, bis genau eine Lösung bleibt.
   - *Wissen*: 237 Fragen zur Allgemeinbildung aus elf Gebieten, dazu Hauptstädte und Kantone. Jeden Tag fünf Fragen, Falsches kommt am nächsten Tag wieder.
@@ -37,6 +37,7 @@ Die App startet immer aus dem Speicher des Geräts (`sw.js`). Neue Versionen lä
 | `tips.js` | Grundlagen und Mental-Tipps |
 | `tips-matura.js` | Matura-Stoff und Quizfragen zu Mental |
 | `tips-informatik.js` | Informatik, beide Niveaus, mit Quellen |
+| `ruhe.js` | Stress und Entspannung: Tipps (hängen an Mental an), geführte Übungen, Stress-Check |
 | `tips-staerke.js` | Resilienz, Mut, Selbstbewusstsein (hängt an Mental an) |
 | `wissen.js`, `wissen-natur.js`, `wissen-faecher.js` | Nachschlagewerk des Lernbots: `Titel;Suchwörter, Erklärung, Merke, Artikel` |
 | `tiefe-natur.js`, `tiefe-faecher.js` | Vertiefung zu den Begriffen, Zuordnung über den Titel: `Titel, Zusammenhang, Beispiel, Typischer Fehler, Prüfungsfrage, Lösung, Tipps, Weiter gedacht`; am Schluss «Warum das wirkt» zu den Mental-Tipps |

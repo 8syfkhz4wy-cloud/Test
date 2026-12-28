@@ -274,3 +274,23 @@ a.heute{text-decoration:none}#denkbox .heute,#weltbox .heute{margin-top:12px}.ka
 #denkbox .jetzt,#weltbox .jetzt{margin-top:22px}#denkbox .stufen+.jetzt{margin-top:14px}.aufgabe a.main{color:#2b0b33;text-decoration:none}.aufgabe a.line{color:inherit;text-decoration:none}
 .wahl button.ja svg{color:var(--dark)}.wahl.bilder button.ja{background:var(--bg);color:var(--biologie)}.wahl.bilder button.ja svg{color:var(--biologie)}
 .weg li:only-child{list-style:none;margin-left:-1.4em}.aufgabe .row>.quiet:first-child{margin-left:-10px}
+
+/* Stress und Entspannung */
+#atemart{margin-top:16px}#atemart button{border-color:var(--dark);min-height:44px}#atemart [aria-pressed=true]{background:var(--dark);color:#fff}
+.sprung{margin-top:18px;display:flex;flex-wrap:wrap;gap:0 16px;align-items:center}.sprung a{color:inherit;font-weight:700;display:inline-block;padding-block:10px}
+#uebungen button{grid-template-columns:1fr}
+.stressband{background:var(--hill)}.stressband .lead{color:#fff}.stressband>*{max-width:1160px;margin-inline:auto}.stressin{display:grid;gap:44px}.stressin>div{min-width:0}
+.stressband h3{font-size:20px;margin-bottom:10px}.stressband p a,.stressband li a{color:inherit;font-weight:700}
+#stressform input[type=range]{width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;accent-color:var(--matura);cursor:pointer;touch-action:pan-y}#stresswert{font-weight:700;color:var(--matura)}
+#stressrat{background:var(--matura);color:var(--dark);border-radius:20px;padding:20px;margin-top:20px;display:grid;gap:12px}#stressrat .main{background:var(--dark);color:#fff}#stressrat .line{border-color:var(--dark)}#stressrat[hidden]{display:none}
+#stressverlauf{margin-top:28px}.tage{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;align-items:end;height:118px}.tage span{display:grid;justify-items:center;gap:3px;font-size:13px}.tage b{font-weight:700}.tage i{width:100%;max-width:22px;border-radius:4px 4px 0 0;background:var(--matura)}.tage .leer{height:2px;background:#ffffff59}.tage small{font-size:12px}
+#sorgen{display:grid;gap:22px;margin-top:22px}#sorgen[hidden]{display:none}#sorgen ul{list-style:none;margin:0;padding:0}#sorgen li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid #ffffff40}#sorgen span{overflow-wrap:anywhere;min-width:0}#sorgen button{flex:none}
+.kunde{margin-top:44px!important}.stressband>.kunde{margin-inline:auto!important}.kunde h2{margin-bottom:12px}.kunde details{border-top:1px solid #ffffff40}.kunde summary{padding:14px 0;font:700 20px/1.2 Gabarito,sans-serif}.kunde details>:not(summary){max-width:68ch;margin:0 0 14px}.kunde ul,.kunde ol{padding-left:1.3em;display:grid;gap:8px}
+#ruhe{border:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;box-sizing:border-box;padding:calc(20px + env(safe-area-inset-top,0px)) var(--gut) calc(20px + env(safe-area-inset-bottom,0px));background:var(--ton);color:var(--dark)}#ruhe[open]{display:grid;grid-template-rows:auto 1fr auto;gap:16px}
+#ruhe .oben{display:flex;justify-content:space-between;align-items:center;gap:12px}#ruhe .line{border-color:var(--dark);color:var(--dark)}#ruhe [aria-pressed=true]{background:var(--dark);color:#fff}#ruhe .main{background:var(--dark);color:#fff;min-width:110px}#ruhe button:disabled{opacity:.4}
+#ruhe .mitte{display:grid;place-items:center;position:relative;overflow:hidden}#ruhetext{position:relative;max-width:24ch;text-align:center;font:700 clamp(24px,6vw,40px)/1.3 Gabarito,sans-serif;text-wrap:balance}.puls{position:absolute;width:min(92vw,54vh);aspect-ratio:1;border-radius:50%;background:#ffffff4d}
+#ruhe .unten{display:grid;gap:10px;justify-items:center;text-align:center}#ruhe .bar{width:100%;max-width:520px}#ruhe .row{justify-content:center}
+@media(prefers-reduced-motion:no-preference){.puls{animation:puls 5s ease-in-out infinite alternate}@keyframes puls{from{transform:scale(.8)}to{transform:scale(1)}}}
+@media(min-width:900px){.stressin{grid-template-columns:1fr 1fr}#sorgen{grid-template-columns:1fr 1fr}#uebungen{grid-template-columns:repeat(4,1fr)}}
+@media(max-height:480px){#ruhe[open]{gap:8px;padding-block:10px}#ruhetext{font-size:20px;max-width:46ch}}
+#uebungen button{align-content:center}@media(max-width:899px){#entspannen,#stressteil,#stark{scroll-margin-top:-80px}}@media(max-width:420px){#ruhe .row{gap:6px}#ruhe .row .line{padding-inline:12px}#ruhe .main{min-width:92px;padding-inline:14px}}

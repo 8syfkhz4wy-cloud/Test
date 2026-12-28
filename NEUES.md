@@ -2,6 +2,16 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.17.0
+
+- **Entspannen:** acht geführte Übungen unter Mental, von «Muskeln lösen» über «Dein Ruheort» bis «Einschlafen». Jede läuft Schritt für Schritt, auf Wunsch mit Vorlesen, damit du die Augen schliessen kannst.
+- **Stress abbauen:** Trag ein, wie gestresst du bist und was drückt. Du bekommst einen passenden Tipp und siehst deine letzten 14 Tage.
+- **Kopf leeren:** Schreib auf, was dich stresst, und sortier es: Was kannst du ändern, was lässt du los?
+- **Stress verstehen:** was im Körper passiert, woran du Stress merkst, drei Hebel dagegen und wann du dir Hilfe holst.
+- **Drei Atemübungen:** Ruhig, Viereck und Seufzer.
+- **Zwölf neue Mental-Tipps** zu Stress und Entspannung, mit Quizfrage und Grund aus der Forschung.
+- **Lernbot:** Bei «Ich bin gestresst» führt er dich direkt zur passenden Übung.
+
 ## 1.16.0
 
 - **Rechner kann mehr:** Gleichungen dritten und vierten Grades wie x³ − x = 0, Gleichungen mit x im Nenner wie 3/(x + 1) = 2, Logarithmen zu jeder Basis und «sqrt(16)». Beim Ableiten kennt er die Produktregel und die Kettenregel für Klammern wie (3x + 1)⁴, beim Integrieren auch 1/x.

@@ -36,7 +36,7 @@ const given = (s, d) => { const v = (db.a[d] || {})[s]; return typeof v === 'num
 
 // Speicher: a = Antworten pro Tag, act = aktive Tage, fav = gemerkt, bad = nochmals üben, ex = Prüfungen
 const KEY = 'gipfelroute';
-let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name: '', quiz: null, jar: [], karten: {}, zuletzt: '', denk: Denken.leer() }; // ok = sitzt, jar = Mutglas, karten = Lernkarten, zuletzt = gelesenes Kapitel, denk = Logik und Allgemeinbildung
+let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name: '', quiz: null, jar: [], stress: {}, sorgen: [], karten: {}, zuletzt: '', denk: Denken.leer() }; // ok = sitzt, jar = Mutglas, stress = Stress-Check pro Tag, sorgen = Kopf leeren, karten = Lernkarten, zuletzt = gelesenes Kapitel, denk = Logik und Allgemeinbildung
 // Nur Werte in der erwarteten Form übernehmen, sonst bringt ein beschädigter Eintrag ganze Seiten zum Absturz
 const form = x => Array.isArray(x) ? 'liste' : x === null ? 'leer' : typeof x;
 const passt = (soll, x) => Object.fromEntries(Object.entries(form(x) === 'object' ? x : {}).filter(([k, v]) => !(k in soll) || soll[k] === null || form(v) === form(soll[k])));
@@ -254,10 +254,10 @@ const drawStyle = () => {
 };
 let mentalFilter = 'Resilienz';
 function drawMental() {
-  $('mentalchips').innerHTML = ['Resilienz', 'Mut', 'Selbstbewusstsein', 'Prüfungen', 'Alle'].map(k => `<button data-mental="${k}" aria-pressed="${mentalFilter === k}">${k}</button>`).join('');
+  $('mentalchips').innerHTML = ['Resilienz', 'Mut', 'Selbstbewusstsein', 'Stress', 'Entspannung', 'Prüfungen', 'Alle'].map(k => `<button data-mental="${k}" aria-pressed="${mentalFilter === k}">${k}</button>`).join('');
   // Die ersten 28 Tipps drehen sich um Prüfungen und Lernen
   fill('mentals', TIPS.mental.flatMap((t, i) => mentalFilter === 'Alle' || (i < 28 ? 'Prüfungen' : t[0]) === mentalFilter ? [card('mental', i, practice['mental-' + i], 'list')] : []));
-  drawJar();
+  drawJar(); Ruhe.draw();
 }
 function drawJar() {
   const n = db.jar.length;
@@ -285,14 +285,20 @@ function show() {
   for (const k in VIEWS) $('v-' + k).hidden = k !== v;
   document.querySelectorAll('nav a').forEach(a => a.hash === (['karten', 'quiz'].includes(v) ? '#lernen' : ['welt', 'sudoku'].includes(v) ? '#denken' : '#' + v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('.bit').forEach(b => b.remove());
-  if (v !== 'mental') stop();
+  if (v !== 'mental') { stop(); Ruhe.stop(); }
   VIEWS[v]();
   const el = $('v-' + v); el.classList.add('enter'); clearTimeout(show.t); show.t = setTimeout(() => el.classList.remove('enter'), 900);
 }
 
-// Atemübung: 12 Runden à 4 s ein und 6 s aus
-let timer = null;
-const lung = s => document.querySelectorAll('.lung i').forEach(i => { i.style.transitionDuration = s ? s + 's' : ''; i.style.transform = s === 4 ? 'scale(1)' : ''; });
+// Atemübungen: [Name, Beschreibung, Runden, Phasen [Wort, Sekunden, Grösse des Kreises]]
+const ATEM = {
+  ruhig: ['Ruhig', '4 Sekunden einatmen, 6 Sekunden ausatmen. Das lange Ausatmen beruhigt den Puls.', 12, [['Einatmen', 4, 1], ['Ausatmen', 6, .62]]],
+  viereck: ['Viereck', 'Einatmen, halten, ausatmen, halten, je 4 Sekunden. Das sammelt die Gedanken.', 8, [['Einatmen', 4, 1], ['Halten', 4, 1], ['Ausatmen', 4, .62], ['Halten', 4, .62]]],
+  seufzer: ['Seufzer', 'Durch die Nase einatmen, noch einen kleinen Schluck Luft dazu, dann lang durch den Mund ausatmen.', 12, [['Einatmen', 3, .9], ['Noch etwas', 1, 1], ['Ausatmen', 6, .62]]]
+};
+let timer = null, atem = 'ruhig';
+const drawAtem = () => { $('atemart').innerHTML = Object.keys(ATEM).map(k => `<button type="button" data-atem="${k}" aria-pressed="${k === atem}">${ATEM[k][0]}</button>`).join(''); $('atemtext').textContent = ATEM[atem][1]; };
+const lung = (s, gross) => document.querySelectorAll('.lung i').forEach(i => { i.style.transitionDuration = s ? s + 's' : ''; i.style.transform = s ? `scale(${gross})` : ''; });
 // Bildschirm während der Übung wach halten, wo der Browser es erlaubt
 let lock = null;
 function stop(text = 'Bereit?') {
@@ -301,19 +307,21 @@ function stop(text = 'Bereit?') {
   $('phase').textContent = text; $('go').textContent = 'Atemübung starten';
 }
 function start() {
-  const t0 = Date.now(); let last = '';
+  const t0 = Date.now(), [, , runden, phasen] = ATEM[atem], dauer = phasen.reduce((s, p) => s + p[1], 0); let last = -1;
   $('go').textContent = 'Beenden';
   const tick = () => {
     const t = Math.floor((Date.now() - t0) / 1000);
-    if (t >= 120) return stop('Gut gemacht');
-    const p = t % 10, phase = p < 4 ? 'Einatmen' : 'Ausatmen';
-    if (phase !== last) { lung(p < 4 ? 4 : 6); last = phase; }
-    $('phase').innerHTML = `${phase}<br>${p < 4 ? 4 - p : 10 - p}`;
+    if (t >= runden * dauer) return stop('Gut gemacht');
+    let p = t % dauer, i = 0; while (p >= phasen[i][1]) p -= phasen[i++][1];
+    const [wort, sek, gross] = phasen[i];
+    if (i !== last) { lung(sek, gross); last = i; }
+    $('phase').innerHTML = `${wort}<br>${sek - p}`;
   };
   lock = navigator.wakeLock?.request('screen').catch(() => null);
   timer = setInterval(tick, 200); tick();
 }
 $('go').onclick = () => timer ? stop() : start();
+drawAtem();
 
 // Konfetti bei richtiger Antwort
 function burst(el) {
@@ -355,6 +363,7 @@ document.addEventListener('click', e => {
   if (d.filter) { filter = d.filter; shown.list = 6; if (filter === 'bad') for (const k in practice) delete practice[k]; drawList(); return document.querySelector(`[data-filter="${filter}"]`).focus(); }
   if ('quiz' in d) { quiz = null; if (d.quiz) newQuiz(d.quiz); drawQuiz(); $('runde').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
   if (d.step) { quiz.n++; quiz.picked = null; mix(); drawQuiz(); $('runde').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
+  if (d.atem) { atem = d.atem; stop(); drawAtem(); return document.querySelector(`[data-atem="${atem}"]`).focus(); }
   if (d.mental) { mentalFilter = d.mental; shown.mentals = few(); drawMental(); return document.querySelector(`[data-mental="${d.mental}"]`).focus(); }
   if (d.jar) { const t = db.jar.splice(Number(d.jar), 1)[0]; if ($('note').textContent === t) $('note').hidden = true; save(); drawJar(); return $('jartext').focus({ preventScroll: true }); }
   if (d.style) { styleFilter = d.style; shown.styles = 6; drawStyle(); return document.querySelector(`[data-style="${d.style}"]`).focus(); }
@@ -401,7 +410,7 @@ const plain = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const only = (x, ok) => Object.fromEntries(Object.keys(plain(x)).filter(ok).map(k => [k, 1]));
 // Fremde oder beschädigte Dateien: nur übernehmen, was die App wirklich kennt
 function tidy(x) {
-  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), karten: Lernen.clean(x.karten), zuletzt: Lernen.last(x.zuletzt), denk: Denken.clean(x.denk), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
+  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), karten: Lernen.clean(x.karten), zuletzt: Lernen.last(x.zuletzt), ...Ruhe.clean(x), denk: Denken.clean(x.denk), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
   n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: 'e' + Date.now() + i, s: e.s, t: String(e.t).slice(0, 80), d: e.d }));
   n.jar = (Array.isArray(x.jar) ? x.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
   for (const d of Object.keys(plain(x.a)).filter(k => /^\d+$/.test(k))) for (const s of ALL) {
@@ -442,13 +451,15 @@ for (const id of ['datum', 'thema']) $(id).addEventListener('input', () => $(id)
 addEventListener('hashchange', e => {
   adding = false; show(); scrollTo({ top: 0, behavior: 'instant' });
   const row = Lernen.spot(new URL(e.oldURL).hash); if (row) { row.scrollIntoView({ block: 'center', behavior: 'instant' }); row.focus({ preventScroll: true }); }
+  Ruhe.spot();
 });
 // App blieb über Mitternacht offen: neuen Tag laden
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== now) { day = now; show(); } });
 
 Lernen.init({ db: () => db, save, active, today, burst, quiz: s => SUBJECTS.includes(s) });
 Denken.init({ db: () => db, save, today });
-show();
+Ruhe.init({ db: () => db, save, active, today, burst, atemstop: () => stop() });
+show(); Ruhe.spot(); document.fonts?.ready.then(() => { if (scrollY) Ruhe.spot(); }); // Schriften verschieben den Text noch etwas
 navigator.storage?.persist?.().catch(() => {}); // Browser bitten, den Lernstand nicht aufzuräumen
 if ('serviceWorker' in navigator) try {
   const sw = navigator.serviceWorker, had = !!sw.controller, t0 = Date.now(); let used = false, last = t0;

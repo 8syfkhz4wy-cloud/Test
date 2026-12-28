@@ -102,10 +102,23 @@
 </section>
 
 <section id="v-mental" hidden>
-<div class="band breath"><div class="in"><div><h1>Ruhig werden in zwei Minuten</h1><p class="lead">4 Sekunden einatmen, 6 Sekunden ausatmen. Atme bequem, nicht besonders tief. Wird dir schwindlig, hör auf und atme normal weiter.</p><p style="margin-top:18px"><button class="main" id="go" style="background:var(--dark);color:#fff">Atemübung starten</button></p></div>
+<div class="band breath"><div class="in"><div><h1>Ruhig werden in zwei Minuten</h1><div class="chips" id="atemart" role="group" aria-label="Art der Atemübung"></div><p class="lead"><span id="atemtext"></span> Atme bequem, nicht besonders tief. Wird dir schwindlig, hör auf und atme normal weiter.</p><p style="margin-top:18px"><button class="main" id="go" style="background:var(--dark);color:#fff">Atemübung starten</button></p><p class="sprung">Weiter zu: <a href="#mental/entspannen">Entspannen</a> <a href="#mental/stress">Stress abbauen</a> <a href="#mental/stark">Stark werden</a></p></div>
 <div class="lung"><i></i><i></i><span id="phase">Bereit?</span></div></div></div>
+<div class="band" id="entspannen"><h2>Entspannen</h2><p class="lead">Geführte Übungen, Schritt für Schritt. Mit «Vorlesen» kannst du die Augen schliessen. Wird dir etwas unangenehm, öffne die Augen und hör auf.</p><div class="pick frei" id="uebungen"></div></div>
+<div class="band stressband" id="stressteil"><div class="stressin"><div><h2>Stress abbauen</h2><p class="lead">Wie gestresst bist du gerade? Ein Eintrag pro Tag zeigt dir mit der Zeit, was dir guttut. Alles bleibt auf deinem Gerät.</p>
+<form id="stressform"><label for="stress">Mein Stress: <output id="stresswert" for="stress"></output></label><input id="stress" type="range" min="0" max="10" step="1" value="5"><p id="grundfrage">Was drückt am meisten?</p><div class="chips" id="stressgrund" role="group" aria-labelledby="grundfrage"></div><div class="row"><button class="main">Eintragen und Tipp zeigen</button></div></form>
+<div id="stressrat" role="status" hidden></div><div id="stressverlauf" hidden></div></div>
+<div><h2>Kopf leeren</h2><p class="lead">Schreib auf, was dich stresst, und entscheide: Kannst du etwas daran ändern? Deine Kraft gehört dem, was in deiner Hand liegt.</p>
+<form id="sorgenform"><label for="sorge">Das stresst mich<input id="sorge" maxlength="140" autocomplete="off" required placeholder="z. B. Vortrag am Freitag"></label><div class="row"><button class="main" value="1">Kann ich ändern</button><button class="line" value="0">Kann ich nicht ändern</button></div></form><div id="sorgen" hidden></div></div></div>
+<div class="kunde"><h2>Stress verstehen</h2>
+<details><summary>Was im Körper passiert</summary><p>Dein Gehirn meldet: Achtung, wichtig! Adrenalin lässt Herz und Atmung schneller werden, Cortisol stellt Energie bereit. Verdauung und Müdigkeit müssen warten. Das ist gesund, solange danach Erholung folgt.</p><p>Ein wenig Anspannung macht wach und schnell. Bei sehr viel Anspannung wird das Denken eng, darum fallen dir in Panik einfache Dinge nicht mehr ein.</p></details>
+<details><summary>Woran du Stress merkst</summary><ul><li><b>Körper:</b> Kopfweh, Bauchweh, verspannter Nacken, müde und trotzdem wach</li><li><b>Gefühle:</b> gereizt, nervös, schnell den Tränen nahe</li><li><b>Gedanken:</b> Grübeln, «Ich schaffe das nie», schlecht konzentriert</li><li><b>Verhalten:</b> aufschieben, viel am Handy, weniger Freunde treffen, schlecht schlafen</li></ul><p>Das kann auch andere Gründe haben. Bleibt etwas über zwei Wochen, frag eine Ärztin oder einen Arzt.</p></details>
+<details><summary>Drei Hebel gegen Stress</summary><ul><li><b>Den Auslöser verkleinern:</b> planen, in Schritte teilen, Hilfe holen, Nein sagen</li><li><b>Die Gedanken prüfen:</b> Stimmt das wirklich? Was würde ich einer Freundin sagen? Wie wichtig ist es in einem Monat?</li><li><b>Den Körper erholen:</b> Bewegung, Schlaf, Freunde, Musik, eine Übung von oben</li></ul></details>
+<details><summary>Wenn es sofort helfen muss</summary><ol><li>Dreimal lang ausatmen, Schultern fallen lassen.</li><li>Kaltes Wasser über die Hände laufen lassen oder einen Schluck trinken.</li><li>Zwei Minuten zügig gehen oder Treppen steigen.</li><li>Eine Sache aussuchen, die du in zehn Minuten schaffst.</li></ol></details>
+<details><summary>Damit Stress gar nicht erst wächst</summary><ul><li>Acht bis zehn Stunden Schlaf, möglichst zur gleichen Zeit</li><li>Jeden Tag etwas Bewegung, am besten draussen</li><li>Ein freier Abend pro Woche, der fest im Kalender steht</li><li>Lernen in kleinen Portionen, dazwischen kurze Pausen</li><li>Zeit mit Menschen, bei denen du nichts leisten musst</li></ul></details>
+<details><summary>Wann du dir Hilfe holst</summary><p>Hol dir Unterstützung, wenn der Stress über Wochen bleibt, du schlecht schläfst oder dir nichts mehr Freude macht. Sprich mit deinen Eltern, einer Lehrperson, der Schulsozialarbeit oder deiner Ärztin.</p><p>Pro Juventute ist rund um die Uhr da, gratis und vertraulich: <a href="tel:147">147</a>. Denkst du daran, dir etwas anzutun, ruf sofort dort an, bei Gefahr die <a href="tel:144">144</a>.</p></details></div></div>
 <div class="band sos"><h2>Blackout in der Prüfung</h2><ol><li><b>Stift ablegen</b>Zehn Sekunden Pause sind erlaubt.</li><li><b>Füsse spüren</b>Beide Füsse fest auf den Boden, Schultern sinken lassen.</li><li><b>Dreimal lang ausatmen</b>Das Ausatmen dauert länger als das Einatmen.</li><li><b>Etwas Leichtes lösen</b>Nimm eine Aufgabe, die du kannst. Der Rest kommt oft zurück.</li></ol></div>
-<div class="band"><h2>Stark werden</h2><p class="lead">Resilienz, Mut und Selbstbewusstsein kannst du trainieren wie einen Muskel. Such dir eine Übung aus, eine pro Tag reicht.</p>
+<div class="band" id="stark"><h2>Stark werden</h2><p class="lead">Resilienz, Mut, Selbstbewusstsein und den Umgang mit Stress kannst du trainieren wie einen Muskel. Such dir eine Übung aus, eine pro Tag reicht.</p>
 <div class="chips wisch" id="mentalchips" style="margin-top:20px"></div><div class="tips" id="mentals"></div></div>
 <div class="band jar"><h2>Mein Mutglas</h2><p class="lead">Sammle, was du geschafft hast, auch Kleines. An schweren Tagen ziehst du einen Zettel heraus. Alles bleibt auf deinem Gerät.</p>
 <form id="jarform" class="ask"><label for="jartext">Das habe ich geschafft<input id="jartext" maxlength="140" autocomplete="off" required placeholder="z. B. Im Unterricht aufgestreckt"></label><button class="main">Ins Glas</button></form>
@@ -138,6 +151,7 @@
 </section>
 </main>
 <div class="toast" id="toast" role="status" hidden><span id="msg">Prüfung gelöscht</span><button class="quiet" id="undo">Rückgängig</button></div>
+<dialog id="ruhe" aria-labelledby="ruheart"><div class="oben"><h2 id="ruheart"></h2><button type="button" class="line" id="ruhelaut" aria-pressed="false">Vorlesen</button></div><div class="mitte"><i class="puls" aria-hidden="true"></i><p id="ruhetext" aria-live="polite"></p></div><div class="unten"><small id="ruhezahl"></small><div class="bar"><i id="ruhebar"></i></div><div class="row"><button type="button" class="line" id="ruheback">Zurück</button><button type="button" class="main" id="ruhepause">Pause</button><button type="button" class="line" id="ruhevor">Vor</button><button type="button" class="line" id="ruhezu">Beenden</button></div></div></dialog>
 <script src="tips.js"></script>
 <script src="tips-matura.js"></script>
 <script src="quellen.js"></script>
@@ -177,6 +191,7 @@
 <script src="laender.js"></script>
 <script src="sprachen.js"></script>
 <script src="fakten.js"></script>
+<script src="ruhe.js"></script>
 <script src="bot.js"></script>
 <script src="denkfragen.js"></script>
 <script src="weltwissen.js"></script>
