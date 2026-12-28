@@ -94,7 +94,7 @@ THEORIE.physik = String.raw`
 - Energie im Feld|Weit weg von der Erde gilt m · g · h nicht mehr. Die potentielle Energie ist E = −G · M · m / r. Die Fluchtgeschwindigkeit √(2 · G · M / R) beträgt für die Erde 11.2 km/s.
 * Astronauten in der Raumstation sind schwerelos, weil sie zusammen mit ihr frei fallen, nicht weil es dort keine Gravitation gäbe. In 400 km Höhe beträgt g noch rund 8.7 m/s².
 + Auf welcher Höhe kreist ein geostationärer Satellit? G · M = 3.986 · 10¹⁴ m³/s², Erdradius 6370 km.|T = 86 164 s. r³ = G · M · T² / (4π²) = 7.50 · 10²², also r ≈ 42 160 km. Höhe rund 35 800 km.
-+ Mars braucht 1.88 Jahre um die Sonne. Wie gross ist sein mittlerer Abstand?|Mit dritten Keplerschen Gesetz in Erdeinheiten: a³ = 1.88² = 3.53, a ≈ 1.52 astronomische Einheiten.
++ Mars braucht 1.88 Jahre um die Sonne. Wie gross ist sein mittlerer Abstand?|Mit dem dritten Keplerschen Gesetz in Erdeinheiten: a³ = 1.88² = 3.53, a ≈ 1.52 astronomische Einheiten.
 ~ Newton zeigte mit dem Mond, dass sein Gesetz stimmt: Der Mond ist 60 Erdradien entfernt, also müsste er 3600-mal schwächer fallen als ein Apfel. Aus Umlaufzeit und Abstand ergibt sich 0.0027 m/s², genau 9.81 / 3600. Die Merkurbahn passte trotzdem nicht ganz. Erst Einstein erklärte die kleine Abweichung: Masse krümmt die Raumzeit.
 ? Wie ändert sich die Gravitationskraft beim dreifachen Abstand?|Sie sinkt auf ein Neuntel.
 ? Zweites Keplersches Gesetz in Alltagsworten?|Nahe an der Sonne ist der Planet schneller, weit weg langsamer.
@@ -422,7 +422,7 @@ THEORIE.informatik = String.raw`
 - Drei Arten zu lernen|Überwacht: Beispiele mit richtiger Antwort, etwa Bilder mit Beschriftung. Unüberwacht: Muster ohne Vorgabe, etwa Gruppen von Kundinnen. Verstärkend: Belohnung für gute Entscheide, etwa beim Schach.
 - Neuronales Netz|Ein künstliches Neuron rechnet: Eingaben mal Gewichte, plus Schwelle, dann eine nichtlineare Funktion. Viele Schichten hintereinander erkennen zuerst Kanten, dann Formen, dann Gegenstände. Ohne die Nichtlinearität wäre das ganze Netz nur eine einzige lineare Funktion.
 - Training|Eine Verlustfunktion misst den Fehler. Der Gradient zeigt, in welche Richtung jedes Gewicht den Fehler vergrössert, man geht einen kleinen Schritt in die Gegenrichtung. Backpropagation berechnet das mit der Kettenregel von hinten nach vorne.
-- Prüfen|Daten werden geteilt: Training, Validierung, Test. Lernt das Netz auswendig, ist es beim Training gut und bei Neuem schlecht: Überanpassung. Dagegen helfen mehr Daten, einfachere Modelle und früher aufhören. Gutes Mass ist nicht nur die Trefferquote: Bei 1 % Kranken hat «alle gesund» 99 % Trefferquote und nützt nichts.
+- Prüfen|Daten werden geteilt: Training, Validierung, Test. Lernt das Netz auswendig, ist es beim Training gut und bei Neuem schlecht: Überanpassung. Dagegen helfen mehr Daten, einfachere Modelle und früher aufhören. Der Anteil richtiger Antworten allein sagt wenig: Bei 1 % Kranken liegt «alle gesund» zu 99 % richtig und nützt nichts.
 - Sprachmodelle|Sie zerlegen Text in Token und sagen das nächste voraus. Der Transformer lässt jedes Token mit Attention auf alle anderen achten. Das Modell schreibt, was wahrscheinlich klingt, nicht was geprüft ist. Darum erfindet es manchmal Quellen.
 * Genauigkeit der Treffer (Precision): Wie viele Alarme stimmen? Trefferquote der Fälle (Recall): Wie viele Fälle wurden gefunden?
 + Ein Filter meldet 40 Mails als Spam, 30 davon sind es wirklich. Insgesamt gab es 50 Spammails. Precision und Recall?|Precision 30 / 40 = 75 %. Recall 30 / 50 = 60 %.

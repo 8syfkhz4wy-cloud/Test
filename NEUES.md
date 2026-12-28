@@ -2,6 +2,15 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.12.0
+
+- **Stoff des 1. Gymijahrs:** 23 neue Kapitel, von Termen und Pythagoras über Formeln in der Chemie bis zur Antike. Sie stehen in 14 Fächern zuvorderst, mit 156 neuen Lernkarten. Zusammen sind es jetzt 128 Kapitel und 1923 Karten.
+- **49 Zeichnungen in der Theorie:** Tangente und Integral, Atombau, Batterie, Herz und Kreislauf, Aktionspotential, Kräfte, Linsen, Föhn, Angebot und Nachfrage, Quintenzirkel und viele mehr. Alle sind beschriftet und gehen auch ohne Netz.
+- **Weiterlesen:** Das zuletzt gelesene Kapitel steht zuoberst unter «Lernen». Von Mathematik, Naturwissenschaften und Informatik geht es direkt ins Quiz.
+- **Karten passend zum Niveau:** Mit «Grundlagen» kommen zuerst die Karten des 1. Jahres, mit «Matura-Stoff» zuerst die übrigen.
+- **Aufgeräumt:** Prüfung und fällige Karten haben unter «Heute» eigene Farben und stehen auf breiten Bildschirmen nebeneinander. Einstellungen und Sicherung sind zugeklappt. Jede Sprache hat ihr eigenes Symbol und ihre eigene Farbe. Titel von Prüfungen werden nicht mehr mitten im Wort getrennt, Schrittfolgen erscheinen als Liste.
+- **Theorie nachgelesen:** Drei Stellen in Physik, Informatik und Latein sind genauer formuliert.
+
 ## 1.11.0
 
 - **Neuer Bereich «Lernen»:** Er ersetzt den Knopf «Quiz» und vereint Theorie, Karten und Quiz.

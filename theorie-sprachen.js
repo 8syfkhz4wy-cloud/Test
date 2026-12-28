@@ -491,7 +491,7 @@ THEORIE.latein = String.raw`
 # Formen und Fälle|Endungen übernehmen im Latein, was im Deutschen Stellung und Artikel leisten.|Latein;Lateinische Fälle;Die vier Fälle
 - Fünf Deklinationen|a-Stämme (serva), o-Stämme (servus, templum), 3. Deklination (rex, corpus, urbs), u-Stämme (manus), e-Stämme (res). Den Stamm liest du aus dem Genitiv: rex, regis; corpus, corporis.
 - Fälle und Aufgaben|Nominativ: Subjekt. Genitiv: Besitz oder Teil. Dativ: wem, auch Besitz (mihi est liber, ich habe ein Buch) und Zweck. Akkusativ: Objekt, Richtung, Dauer. Ablativ: womit, wodurch, wo, wann, woher, im Vergleich. Vokativ: Anrede.
-- Doppeldeutige Endungen|-ae kann Genitiv, Dativ Einzahl oder Nominativ Mehrzahl sein, -is Dativ oder Ablativ Mehrzahl. Lies weiter, bis Verb und Adjektive die Frage klären.
+- Doppeldeutige Endungen|-ae kann Genitiv, Dativ Einzahl oder Nominativ Mehrzahl sein, -is Dativ oder Ablativ Mehrzahl (servis), in der 3. Deklination aber Genitiv Einzahl (regis). Lies weiter, bis Verb und Adjektive die Frage klären.
 - KNG|Adjektive stimmen in Kasus, Numerus und Genus überein, nicht in der Endung: bonus poeta, magna urbs, omnia tempora. Zusammengehörendes kann weit auseinanderstehen (Hyperbaton).
 - Pronomen|hic (dieser hier), ille (jener), is (der, dieser), ipse (selbst), idem (derselbe), qui (welcher). Genitiv -ius, Dativ -i: huius, huic; eius, ei.
 * Neutrum: Nominativ und Akkusativ sind immer gleich, in der Mehrzahl auf -a.

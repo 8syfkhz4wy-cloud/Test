@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const NAMES = { mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', informatik: 'Informatik', mental: 'Mental', style: 'Style', matura: 'Matura' };
 // Fächer nur für Prüfungen: Name und Farbe
-const MORE = { deutsch: ['Deutsch', 'beauty'], franz: ['Französisch', 'styling'], englisch: ['Englisch', 'styling'], italienisch: ['Italienisch', 'styling'], latein: ['Latein', 'styling'], geschichte: ['Geschichte', 'style'], geografie: ['Geografie', 'biologie'], wirtschaft: ['Wirtschaft und Recht', 'mathe'], kunst: ['Kunst und Musik', 'matura'], philosophie: ['Philosophie und Psychologie', 'physik'] };
+const MORE = { deutsch: ['Deutsch', 'beauty'], franz: ['Französisch', 'styling'], englisch: ['Englisch', 'informatik'], italienisch: ['Italienisch', 'biologie'], latein: ['Latein', 'matura'], geschichte: ['Geschichte', 'style'], geografie: ['Geografie', 'biologie'], wirtschaft: ['Wirtschaft und Recht', 'mathe'], kunst: ['Kunst und Musik', 'matura'], philosophie: ['Philosophie und Psychologie', 'physik'] };
 const SUBJECTS = ['mathe', 'chemie', 'biologie', 'physik', 'informatik', 'mental'], ALL = [...SUBJECTS, 'style'];
 const PICS = {
   mathe: 'M4 44h40M10 48V4M12 8c6 40 20 40 26 0',
@@ -35,7 +35,7 @@ const given = (s, d) => { const v = (db.a[d] || {})[s]; return typeof v === 'num
 
 // Speicher: a = Antworten pro Tag, act = aktive Tage, fav = gemerkt, bad = nochmals üben, ex = Prüfungen
 const KEY = 'gipfelroute';
-let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name: '', quiz: null, jar: [], karten: {} }; // ok = sitzt, jar = Mutglas, karten = Lernkarten
+let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name: '', quiz: null, jar: [], karten: {}, zuletzt: '' }; // ok = sitzt, jar = Mutglas, karten = Lernkarten, zuletzt = gelesenes Kapitel
 try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
@@ -235,7 +235,7 @@ function drawExams() {
   $('v-pruefungen').classList.toggle('voll', !!list.length && !adding); $('no').hidden = !list.length;
   $('exams').innerHTML = list.map(e => {
     const n = e.d - now, plan = e.s === 'matura' ? MATURA : STEPS, cur = plan.filter(([k]) => k >= n).pop();
-    return `<article class="exam"><header><div class="count" style="background-color:var(--${MORE[e.s]?.[1] || e.s})">${n ? `<b>${n}</b>${n === 1 ? 'Tag' : 'Tage'}` : '<b style="font-size:24px">Heute</b>'}</div><div><h2>${esc(e.t)}</h2><p>${e.s === 'mental' ? '' : (e.s === 'matura' ? 'Maturaprüfung' : MORE[e.s]?.[0] || NAMES[e.s]) + ', '}${fmt(e.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div><button class="quiet" data-del="${e.id}" aria-label="Prüfung löschen: ${esc(e.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    return `<article class="exam"><header><div class="count" style="background-color:var(--${MORE[e.s]?.[1] || e.s})">${n ? `<b>${n}</b>${n === 1 ? 'Tag' : 'Tage'}` : '<b style="font-size:24px">Heute</b>'}</div><div><h2>${esc(e.t)}</h2><p>${e.s === 'mental' ? '' : (e.s === 'matura' ? 'Maturaprüfung' : MORE[e.s]?.[0] || NAMES[e.s]) + ', '}${fmt(e.d, { weekday: 'long', day: 'numeric', month: 'long' }).replace('. ', '.\u00a0')}</p></div><button class="quiet" data-del="${e.id}" aria-label="Prüfung löschen: ${esc(e.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
 <ol class="plan">${plan.filter(s => s[0] <= n || s === cur).map(s => `<li class="${s === cur ? 'now' : ''}"><span>${s === cur ? 'Jetzt' : fmt(e.d - s[0], { weekday: 'short', day: 'numeric', month: 'numeric' })}</span><span>${s[1]}</span></li>`).join('')}</ol><div class="row">${e.s === 'mental' ? '' : `<button class="main" data-train="${e.s}">Jetzt üben</button><a class="line" href="${Lernen.link(e.s, e.t)}">Theorie</a>`}<button class="quiet" data-topic="${esc(e.t)}">Lernbot fragen</button></div></article>`;
   }).join('') || '<p class="empty">Keine Prüfung eingetragen. Trag die nächste ein, dann erscheint hier dein Lernplan.</p>';
 }
@@ -384,7 +384,7 @@ const plain = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const only = (x, ok) => Object.fromEntries(Object.keys(plain(x)).filter(ok).map(k => [k, 1]));
 // Fremde oder beschädigte Dateien: nur übernehmen, was die App wirklich kennt
 function tidy(x) {
-  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), karten: Lernen.clean(x.karten), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
+  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), karten: Lernen.clean(x.karten), zuletzt: Lernen.last(x.zuletzt), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
   n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: 'e' + Date.now() + i, s: e.s, t: String(e.t).slice(0, 80), d: e.d }));
   n.jar = (Array.isArray(x.jar) ? x.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
   for (const d of Object.keys(plain(x.a)).filter(k => /^\d+$/.test(k))) for (const s of ALL) {
@@ -429,7 +429,7 @@ addEventListener('hashchange', e => {
 // App blieb über Mitternacht offen: neuen Tag laden
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== now) { now = day = today(); show(); } });
 
-Lernen.init({ db: () => db, save, active, today, burst });
+Lernen.init({ db: () => db, save, active, today, burst, quiz: s => SUBJECTS.includes(s) });
 show();
 navigator.storage?.persist?.().catch(() => {}); // Browser bitten, den Lernstand nicht aufzuräumen
 if ('serviceWorker' in navigator) try {

@@ -45,13 +45,12 @@
 </svg>
 </div>
 <div class="band">
-<a class="soon" id="soon" href="#pruefungen" hidden></a>
-<a class="soon" id="due" href="#karten" hidden></a>
+<div class="hinweis"><a class="soon" id="soon" href="#pruefungen" hidden></a><a class="soon" id="due" href="#karten" hidden></a></div>
 <div class="days"><h2 id="dayname"></h2><div><button class="arrow" id="prev" aria-label="Einen Tag zurück">‹</button><button class="arrow" id="next" aria-label="Einen Tag vor">›</button></div></div>
 <div class="facts" id="facts"></div>
 <div class="tips today" id="today"></div>
-<div class="panel"><h2>Einstellungen</h2><div class="set"><label for="name2">Mein Name<input id="name2" maxlength="20" autocomplete="given-name"></label><label for="stufe">Mein Niveau<select id="stufe"><option value="0">Grundlagen (1. und 2. Jahr)</option><option value="1">Matura-Stoff (ab 3. Jahr)</option></select></label></div>
-<div class="safe"><h3>Lernstand sichern</h3><p>Alles liegt nur auf diesem Gerät. Löschst du die App vom Home-Bildschirm oder bekommst du ein neues Handy, ist es weg. Speichere darum ab und zu eine Sicherung.</p><div class="row"><button class="line" id="backup">Sicherung speichern</button><button class="line" id="load">Sicherung laden</button><input type="file" id="restore" accept=".txt,.json,text/plain,application/json" hidden aria-label="Sicherung auswählen"></div></div></div>
+<details class="panel" id="einst"><summary><h2>Einstellungen und Sicherung</h2></summary><div class="set"><label for="name2">Mein Name<input id="name2" maxlength="20" autocomplete="given-name"></label><label for="stufe">Mein Niveau<select id="stufe"><option value="0">Grundlagen (1. und 2. Jahr)</option><option value="1">Matura-Stoff (ab 3. Jahr)</option></select></label></div>
+<div class="safe"><h3>Lernstand sichern</h3><p>Alles liegt nur auf diesem Gerät. Löschst du die App vom Home-Bildschirm oder bekommst du ein neues Handy, ist es weg. Speichere darum ab und zu eine Sicherung.</p><div class="row"><button class="line" id="backup">Sicherung speichern</button><button class="line" id="load">Sicherung laden</button><input type="file" id="restore" accept=".txt,.json,text/plain,application/json" hidden aria-label="Sicherung auswählen"></div></div></details>
 </div>
 </section>
 
@@ -141,11 +140,13 @@
 <script src="wissen-faecher.js"></script>
 <script src="tiefe-natur.js"></script>
 <script src="tiefe-faecher.js"></script>
+<script src="theorie-basis.js"></script>
 <script src="theorie-mathe.js"></script>
 <script src="theorie-natur.js"></script>
 <script src="theorie-technik.js"></script>
 <script src="theorie-sprachen.js"></script>
 <script src="theorie-gesellschaft.js"></script>
+<script src="bilder.js"></script>
 <script src="lernen.js"></script>
 <script src="rechner.js"></script>
 <script src="algebra.js"></script>

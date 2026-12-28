@@ -1,9 +1,11 @@
-// Lernen: Theorie in Kapiteln, Lernkarten mit Wiederholung in wachsenden Abständen, Tipps pro Fach. Texte in theorie-*.js
+// Lernen: Theorie in Kapiteln, Lernkarten mit Wiederholung in wachsenden Abständen, Tipps pro Fach. Texte in theorie-*.js, Zeichnungen in bilder.js
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Formeln: eher nach dem Zeichen umbrechen, e^(2x) hochgestellt, T_U tiefgestellt
-const nb = x => esc(x).replace(/ ([−+·=≈]) /g, '\u00a0$1 ').replace(/\^\(((?:[^()]|\([^()]*\))+)\)/g, '<sup>$1</sup>').replace(/_(?:\(([^()]*)\)|(n(?=H)|[A-Za-z0-9]+))/g, (m, a, b) => `<sub>${a || b}</sub>`);
+const nb = x => esc(x).replace(/ ([−+·=≈]) /g, '\u00a0$1 ').replace(/(\d) (?=(?:%|°C|[mcdkMGnµ]?(?:m|g|s|V|J|W|N|A|L|Hz|Pa|Wh|eV|mol)|km\/h|Ω)(?![\p{L}]))/gu, '$1\u00a0').replace(/\^\(((?:[^()]|\([^()]*\))+)\)/g, '<sup>$1</sup>').replace(/_(?:\(([^()]*)\)|(n(?=H)|[A-Za-z0-9]+))/g, (m, a, b) => `<sub>${a || b}</sub>`);
+// «1. … 2. … 3. …» wird zur Liste, alles andere bleibt ein Absatz
+const para = t => { const [a, ...l] = ` ${t}`.split(/ (?=\d\. )/); return l.length > 2 && l.every((x, i) => x.startsWith(`${i + 1}. `) && /[.?!]$/.test(x)) ? `${a.trim() ? `<p>${nb(a.trim())}</p>` : ''}<ol>${l.map(x => `<li>${nb(x.slice(3))}</li>`).join('')}</ol>` : `<p>${nb(t)}</p>`; };
 const plain = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // Fach: Name, Farbe, Symbol
 const FACH = {
@@ -13,10 +15,10 @@ const FACH = {
   physik: ['Physik', 'physik', 'M6 6h36M24 6 38 34M24 6v32M44 38a6 6 0 1 1-12 0 6 6 0 0 1 12 0M12 34c6 6 12 7 18 5'],
   informatik: ['Informatik', 'informatik', 'M8 8h32v24H8zM3 40h42M20 15l-5 5 5 5M28 15l5 5-5 5'],
   deutsch: ['Deutsch', 'beauty', 'M6 42l4-12L34 6l8 8-24 24zM29 11l8 8M6 42h36'],
-  franz: ['Französisch', 'styling', 'M5 8h38v24H22L12 42V32H5zM13 17h22M13 24h14'],
-  englisch: ['Englisch', 'styling', 'M5 8h38v24H22L12 42V32H5zM13 17h22M13 24h14'],
-  italienisch: ['Italienisch', 'styling', 'M5 8h38v24H22L12 42V32H5zM13 17h22M13 24h14'],
-  latein: ['Latein', 'styling', 'M5 42h38M9 36h30M6 16 24 5l18 11zM13 16v20M24 16v20M35 16v20'],
+  franz: ['Französisch', 'styling', 'M24 4 14 44M24 4l10 40M11 44h6M31 44h6M19 24h10M16 34h16M24 4v5'],
+  englisch: ['Englisch', 'informatik', 'M8 18h26v14a10 10 0 0 1-10 10h-6a10 10 0 0 1-10-10zM34 21h4a5 5 0 0 1 0 11h-4M16 12c0-3 3-3 3-7M25 12c0-3 3-3 3-7'],
+  italienisch: ['Italienisch', 'biologie', 'M5 13c12-8 26-8 38 0L24 45zM9 20c10-6 20-6 30 0M20 26h.01M28 27h.01M24 35h.01'],
+  latein: ['Latein', 'matura', 'M5 42h38M9 36h30M6 16 24 5l18 11zM13 16v20M24 16v20M35 16v20'],
   geschichte: ['Geschichte', 'style', 'M12 5h24M12 43h24M15 5c0 12 18 14 18 19S15 31 15 43M33 5c0 12-18 14-18 19s18 7 18 19'],
   geografie: ['Geografie', 'biologie', 'M43 24a19 19 0 1 1-38 0 19 19 0 0 1 38 0zM5 24h38M24 5c-12 12-12 26 0 38M24 5c12 12 12 26 0 38'],
   wirtschaft: ['Wirtschaft und Recht', 'mathe', 'M24 5v37M14 43h20M8 12h32M8 12 3 28h11zM40 12l-6 16h11z'],
@@ -32,11 +34,12 @@ function book() {
   if (books) return books;
   books = {};
   for (const s in FACH) {
-    const b = books[s] = { tips: [], all: [] }; let c;
-    for (const line of THEORIE[s].trim().split('\n')) {
+    const b = books[s] = { tips: [], all: [], first: null }; let c;
+    for (const line of [...(BASIS[s] || '').trim().split('\n'), 0, ...THEORIE[s].trim().split('\n')]) {
+      if (line === 0) { b.first = b.all.length; continue; } // so viele Kapitel gehören zum 1. Jahr
       const k = line[0], p = line.slice(2).split('|');
       if (k === '@') b.tips.push(p[0]);
-      else if (k === '#') b.all.push(c = { s, n: b.all.length, t: p[0], lead: p[1], terms: p[2].split(';'), parts: [], keys: [], tasks: [], cards: [] });
+      else if (k === '#') b.all.push(c = { s, n: b.all.length, t: p[0], lead: p[1], terms: p[2].split(';'), parts: [], keys: [], tasks: [], cards: [], first: b.first == null });
       else if (k === '-') c.parts.push(p);
       else if (k === '*') c.keys.push(p[0]);
       else if (k === '+') c.tasks.push(p);
@@ -80,7 +83,7 @@ let round = null; // { deck, list, n, open, marks, again }
 const scope = d => { const [s, n] = d.split('/'); return d === 'faellig' ? [...cards().values()] : n == null ? deck(s) : unique(book()[s].all[n].cards); };
 // Zuerst Fälliges, dann höchstens zehn neue Karten, zusammen rund 15. Ist beides leer, eine freiwillige Runde.
 function start(d) {
-  const list = scope(d), old = due(list).slice(0, 15), fresh = d === 'faellig' ? [] : list.filter(k => !mine()[k.id]).sort((a, b) => !!a.term - !!b.term).slice(0, Math.min(10, 15 - old.length));
+  const list = scope(d), old = due(list).slice(0, 15), fresh = d === 'faellig' ? [] : list.filter(k => !mine()[k.id]).sort((a, b) => !!a.term - !!b.term || (api.db().stufe ? a.c.first - b.c.first : 0)).slice(0, Math.min(10, 15 - old.length));
   let pick = [...old, ...fresh], extra = false;
   if (!pick.length) { extra = true; pick = list.filter(k => mine()[k.id]).sort((a, b) => mine()[a.id][1] - mine()[b.id][1]).slice(0, 10); }
   round = pick.length ? { deck: d, list: shuffle(pick), total: pick.length, n: 0, open: false, marks: {}, extra } : null;
@@ -94,7 +97,7 @@ function rate(r) {
 
 // ---- Seiten ----
 const tile = (s, tag, small, part) => `<${tag} style="${color(s)}"><b>${name(s)}</b>${icon(s)}<span class="lvl"><small>${small}</small>${part == null ? '' : `<i><i style="width:${part * 100}%"></i></i>`}</span></${tag.split(' ')[0]}>`;
-const share = s => { const d = deck(s), n = known(d); return [`${n} von ${d.length} Karten gewusst`, n / d.length]; };
+const share = s => { const d = deck(s), n = known(d); return [`${n} von ${d.length} gewusst`, n / d.length]; };
 const back = (href, text) => `<a class="back" href="${href}"><span aria-hidden="true">‹</span> ${esc(text)}</a>`;
 const row = (c, sub) => { const d = unique(c.cards), n = known(d); return `<a class="kap" id="kap-${c.s}-${c.n}" href="#lernen/${c.s}/${c.n + 1}"><i style="${color(c.s)}">${sub ? icon(c.s) : c.n + 1}</i><span><b>${esc(c.t)}</b><small>${sub || (n ? `${n} von ${d.length} Karten gewusst` : esc(c.lead))}</small></span></a>`; };
 
@@ -104,15 +107,16 @@ function drawTheory() {
   if (c) return drawChapter(b, c, box);
   if (b) {
     const [text] = share(s), open = due(deck(s)).length;
-    box.innerHTML = `${back('#lernen', 'Alle Fächer')}<h1>${name(s)}</h1><p class="lead">${b.all.length} Kapitel mit Theorie, Aufgaben und Lernkarten. ${text}.</p>
-<div class="row"><button class="main" data-deck="${s}">Karten üben${open ? ` (${open} fällig)` : ''}</button></div>
+    box.innerHTML = `${back('#lernen', 'Alle Fächer')}<h1>${name(s)}</h1><p class="lead">${b.all.length} Kapitel mit Theorie, Aufgaben und Lernkarten. Karten: ${text}.</p>
+<div class="row"><button class="main" data-deck="${s}">Karten üben${open ? ` (${open} fällig)` : ''}</button>${api.quiz(s) ? `<button class="line" data-train="${s}">Quiz starten</button>` : ''}</div>
 <details class="panel rat"><summary><h2>So lernst du ${name(s)}</h2></summary><ol>${b.tips.map(t => `<li>${nb(t)}</li>`).join('')}</ol></details>
-<div class="kaps">${b.all.map(c => row(c)).join('')}</div>`;
+${[['1. Gymijahr', b.all.slice(0, b.first)], ['Ab dem 2. Jahr bis zur Matura', b.all.slice(b.first)]].filter(x => x[1].length).map(([h, l]) => `<h2 class="klein">${h}</h2><div class="kaps">${l.map(c => row(c)).join('')}</div>`).join('')}`;
     return;
   }
-  box.innerHTML = `<h1>Lernen</h1><p class="lead">Theorie, Lernkarten und Tipps für ${Object.keys(FACH).length} Fächer. Der Stoff reicht etwa vom 2. Gymijahr bis zur Matura.</p>
+  const last = opened();
+  box.innerHTML = `<h1>Lernen</h1><p class="lead">Theorie, Lernkarten und Tipps für ${Object.keys(FACH).length} Fächer, vom 1. Gymijahr bis zur Matura.</p>
 <div class="find"><label for="thema2">Kapitel suchen<input id="thema2" type="search" autocomplete="off" placeholder="z. B. Integral, Meiose, Weimar"></label></div><div class="kaps" id="treffer" aria-live="polite" hidden></div>
-<div id="alle"><div class="pick frei">${Object.keys(FACH).map(s => tile(s, `a href="#lernen/${s}"`, `${book()[s].all.length} Kapitel, ${deck(s).length} Karten`, share(s)[1])).join('')}</div>
+<div id="alle">${last ? `<h2 class="klein">Zuletzt gelesen</h2><div class="kaps">${row(last, name(last.s))}</div><h2 class="klein">Alle Fächer</h2>` : ''}<div class="pick frei">${Object.keys(FACH).map(s => tile(s, `a href="#lernen/${s}"`, `${book()[s].all.length} Kapitel, ${deck(s).length} Karten`, share(s)[1])).join('')}</div>
 <div class="panel rat"><h2>So holst du am meisten heraus</h2><ol><li><b>Lesen:</b> ein Kapitel, nicht drei. Bei jedem Abschnitt kurz stoppen und in eigenen Worten sagen, was er bedeutet.</li><li><b>Zudecken:</b> Handy weg und alles aufschreiben, was du noch weisst. Die Lücken sind dein Lernplan.</li><li><b>Karten:</b> am gleichen Tag eine Runde, danach immer dann, wenn sie fällig sind. Fünf Minuten genügen.</li><li><b>Aufgaben:</b> zuerst selber lösen, dann die Lösung öffnen. Am nächsten Tag nochmals ohne Hilfe.</li></ol></div></div>`;
   $('thema2').oninput = e => find(e.target.value);
 }
@@ -130,10 +134,13 @@ function find(q) {
   $('alle').hidden = !!list; $('treffer').hidden = !list;
   if (list) $('treffer').innerHTML = list.map(([, c]) => row(c, name(c.s))).join('') || `<p class="empty">Dazu gibt es kein Kapitel. Frag den Lernbot, er kennt noch mehr Begriffe.</p><button class="main" data-topic="${esc(q.trim())}">Lernbot fragen</button>`;
 }
+// Zuletzt gelesenes Kapitel: Fach und Titel, damit neue Kapitel nichts verschieben
+const opened = (x = api.db().zuletzt) => { const [s, t] = String(x || '').split('|'); return FACH[s] && book()[s].all.find(c => c.t === t); };
 function drawChapter(b, c, box) {
+  if (opened() !== c) { api.db().zuletzt = `${c.s}|${c.t}`; api.save(); }
   const d = unique(c.cards), next = b.all[c.n + 1];
   box.innerHTML = `${back('#lernen/' + c.s, name(c.s))}<p class="sub">Kapitel ${c.n + 1} von ${b.all.length}</p><h1>${esc(c.t)}</h1><p class="lead">${nb(c.lead)}</p>
-<div class="text">${c.parts.map(([h, t]) => `<h2>${esc(h)}</h2><p>${nb(t)}</p>`).join('')}</div>
+<div class="text">${c.parts.map(([h, t]) => `<h2>${esc(h)}</h2>${para(t)}${Bilder.after(c.s, h)}`).join('')}</div>
 <div class="merk"><h2>Merke dir</h2><ul>${c.keys.map(k => `<li>${nb(k)}</li>`).join('')}</ul></div>
 <div class="panel uben"><h2>Aufgaben mit Lösung</h2>${c.tasks.map(([q, a], i) => `<div><p><b>${i + 1}.</b> ${nb(q)}</p><details><summary>Lösung zeigen</summary><p>${nb(a)}</p></details></div>`).join('')}</div>
 <div class="sechs"><h2>Für die Note 6</h2><p>${nb(c.top)}</p></div>
@@ -153,7 +160,7 @@ function drawCards() {
     const n = allDue().length;
     box.innerHTML = `<h1>Karten</h1><p class="lead">Antwort überlegen, umdrehen, ehrlich bewerten. Was du kannst, kommt immer seltener. Was wackelt, kommt morgen wieder.</p>
 ${n ? `<button class="heute" data-deck="faellig"><b>${n === 1 ? '1 Karte ist' : `${n} Karten sind`} heute fällig</b><span>Jetzt wiederholen</span></button>` : Object.keys(mine()).length ? '<p class="heute ruhig"><b>Für heute alles wiederholt</b><span>Wähl ein Fach, wenn du neue Karten lernen willst.</span></p>' : ''}
-<div class="pick frei">${Object.keys(FACH).map(s => { const [text, part] = share(s), n = due(deck(s)).length; return tile(s, `button data-deck="${s}"`, n ? `${n} fällig, ${text.replace(' Karten', '')}` : text, part); }).join('')}</div>`;
+<div class="pick frei">${Object.keys(FACH).map(s => { const [text, part] = share(s), n = due(deck(s)).length; return tile(s, `button data-deck="${s}"`, n ? `${n} fällig, ${known(deck(s))} gewusst` : text, part); }).join('')}</div>`;
     return;
   }
   if (round.n >= round.list.length) {
@@ -193,6 +200,7 @@ function ask(q) {
 
 window.Lernen = {
   init: x => { api = x; }, drawTheory, drawCards, play, dueCount, ask, FACH, book, cards, search,
+  last: x => opened(x) ? x : '',
   // Passt das Thema einer Prüfung zu einem Kapitel, direkt dorthin, sonst zum Fach
   link: (s, topic) => { if (!FACH[s]) return '#lernen'; const c = search(topic, s)[0]; return `#lernen/${s}${c && c[0] >= 4 ? '/' + (c[1].n + 1) : ''}`; },
   chapter: t => { const c = chapterOf(t); return c ? `<p class="src"><a href="#lernen/${c.s}/${c.n + 1}">Ganzes Kapitel: ${esc(c.t)}</a></p>` : ''; },
