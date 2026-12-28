@@ -316,7 +316,7 @@ function balance(q) {
   const z = x.map(v => Math.round(v * k)), show = (list, o) => list.map((t, i) => `${z[i + o] > 1 ? z[i + o] + ' ' : ''}${sub(t)}`).join(' + '), count = e => z.slice(0, L.length).reduce((a, v, i) => a + v * (c[i][e] || 0), 0);
   return block({ s: 'chemie', title: `${show(L, 0)} → ${show(R, L.length)}`, text: `Probe, auf beiden Seiten gleich viele Atome: ${els.map(e => `${count(e)} ${e}`).join(', ')}.`, note: 'Nur die Zahlen vor den Stoffen ändern, nie die kleinen Zahlen in den Formeln. Zuerst Metalle, dann Nichtmetalle, Wasserstoff und Sauerstoff am Schluss.' });
 }
-const block = (d, wide) => `<div class="hit" style="background-color:var(--${COLOR[d.s]})"><b>${d.title}</b><p>${d.text}</p>${d.note ? `<p class="note">${d.note}</p>` : ''}${d.names ? deepOf(d.title, wide) : ''}</div>`;
+const block = (d, wide) => `<div class="hit" style="background-color:var(--${COLOR[d.s]})"><b>${d.title}</b><p>${d.text}</p>${d.note ? `<p class="note">${d.note}</p>` : ''}${d.names ? deepOf(d.title, wide) + (window.Lernen?.chapter(d.title) || '') : ''}</div>`;
 
 // ---- Vertiefung ---- Texte aus tiefe-*.js, erst beim ersten Zugriff zerlegt
 let depth = null;
@@ -590,6 +590,7 @@ function quick(q, level) {
   if (/rechenaufgabe|mathe?matik ?aufgabe|matheaufgabe|rechnen ueben|aufgaben? .{0,12}(mathe|rechnen)|kopfrechnen|^naechste aufgabe/.test(f) && !/hausaufgabe/.test(f)) return nextTask();
   if (/^(teste|quiz|frag|pruef)\w* (mich|mi)\b|^(quiz|abfragen)$|^mach (ein|mit mir ein) quiz|^(gib|gibst|stell|mach|hast|ich will|ich moechte|noch).{0,16}\b(\w*aufgaben?|uebungen?|frage|fragen)\b(?!.*haus)/.test(f) && !/hausaufgabe|\d/.test(f)) return nextTest(areaOf(f));
   if (/^(danke|merci|super|cool|ok|okay)\b/.test(f) && f.split(' ').length < 5) return { html: '<p>Gern! Was möchtest du als Nächstes wissen?</p>' + chips(last ? ['Teste mich in ' + AREA[last.s]] : ['Teste mich']) };
+  const learn = window.Lernen?.ask(q); if (learn) return { html: learn };
   const eqn = burn(q) || balance(q); if (eqn) return { html: eqn };
   const alg = window.Algebra?.solve(q); if (alg) return { html: block({ ...alg, title: esc(alg.title), text: esc(alg.text), note: esc(alg.note) }) + (byTitle(alg.k) ? chips([alg.k]) : '') };
   const calc = window.Formeln?.extra(q); if (calc) return { html: block({ ...calc, title: esc(calc.title), text: esc(calc.text) }) + (calc.k && byTitle(calc.k) ? chips([calc.k]) : '') };

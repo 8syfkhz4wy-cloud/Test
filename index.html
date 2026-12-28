@@ -18,7 +18,7 @@
 <body>
 <nav aria-label="Bereiche">
 <a href="#heute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M6 17a6 6 0 0 1 12 0M12 4v3M4 9l2 2M20 9l-2 2M7 21h10"/></svg>Heute</a>
-<a href="#quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0-9-9c0 2 .5 3.500 1.500 5L3 21l4-1.500c1.500 1 3 1.500 5 1.500zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .800-1 1.500M12 16.500h.01"/></svg>Quiz</a>
+<a href="#lernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c4-1.500 7-1 9 1 2-2 5-2.500 9-1v14c-4-1.500-7-1-9 1-2-2-5-2.500-9-1zM12 6v14"/></svg>Lernen</a>
 <a href="#fragen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14v11H5zM12 8V4M12 4h.01M9.500 12.500h.01M14.500 12.500h.01M9.500 16h5M2 12v3M22 12v3"/></svg>Fragen</a>
 <a href="#style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 3 6l2 5 2-1v11h10V10l2 1 2-5-6-3a3 3 0 0 1-6 0z"/></svg>Style</a>
 <a href="#pruefungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Prüfung</a>
@@ -46,6 +46,7 @@
 </div>
 <div class="band">
 <a class="soon" id="soon" href="#pruefungen" hidden></a>
+<a class="soon" id="due" href="#karten" hidden></a>
 <div class="days"><h2 id="dayname"></h2><div><button class="arrow" id="prev" aria-label="Einen Tag zurück">‹</button><button class="arrow" id="next" aria-label="Einen Tag vor">›</button></div></div>
 <div class="facts" id="facts"></div>
 <div class="tips today" id="today"></div>
@@ -54,7 +55,18 @@
 </div>
 </section>
 
+<section id="v-lernen" class="band" hidden>
+<div class="seg" role="group" aria-label="Lernart"><a href="#lernen" aria-current="true">Theorie</a><a href="#karten">Karten</a><a href="#quiz">Quiz</a></div>
+<div id="theorie"></div>
+</section>
+
+<section id="v-karten" class="band" hidden>
+<div class="seg" role="group" aria-label="Lernart"><a href="#lernen">Theorie</a><a href="#karten" aria-current="true">Karten</a><a href="#quiz">Quiz</a></div>
+<div id="kartei"></div>
+</section>
+
 <section id="v-quiz" class="band" hidden>
+<div class="seg" role="group" aria-label="Lernart"><a href="#lernen">Theorie</a><a href="#karten">Karten</a><a href="#quiz" aria-current="true">Quiz</a></div>
 <div id="runde"></div>
 <div id="lookup">
 <h2 style="margin-top:56px">Alle Tipps nachschlagen</h2>
@@ -83,7 +95,7 @@
 <section id="v-pruefungen" class="band" hidden>
 <h1>Prüfungen</h1><p class="lead">Trag Fach und Datum ein. Du siehst jeden Tag, welcher Lernschritt jetzt dran ist.</p>
 <button class="main" id="add">Neue Prüfung eintragen</button>
-<form id="form" class="panel"><h2>Neue Prüfung</h2><label for="fach">Fach<select id="fach"><option value="mathe">Mathematik</option><option value="chemie">Chemie</option><option value="biologie">Biologie</option><option value="physik">Physik</option><option value="informatik">Informatik</option><option value="deutsch">Deutsch</option><option value="franz">Französisch</option><option value="englisch">Englisch</option><option value="italienisch">Italienisch</option><option value="latein">Latein</option><option value="geschichte">Geschichte</option><option value="geografie">Geografie</option><option value="wirtschaft">Wirtschaft und Recht</option><option value="mental">Anderes Fach</option><option value="matura">Maturaprüfung</option></select></label>
+<form id="form" class="panel"><h2>Neue Prüfung</h2><label for="fach">Fach<select id="fach"><option value="mathe">Mathematik</option><option value="chemie">Chemie</option><option value="biologie">Biologie</option><option value="physik">Physik</option><option value="informatik">Informatik</option><option value="deutsch">Deutsch</option><option value="franz">Französisch</option><option value="englisch">Englisch</option><option value="italienisch">Italienisch</option><option value="latein">Latein</option><option value="geschichte">Geschichte</option><option value="geografie">Geografie</option><option value="wirtschaft">Wirtschaft und Recht</option><option value="kunst">Kunst und Musik</option><option value="philosophie">Philosophie und Psychologie</option><option value="mental">Anderes Fach</option><option value="matura">Maturaprüfung</option></select></label>
 <label for="thema">Thema<input id="thema" maxlength="80" required autocomplete="off" placeholder="z. B. Lineare Funktionen"></label>
 <label for="datum">Datum<input id="datum" type="date" required></label><div class="row"><button class="main">Eintragen</button><button type="button" class="quiet" id="no">Abbrechen</button></div></form>
 <div id="exams"></div>
@@ -129,6 +141,12 @@
 <script src="wissen-faecher.js"></script>
 <script src="tiefe-natur.js"></script>
 <script src="tiefe-faecher.js"></script>
+<script src="theorie-mathe.js"></script>
+<script src="theorie-natur.js"></script>
+<script src="theorie-technik.js"></script>
+<script src="theorie-sprachen.js"></script>
+<script src="theorie-gesellschaft.js"></script>
+<script src="lernen.js"></script>
 <script src="rechner.js"></script>
 <script src="algebra.js"></script>
 <script src="formeln.js"></script>

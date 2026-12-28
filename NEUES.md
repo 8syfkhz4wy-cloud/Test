@@ -2,6 +2,16 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.11.0
+
+- **Neuer Bereich «Lernen»:** Er ersetzt den Knopf «Quiz» und vereint Theorie, Karten und Quiz.
+- **Theorie ab dem 2. Gymijahr:** 105 Kapitel in 15 Fächern, von Mathematik bis Philosophie. Jedes Kapitel hat Erklärungen, Merksätze, Aufgaben mit Lösung, einen Abschnitt «Für die Note 6» und einen Tipp.
+- **Lernkarten:** 1650 Karten, 778 davon neu geschrieben, die übrigen aus dem Nachschlagewerk. Was du kannst, kommt nach 3, 7, 16, 35 und 90 Tagen wieder. Was wackelt, kommt am nächsten Tag.
+- **Tipps pro Fach:** Zu jedem Fach steht, wie du es am besten lernst.
+- **Alles verbunden:** Fällige Karten stehen unter «Heute». Von einer Prüfung geht es direkt zum passenden Kapitel. Der Lernbot versteht «Theorie Integral» und «Lernkarten Chemie».
+- **Zwei neue Fächer für Prüfungen:** Kunst und Musik, Philosophie und Psychologie.
+- **Sicherung:** Der Stand der Karten wird mitgespeichert.
+
 ## 1.10.0
 
 - **Kurze Fragen, direkte Antworten:** Der Lernbot kennt neu rund 650 Fakten. «Wer hat die Mona Lisa gemalt?», «Wie heiss ist Lava?» oder «Wann lebte Kant?» beantwortet er sofort und ohne Netz.

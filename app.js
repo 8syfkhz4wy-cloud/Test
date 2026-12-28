@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const NAMES = { mathe: 'Mathematik', chemie: 'Chemie', biologie: 'Biologie', physik: 'Physik', informatik: 'Informatik', mental: 'Mental', style: 'Style', matura: 'Matura' };
 // Fächer nur für Prüfungen: Name und Farbe
-const MORE = { deutsch: ['Deutsch', 'beauty'], franz: ['Französisch', 'styling'], englisch: ['Englisch', 'styling'], italienisch: ['Italienisch', 'styling'], latein: ['Latein', 'styling'], geschichte: ['Geschichte', 'style'], geografie: ['Geografie', 'biologie'], wirtschaft: ['Wirtschaft und Recht', 'mathe'] };
+const MORE = { deutsch: ['Deutsch', 'beauty'], franz: ['Französisch', 'styling'], englisch: ['Englisch', 'styling'], italienisch: ['Italienisch', 'styling'], latein: ['Latein', 'styling'], geschichte: ['Geschichte', 'style'], geografie: ['Geografie', 'biologie'], wirtschaft: ['Wirtschaft und Recht', 'mathe'], kunst: ['Kunst und Musik', 'matura'], philosophie: ['Philosophie und Psychologie', 'physik'] };
 const SUBJECTS = ['mathe', 'chemie', 'biologie', 'physik', 'informatik', 'mental'], ALL = [...SUBJECTS, 'style'];
 const PICS = {
   mathe: 'M4 44h40M10 48V4M12 8c6 40 20 40 26 0',
@@ -35,7 +35,7 @@ const given = (s, d) => { const v = (db.a[d] || {})[s]; return typeof v === 'num
 
 // Speicher: a = Antworten pro Tag, act = aktive Tage, fav = gemerkt, bad = nochmals üben, ex = Prüfungen
 const KEY = 'gipfelroute';
-let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name: '', quiz: null, jar: [] }; // ok = sitzt, jar = Mutglas
+let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name: '', quiz: null, jar: [], karten: {} }; // ok = sitzt, jar = Mutglas, karten = Lernkarten
 try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
@@ -129,6 +129,8 @@ function drawToday() {
     const n = ex.d - now, st = (ex.s === 'matura' ? MATURA : STEPS).filter(([k]) => k >= n).pop();
     $('soon').innerHTML = `<b>${n === 0 ? 'Heute' : n === 1 ? 'Morgen' : `In ${n} Tagen`}: ${esc(ex.t)}</b><span>${st ? st[1] : 'Du hast noch Zeit. Dein Lernplan steht bereit.'}</span>`;
   }
+  const cards = Lernen.dueCount(); $('due').hidden = !cards || day !== now;
+  $('due').innerHTML = `<b>${cards === 1 ? '1 Lernkarte ist' : `${cards} Lernkarten sind`} heute fällig</b><span>Ein paar Minuten genügen, dann sitzt es länger.</span>`;
   $('dayname').textContent = (day === now ? 'Heute, ' : day === now - 1 ? 'Gestern, ' : '') + fmt(day, { weekday: 'long', day: 'numeric', month: 'long' });
   $('next').disabled = day >= now;
   $('prev').disabled = day <= now - 27;
@@ -234,7 +236,7 @@ function drawExams() {
   $('exams').innerHTML = list.map(e => {
     const n = e.d - now, plan = e.s === 'matura' ? MATURA : STEPS, cur = plan.filter(([k]) => k >= n).pop();
     return `<article class="exam"><header><div class="count" style="background-color:var(--${MORE[e.s]?.[1] || e.s})">${n ? `<b>${n}</b>${n === 1 ? 'Tag' : 'Tage'}` : '<b style="font-size:24px">Heute</b>'}</div><div><h2>${esc(e.t)}</h2><p>${e.s === 'mental' ? '' : (e.s === 'matura' ? 'Maturaprüfung' : MORE[e.s]?.[0] || NAMES[e.s]) + ', '}${fmt(e.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div><button class="quiet" data-del="${e.id}" aria-label="Prüfung löschen: ${esc(e.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-<ol class="plan">${plan.filter(s => s[0] <= n || s === cur).map(s => `<li class="${s === cur ? 'now' : ''}"><span>${s === cur ? 'Jetzt' : fmt(e.d - s[0], { weekday: 'short', day: 'numeric', month: 'numeric' })}</span><span>${s[1]}</span></li>`).join('')}</ol><div class="row">${e.s === 'mental' ? '' : `<button class="main" data-train="${e.s}">Jetzt üben</button>`}<button class="quiet" data-topic="${esc(e.t)}">Lernbot fragen</button></div></article>`;
+<ol class="plan">${plan.filter(s => s[0] <= n || s === cur).map(s => `<li class="${s === cur ? 'now' : ''}"><span>${s === cur ? 'Jetzt' : fmt(e.d - s[0], { weekday: 'short', day: 'numeric', month: 'numeric' })}</span><span>${s[1]}</span></li>`).join('')}</ol><div class="row">${e.s === 'mental' ? '' : `<button class="main" data-train="${e.s}">Jetzt üben</button><a class="line" href="${Lernen.link(e.s, e.t)}">Theorie</a>`}<button class="quiet" data-topic="${esc(e.t)}">Lernbot fragen</button></div></article>`;
   }).join('') || '<p class="empty">Keine Prüfung eingetragen. Trag die nächste ein, dann erscheint hier dein Lernplan.</p>';
 }
 const drawStyle = () => {
@@ -265,12 +267,12 @@ $('draw').onclick = () => {
 
 // Alte Adresse #wissen weiterhin öffnen
 if (location.hash === '#wissen') location.replace('#quiz');
-const VIEWS = { heute: drawToday, quiz: () => { drawQuiz(); drawList(); }, fragen: () => Bot.draw(), style: drawStyle, pruefungen: drawExams, mental: drawMental, sudoku: () => Sudoku.draw() };
-const view = () => VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'heute';
+const VIEWS = { heute: drawToday, lernen: Lernen.drawTheory, karten: Lernen.drawCards, quiz: () => { drawQuiz(); drawList(); }, fragen: () => Bot.draw(), style: drawStyle, pruefungen: drawExams, mental: drawMental, sudoku: () => Sudoku.draw() };
+const view = () => { const v = location.hash.slice(1).split('/')[0]; return VIEWS[v] ? v : 'heute'; };
 function show() {
   const v = view();
   for (const k in VIEWS) $('v-' + k).hidden = k !== v;
-  document.querySelectorAll('nav a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('nav a').forEach(a => a.hash === (['karten', 'quiz'].includes(v) ? '#lernen' : '#' + v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('.bit').forEach(b => b.remove());
   if (v !== 'mental') stop();
   VIEWS[v]();
@@ -329,8 +331,8 @@ document.addEventListener('click', e => {
     ({ list: drawList, styles: drawStyle, mentals: drawMental })[box]();
     const el = $(box).children[first]; el.tabIndex = -1; return el.focus({ preventScroll: true });
   }
-  // Von der Prüfung direkt ins Üben: Schulfächer im Quiz, die übrigen beim Lernbot
-  if (d.train) { const s = d.train; if (MORE[s]) { location.hash = '#fragen'; return Bot.ask('Teste mich in ' + MORE[s][0]); } newQuiz(s === 'matura' ? 'alle' : s); drawQuiz(); location.hash = '#quiz'; return; }
+  // Von der Prüfung direkt ins Üben: Schulfächer im Quiz, die übrigen mit Lernkarten
+  if (d.train) { const s = d.train; if (MORE[s]) return Lernen.play(s); newQuiz(s === 'matura' ? 'alle' : s); drawQuiz(); location.hash = '#quiz'; return; }
   if (d.topic) { location.hash = '#fragen'; return Bot.ask(d.topic); }
   if (d.bot) { const q = $('search').value.trim(); location.hash = '#fragen'; return Bot.ask(q); }
   if (d.filter) { filter = d.filter; shown.list = 6; if (filter === 'bad') for (const k in practice) delete practice[k]; drawList(); return document.querySelector(`[data-filter="${filter}"]`).focus(); }
@@ -382,7 +384,7 @@ const plain = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const only = (x, ok) => Object.fromEntries(Object.keys(plain(x)).filter(ok).map(k => [k, 1]));
 // Fremde oder beschädigte Dateien: nur übernehmen, was die App wirklich kennt
 function tidy(x) {
-  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
+  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), karten: Lernen.clean(x.karten), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
   n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: 'e' + Date.now() + i, s: e.s, t: String(e.t).slice(0, 80), d: e.d }));
   n.jar = (Array.isArray(x.jar) ? x.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
   for (const d of Object.keys(plain(x.a)).filter(k => /^\d+$/.test(k))) for (const s of ALL) {
@@ -420,10 +422,14 @@ $('form').onsubmit = e => {
 $('add').onclick = () => { adding = true; drawExams(); $('fach').focus(); };
 $('no').onclick = () => { adding = false; drawExams(); $('add').focus(); };
 for (const id of ['datum', 'thema']) $(id).addEventListener('input', () => $(id).setCustomValidity(''));
-addEventListener('hashchange', () => { adding = false; show(); scrollTo({ top: 0, behavior: 'instant' }); });
+addEventListener('hashchange', e => {
+  adding = false; show(); scrollTo({ top: 0, behavior: 'instant' });
+  const row = Lernen.spot(new URL(e.oldURL).hash); if (row) { row.scrollIntoView({ block: 'center', behavior: 'instant' }); row.focus({ preventScroll: true }); }
+});
 // App blieb über Mitternacht offen: neuen Tag laden
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== now) { now = day = today(); show(); } });
 
+Lernen.init({ db: () => db, save, active, today, burst });
 show();
 navigator.storage?.persist?.().catch(() => {}); // Browser bitten, den Lernstand nicht aufzuräumen
 if ('serviceWorker' in navigator) try {
