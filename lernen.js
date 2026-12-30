@@ -73,7 +73,7 @@ const mine = () => api.db().karten;
 const due = list => list.filter(k => mine()[k.id]?.[1] <= api.today()).sort((a, b) => mine()[a.id][1] - mine()[b.id][1]);
 const known = list => list.filter(k => mine()[k.id]?.[0]).length;
 const allDue = () => due([...cards().values()]);
-const dueCount = () => { const t = api.today(), m = mine(); let n = 0; for (const id in m) if (m[id][1] <= t) n++; return n; }; // ohne die Texte zu zerlegen, für die Startseite
+const dueCount = () => { const t = api.today(), m = mine(); let n = 0; for (const id in m) if (Array.isArray(m[id]) && m[id][1] <= t) n++; return n; }; // ohne die Texte zu zerlegen, für die Startseite
 // Was nach der Antwort gilt: 0 = nicht gewusst, 1 = unsicher, 2 = gewusst
 function after(id, r) {
   const [box, day] = mine()[id] || [0, 0], t = api.today();

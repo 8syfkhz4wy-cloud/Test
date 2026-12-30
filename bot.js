@@ -4,6 +4,7 @@
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const rich = s => String(s ?? '').split(/<br\s*\/?>/i).map(esc).join('<br>');
 const WIKI = 'https://de.wikipedia.org/w/';
 const link = (url, text) => `<a target="_blank" rel="noopener" href="${esc(url)}">${esc(text)}</a>`;
 const wikiLink = (title, text = title) => link(WIKI + 'index.php?title=Spezial:Suche&go=Artikel&search=' + encodeURIComponent(title), text);
@@ -315,7 +316,7 @@ function balance(q) {
   const z = x.map(v => Math.round(v * k)), show = (list, o) => list.map((t, i) => `${z[i + o] > 1 ? z[i + o] + ' ' : ''}${sub(t)}`).join(' + '), count = e => z.slice(0, L.length).reduce((a, v, i) => a + v * (c[i][e] || 0), 0);
   return block({ s: 'chemie', title: `${show(L, 0)} → ${show(R, L.length)}`, text: `Probe, auf beiden Seiten gleich viele Atome: ${els.map(e => `${count(e)} ${e}`).join(', ')}.`, note: 'Nur die Zahlen vor den Stoffen ändern, nie die kleinen Zahlen in den Formeln. Zuerst Metalle, dann Nichtmetalle, Wasserstoff und Sauerstoff am Schluss.' });
 }
-const block = (d, wide) => `<div class="hit" style="background-color:var(--${COLOR[d.s]})"><b>${d.title}</b><p>${d.text}</p>${d.note ? `<p class="note">${d.note}</p>` : ''}${d.names ? deepOf(d.title, wide) + (window.Lernen?.chapter(d.title) || '') : ''}</div>`;
+const block = (d, wide) => `<div class="hit" style="background-color:var(--${COLOR[d.s] || 'mathe'})"><b>${esc(d.title)}</b><p>${rich(d.text)}</p>${d.note ? `<p class="note">${rich(d.note)}</p>` : ''}${d.names ? deepOf(d.title, wide) + (window.Lernen?.chapter(d.title) || '') : ''}</div>`;
 
 // ---- Vertiefung ---- Texte aus tiefe-*.js, erst beim ersten Zugriff zerlegt
 let depth = null;
@@ -444,7 +445,7 @@ const byTitle = t => open().find(d => d.title === t);
 let test = null, seen = []; // laufende Abfrage im Chat
 function nextTest(area) {
   const q = question(area, seen.slice(-30)); seen.push(q.t); test = { ...q, area, opts: mixed([q.t, ...q.x]), n: (test?.n || 0) + 1, right: test?.right || 0 };
-  return { html: `<div class="hit" style="background-color:var(--${COLOR[q.s]})"><b>Welcher Begriff passt?</b><p>${q.f}</p></div>` + chips(test.opts, 'opts') + chips(['Genug für heute'], 'end') };
+  return { html: `<div class="hit" style="background-color:var(--${COLOR[q.s]})"><b>Welcher Begriff passt?</b><p>${esc(q.f)}</p></div>` + chips(test.opts, 'opts') + chips(['Genug für heute'], 'end') };
 }
 // Rechenaufgaben: endlos neue Zahlen, falsche Antworten sind typische Fehler
 function nextTask() {
@@ -469,7 +470,7 @@ function checkTest(q) {
   if (test.calc) {
     const ok = matches(q, test.a); if (!ok && !test.opts.includes(q) && !/^[-−+\d./,()x²=\s]+$/.test(q)) return null;
     test.done = true; if (ok) test.right++;
-    return { ok, html: `<p>${ok ? '<b>Genau.</b>' : `<b>Noch nicht.</b> Richtig ist: ${esc(test.a)}`}</p>` + block({ s: 'mathe', title: esc(test.a), text: esc(test.w), note: '' }) + chips(['Nächste Aufgabe', ...(byTitle(test.k) ? [test.k] : [])], 'opts') + chips(['Genug für heute'], 'end') };
+    return { ok, html: `<p>${ok ? '<b>Genau.</b>' : `<b>Noch nicht.</b> Richtig ist: ${esc(test.a)}`}</p>` + block({ s: 'mathe', title: test.a, text: test.w, note: '' }) + chips(['Nächste Aufgabe', ...(byTitle(test.k) ? [test.k] : [])], 'opts') + chips(['Genug für heute'], 'end') };
   }
   const d = byTitle(test.t), pick = test.opts.find(o => fold(o) === f) || (d.names.some(n => fold(n) === f) && test.t);
   if (!pick) return null;
@@ -568,7 +569,7 @@ function talk(f, level) {
 // Kurzfassung des letzten Begriffs, dazu eine Quizfrage aus den Tipps als Beispiel
 function simpler(level) {
   const d = last, tip = ownTips(bag(d.title), level).find(t => t.s === d.s && t.title !== 'Wusstest du?' && t.quiz);
-  return `<p>Nochmals ganz kurz: <b>${esc(d.title)}</b></p><p>${d.text.split(/[.!?] (?=[A-ZÄÖÜ])/)[0].replace(/[.!?]?$/, '.')}</p>${d.note ? `<p><b>Merke:</b> ${d.note}</p>` : ''}${tip ? `<p><b>Beispiel:</b> ${tip.quiz[0]} ${tip.quiz[1]}. ${tip.quiz[4]}</p>` : ''}` + chips(related([d]).map(x => x.title));
+  return `<p>Nochmals ganz kurz: <b>${esc(d.title)}</b></p><p>${esc(d.text.split(/[.!?] (?=[A-ZÄÖÜ])/)[0].replace(/[.!?]?$/, '.'))}</p>${d.note ? `<p><b>Merke:</b> ${esc(d.note)}</p>` : ''}${tip ? `<p><b>Beispiel:</b> ${esc(tip.quiz[0])} ${esc(tip.quiz[1])}. ${esc(tip.quiz[4])}</p>` : ''}` + chips(related([d]).map(x => x.title));
 }
 
 // Fragen, die fast nur aus Füllwörtern bestehen
@@ -611,16 +612,16 @@ function quick(q, level) {
   if (/^(danke|merci|super|cool|ok|okay)\b/.test(f) && f.split(' ').length < 5) return { html: '<p>Gern! Was möchtest du als Nächstes wissen?</p>' + chips(last ? ['Teste mich in ' + AREA[last.s]] : ['Teste mich']) };
   const learn = window.Lernen?.ask(q); if (learn) return { html: learn };
   const eqn = burn(q) || balance(q); if (eqn) return { html: eqn };
-  const alg = window.Algebra?.solve(q); if (alg) return { html: block({ ...alg, title: esc(alg.title), text: esc(alg.text), note: esc(alg.note) }) + (byTitle(alg.k) ? chips([alg.k]) : '') };
-  const calc = window.Formeln?.extra(q); if (calc) return { html: block({ ...calc, title: esc(calc.title), text: esc(calc.text) }) + (calc.k && byTitle(calc.k) ? chips([calc.k]) : '') };
+  const alg = window.Algebra?.solve(q); if (alg) return { html: block(alg) + (byTitle(alg.k) ? chips([alg.k]) : '') };
+  const calc = window.Formeln?.extra(q); if (calc) return { html: block(calc) + (calc.k && byTitle(calc.k) ? chips([calc.k]) : '') };
   const sum = window.Rechner?.solve(q);
-  if (sum) return { html: block({ ...sum, title: esc(sum.title), s: 'mathe' }) };
+  if (sum) return { html: block({ ...sum, s: 'mathe' }) };
   const mole = amount(q) || share(q) || atom(q) || compound(q); if (mole) return { html: mole };
-  const task = window.Formeln?.solve(q); if (task) return { html: block({ ...task, title: esc(task.title), text: esc(task.text) }) + (task.k && byTitle(task.k) ? chips([task.k]) : '') };
+  const task = window.Formeln?.solve(q); if (task) return { html: block(task) + (task.k && byTitle(task.k) ? chips([task.k]) : '') };
   // Ist der Begriff selbst gefragt, kommt der ganze Eintrag
   const bare = f.replace(/^(was|wer) (ist|sind|war|waren) ((der|die|das|ein|eine) )?|[?!. ]+$/g, '').trim(), fact = !literal(q) && !open().some(d => fold(d.title) === bare) && window.Fakten?.find(q);
   if (fact?.own && fold(fact.k) !== f) return quick(fact.k, level);
-  if (fact) { last = byTitle(fact.k); person = fact.who || null; const src = fact.src || last.src; return { html: block({ s: last.s, title: esc(fact.title), text: esc(fact.text), note: '' }) + chips([last.title]), online: () => online(src, [], { src }) }; }
+  if (fact) { last = byTitle(fact.k); person = fact.who || null; const src = fact.src || last.src; return { html: block({ s: last.s, title: fact.title, text: fact.text, note: '' }) + chips([last.title]), online: () => online(src, [], { src }) }; }
   const place = window.Laender?.find(q); if (place) { last = byTitle(place.k) || { title: place.title, src: place.src, s: place.s, names: [place.title], alias: [], text: place.text, note: place.note }; return { html: block(place) + (place.k ? deepOf(place.k) : ''), online: () => online(place.src, [], { src: place.src }) }; }
   const verb = window.Sprachen?.find(q); if (verb) return { html: block(verb) + (byTitle(verb.k) ? chips([verb.k]) : '') + `<p class="src">Nachschlagen: ${wikiLink(verb.src, verb.src + ' (Wikipedia)')}</p>` };
   const other = translate(q); if (other) return other;
@@ -673,10 +674,10 @@ function quick(q, level) {
   if (found.length) html += (list[0].cover < .51 && !own.length ? '<p>Vielleicht hilft dir das:</p>' : '') + found.map(d => block(d, wide)).join('');
   if (!asked) html += mass;
   const sheet = window.Formeln?.find(q);
-  if (sheet && (/\bformeln?\b/.test(f) || !found.length)) html += block({ s: sheet.s, title: 'Formeln: ' + sheet.k, text: sheet.list.map(esc).join('<br>'), note: 'Schreib mir die Werte mit Einheiten, dann rechne ich es vor.' });
+  if (sheet && (/\bformeln?\b/.test(f) || !found.length)) html += block({ s: sheet.s, title: 'Formeln: ' + sheet.k, text: sheet.list.join('<br>'), note: 'Schreib mir die Werte mit Einheiten, dann rechne ich es vor.' });
   // Neben einem sicheren Begriff nur ein Tipp aus demselben Fach, der wirklich davon handelt
   const tips = own.filter(d => !found.length || (d.title !== 'Wusstest du?' && d.s === found[0].s && d.p > .8)).slice(0, found.length ? 1 : 2);
-  if (tips.length && found.length < 2 && !mass) html += `<p>${found.length ? 'Aus deinen Tipps:' : 'Dazu habe ich etwas in deinen Tipps:'}</p>` + tips.map(d => `<div class="hit" style="background-color:var(--${d.s})"><b>${d.title}</b><p>${d.text}</p>${d.ex ? `<p><b>Übung:</b> ${d.ex}</p>` : ''}</div>`).join('');
+  if (tips.length && found.length < 2 && !mass) html += `<p>${found.length ? 'Aus deinen Tipps:' : 'Dazu habe ich etwas in deinen Tipps:'}</p>` + tips.map(d => `<div class="hit" style="background-color:var(--${d.s})"><b>${esc(d.title)}</b><p>${esc(d.text)}</p>${d.ex ? `<p><b>Übung:</b> ${esc(d.ex)}</p>` : ''}</div>`).join('');
   // Persönliches (Mental, Style) geht nicht ins Netz, wenn ein eigener Tipp passt
   if (feel) return { html: html + `<p class="src">Nachschlagen: ${top.url ? link(top.url, top.src) : wikiLink(top.src, top.src.replace(/ \(.*\)$/, '') + ' (Wikipedia)')}</p>` };
   const plain = q.split(/[^\p{L}\p{N}]+/u).filter(w => useful(fold(w))).join(' ');
