@@ -22,9 +22,11 @@ function rest() {
 }
 const zwei = n => String(n).padStart(2, '0');
 
+const aufHeute = () => !$('v-heute')?.hidden;
 function zeigen() {
   if (!karte || zuFrueh() || versteckt()) { karte && (karte.hidden = true); stopFeuer(); return; }
   karte.hidden = false;
+  if (!aufHeute()) { stopFeuer(); return; }
   if (jahrNeu()) {
     karte.classList.add('neu');
     titel.textContent = 'Frohes neues Jahr 2027!';
@@ -60,15 +62,15 @@ function startFeuer() {
   if (!brett || ruhig.matches) { stopFeuer(); return; }
   brett.hidden = false;
   ctx = brett.getContext('2d');
-  const fit = () => { brett.width = innerWidth; brett.height = innerHeight; };
+  const fit = () => { brett.width = brett.clientWidth || innerWidth; brett.height = brett.clientHeight || 320; };
   fit();
   if (!raf) {
     let last = 0;
     const loop = t => {
       raf = requestAnimationFrame(loop);
-      if (!ctx) return;
+      if (!ctx || !aufHeute()) return;
       ctx.clearRect(0, 0, brett.width, brett.height);
-      if (t - last > (jahrNeu() ? 700 : 1400)) { last = t; knall(brett.width * (0.18 + Math.random() * 0.64), brett.height * (0.12 + Math.random() * 0.28)); }
+      if (t - last > (jahrNeu() ? 700 : 1400)) { last = t; knall(brett.width * (0.18 + Math.random() * 0.64), brett.height * (0.18 + Math.random() * 0.45)); }
       teile = teile.filter(p => p.l > 0.04);
       for (const p of teile) {
         p.x += p.vx; p.y += p.vy; p.vy += p.g; p.l *= 0.975;
@@ -89,6 +91,7 @@ if (karte && !zuFrueh()) {
   zeigen();
   tick = setInterval(zeigen, 1000);
   zu.onclick = schliessen;
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !karte.hidden) schliessen(); });
+  addEventListener('hashchange', zeigen);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !karte.hidden && aufHeute()) schliessen(); });
 }
 }

@@ -14,10 +14,11 @@ button{cursor:pointer;min-height:44px;border:0;border-radius:12px}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .skip{position:absolute;left:12px;top:8px;z-index:8;padding:10px 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;transform:translateY(-160%)}.skip:focus{transform:none}
 .fassung{margin:0;padding:8px var(--gut) 12px;text-align:center;color:var(--soft);font-size:12px;line-height:1.3;opacity:.78}
-#feuer{position:fixed;inset:0;z-index:6;width:100%;height:100%;pointer-events:none}
-.silvester{position:fixed;z-index:7;left:12px;right:12px;bottom:calc(var(--nav) + 10px);max-width:420px;margin-inline:auto;pointer-events:none}
+#feuer{position:absolute;inset:0 0 auto;z-index:2;width:100%;height:min(52vh,420px);pointer-events:none}
+#v-heute{position:relative}
+.silvester{position:relative;z-index:3;padding:calc(14px + env(safe-area-inset-top,0px)) var(--gut) 0}
 .silvester[hidden]{display:none!important}
-.silvesterin{pointer-events:auto;position:relative;overflow:hidden;background:linear-gradient(165deg,#5a2278,#2a0f3d 70%);border:1px solid #ffb3d0;border-radius:22px;padding:16px 16px 14px;box-shadow:0 12px 40px #0006;display:grid;gap:8px}
+.silvesterin{position:relative;overflow:hidden;max-width:1160px;margin-inline:auto;background:linear-gradient(165deg,#5a2278,#2a0f3d 70%);border:1px solid #ffb3d0;border-radius:22px;padding:16px 16px 14px;box-shadow:0 12px 40px #0006;display:grid;gap:8px}
 .silvester h2{font-size:24px;color:#ffe08a}
 .silvester p{color:var(--soft);font-size:15px}
 .silvester .line{justify-self:start;border-color:var(--soft)}
@@ -27,7 +28,7 @@ button{cursor:pointer;min-height:44px;border:0;border-radius:12px}
 .silvesterzeit small{display:block;margin-top:4px;color:var(--soft);font-size:12px}
 .silvester.neu .silvesterin{background:linear-gradient(165deg,#7a1f6e,#2a0f3d 72%)}
 .funkeln{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 18% 22%,#ffe08a55 0 2px,transparent 3px),radial-gradient(circle at 82% 18%,#ff5fa288 0 2px,transparent 3px),radial-gradient(circle at 70% 78%,#fff1f755 0 2px,transparent 3px)}
-@media(min-width:900px){.silvester{left:auto;right:20px;bottom:20px;margin:0;width:380px}}
+@media(min-width:700px){.silvesterin{grid-template-columns:1fr auto;align-items:end}.silvester h2,.silvester p,.silvesterzeit{grid-column:1}.silvester .line{grid-column:2;grid-row:1/span 3;align-self:center}}
 @media(prefers-reduced-motion:no-preference){.funkeln{animation:funkeln 2.8s ease-in-out infinite alternate}@keyframes funkeln{to{opacity:.45;transform:scale(1.04)}}
 .silvesterin{animation:silvesterauf .55s both cubic-bezier(.2,.8,.3,1)}@keyframes silvesterauf{from{opacity:0;transform:translateY(18px)}}}
 .band{padding:clamp(28px,4vw,52px) var(--gut)}section.band,#v-mental>.breath{padding-top:calc(clamp(28px,4vw,52px) + env(safe-area-inset-top,0px))}
