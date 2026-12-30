@@ -42,6 +42,14 @@ const form = x => Array.isArray(x) ? 'liste' : x === null ? 'leer' : typeof x;
 const passt = (soll, x) => Object.fromEntries(Object.entries(form(x) === 'object' ? x : {}).filter(([k, v]) => !(k in soll) || soll[k] === null || form(v) === form(soll[k])));
 try { db = { ...db, ...passt(db, JSON.parse(localStorage.getItem(KEY) || '{}')) }; } catch {}
 db.denk = { ...Denken.leer(), ...passt(Denken.leer(), db.denk) };
+// Beschädigte Einträge sonst: Startseite und Prüfungen stürzen ab, oder Tipps fehlen
+if (![0, 1].includes(db.stufe)) db.stufe = null;
+db.name = String(db.name || '').slice(0, 20);
+db.ex = (Array.isArray(db.ex) ? db.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: typeof e.id === 'string' ? e.id : 'e' + Date.now() + i, s: e.s, t: String(e.t || '').slice(0, 80), d: e.d }));
+db.jar = (Array.isArray(db.jar) ? db.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
+if (!db.a || typeof db.a !== 'object' || Array.isArray(db.a)) db.a = {};
+for (const d of Object.keys(db.a)) if (!db.a[d] || typeof db.a[d] !== 'object') delete db.a[d];
+if (!db.karten || typeof db.karten !== 'object' || Array.isArray(db.karten)) db.karten = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
 // Ab dem dritten Schuljahr (August 2028) automatisch Matura-Stoff, von Hand umstellbar
@@ -49,7 +57,7 @@ const stage = () => db.stufe ?? (today() >= Date.UTC(2028, 7, 14) / DAY ? 1 : 0)
 
 window.levelNow = stage;
 let now = today(), day = now, filter = 'alle', styleFilter = 'Alle', quiz = db.quiz; // angefangene Runde übersteht App-Wechsel
-if (quiz && !(Array.isArray(quiz.list) && quiz.list.length && quiz.n >= 0 && Array.isArray(quiz.wrong)) || quiz && !quiz.list.every(([s, i]) => s === 'begriff' ? i?.t && i.x?.length === 2 : TIPS[s]?.[i])) quiz = null;
+if (quiz && !(Array.isArray(quiz.list) && quiz.list.length && quiz.n >= 0 && Array.isArray(quiz.wrong)) || quiz && !quiz.list.every(x => Array.isArray(x) && (x[0] === 'begriff' ? x[1]?.t && x[1].x?.length === 2 : TIPS[x[0]]?.[x[1]]))) quiz = null;
 if (!db.ok) { db.ok = {}; for (const d in db.a) for (const s in db.a[d]) { const g = given(s, +d); if (g?.k === 0) db.ok[s + '-' + g.i] = 1; } } // Fortschritt aus älteren Versionen
 let auf = null; // Handy: offene Karten auf der Startseite, die übrigen sind Zeilen zum Antippen
 const practice = {}; // Antworten in «Wissen», nur für diesen Besuch
@@ -57,7 +65,7 @@ const practice = {}; // Antworten in «Wissen», nur für diesen Besuch
 // Feste Reihenfolge pro Frage, damit die richtige Antwort nicht immer oben steht
 const order = (s, i) => [[0, 1, 2], [1, 0, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1], [2, 0, 1]][(i * 5 + ALL.indexOf(s)) % 6];
 
-const nb = x => x.replace(/ ([−+·]) /g, '\u00a0$1\u00a0'); // Formeln nicht mitten im Term umbrechen
+const nb = x => esc(x).replace(/ ([−+·]) /g, '\u00a0$1\u00a0'); // Formeln nicht mitten im Term umbrechen, Zeichen wie < bleiben Text
 // Die Wikipedia-Suche springt direkt zum Artikel und zeigt sonst Treffer an, der Link läuft also nie ins Leere
 const wikiLink = name => `<p class="src">Nachschlagen: <a target="_blank" rel="noopener" href="https://de.wikipedia.org/w/index.php?title=Spezial:Suche&amp;go=Artikel&amp;search=${encodeURIComponent(name)}">${esc(name.replace(/ \(.*\)$/, ''))} (Wikipedia)</a></p>`;
 function source(s, i) {
@@ -68,11 +76,11 @@ function source(s, i) {
 // Einheitliche Quizfrage: { f: Frage, a: [richtig, falsch, falsch], w: Erklärung }
 // Bei Begriffen ist i keine Nummer, sondern die Frage aus dem Nachschlagewerk { t, s, f, x }
 const idOf = (s, i) => s + '-' + (s === 'begriff' ? i.t : i);
-const question = (s, i) => { if (s === 'begriff') return { f: 'Welcher Begriff passt?', p: nb(i.f), a: [i.t, ...i.x], w: '' }; const t = TIPS[s][i].map(nb), o = s === 'mental' ? 4 : 3; return { f: t[o], a: t.slice(o + 1, o + 4), w: t[o + 4] }; };
-const explain = (s, i) => { if (s !== 'begriff') return `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${deeper(s, i)}${source(s, i)}`; const d = Bot.byTitle(i.t); return d ? `<div class="try"><b>${d.title}.</b> ${nb(d.text)}${d.note ? ` <b>Merke:</b> ${nb(d.note)}` : ''}</div>${Bot.deepOf(d.title)}${wikiLink(d.src)}` : ''; };
+const question = (s, i) => { if (s === 'begriff') return { f: 'Welcher Begriff passt?', p: nb(i.f), a: [i.t, ...i.x].map(esc), w: '' }; const t = TIPS[s][i].map(nb), o = s === 'mental' ? 4 : 3; return { f: t[o], a: t.slice(o + 1, o + 4), w: t[o + 4] }; };
+const explain = (s, i) => { if (s !== 'begriff') return `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${deeper(s, i)}${source(s, i)}`; const d = Bot.byTitle(i.t); return d ? `<div class="try"><b>${esc(d.title)}.</b> ${nb(d.text)}${d.note ? ` <b>Merke:</b> ${nb(d.note)}` : ''}</div>${Bot.deepOf(d.title)}${wikiLink(d.src)}` : ''; };
 // Vertiefung zum Aufklappen: Schulfächer aus tiefe-*.js, bei Mental der Grund aus der Forschung. Offenes bleibt nach einer Antwort offen.
 const wide = new Set();
-const deeper = (s, i) => { const x = s === 'mental' ? `<p>${WARUM[i]}</p>` : Bot.deepTip(s, i); return x ? `<details class="deep" data-deep="${s}-${i}" ${wide.has(`${s}-${i}`) ? 'open' : ''}><summary>${s === 'mental' ? 'Warum das wirkt' : 'Genauer erklärt'}</summary>${x}</details>` : ''; };
+const deeper = (s, i) => { const x = s === 'mental' ? `<p>${esc(WARUM[i] || '')}</p>` : Bot.deepTip(s, i); return x ? `<details class="deep" data-deep="${s}-${i}" ${wide.has(`${s}-${i}`) ? 'open' : ''}><summary>${s === 'mental' ? 'Warum das wirkt' : 'Genauer erklärt'}</summary>${x}</details>` : ''; };
 document.addEventListener('toggle', e => { const k = e.target.dataset?.deep; if (k) wide[e.target.open ? 'add' : 'delete'](k); }, true);
 function answers(s, i, picked, sorted = order(s, i)) {
   const q = question(s, i), open = picked == null;
@@ -457,6 +465,7 @@ addEventListener('hashchange', e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== now) { day = now; show(); } });
 
 Lernen.init({ db: () => db, save, active, today, burst, quiz: s => SUBJECTS.includes(s) });
+db.karten = Lernen.clean(db.karten); // alte oder kaputte Karten sonst als «fällig» zählen
 Denken.init({ db: () => db, save, today });
 Ruhe.init({ db: () => db, save, active, today, burst, atemstop: () => stop() });
 show(); Ruhe.spot(); document.fonts?.ready.then(() => { if (scrollY) Ruhe.spot(); }); // Schriften verschieben den Text noch etwas

@@ -2,6 +2,13 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.17.1
+
+- **Stabiler Start:** Kaputte gespeicherte Prüfungen, Karten oder ein ungültiges Niveau bringen die App nicht mehr zum Absturz.
+- **Fällige Karten:** Die Startseite zählt nur noch Karten, die es wirklich gibt.
+- **Lernbot:** Ungleichungen und andere Texte mit «kleiner als» bleiben vollständig lesbar, auch in der Vertiefung.
+- **Tastatur:** Ein unsichtbarer Link springt direkt zum Inhalt.
+
 ## 1.17.0
 
 - **Entspannen:** acht geführte Übungen unter Mental, von «Muskeln lösen» über «Dein Ruheort» bis «Einschlafen». Jede läuft Schritt für Schritt, auf Wunsch mit Vorlesen, damit du die Augen schliessen kannst.
