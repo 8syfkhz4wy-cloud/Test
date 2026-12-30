@@ -29,6 +29,16 @@
 
 <main id="inhalt">
 <section id="v-heute">
+<canvas id="feuer" hidden aria-hidden="true"></canvas>
+<aside class="silvester" id="silvester" hidden aria-labelledby="silvestertitel">
+<div class="silvesterin">
+<p class="funkeln" aria-hidden="true"></p>
+<h2 id="silvestertitel">Silvester-Countdown</h2>
+<p id="silvestertext">Noch bis Mitternacht in der Schweiz, dann beginnt 2027.</p>
+<div class="silvesterzeit" id="silvesterzeit" role="timer" aria-live="off"></div>
+<button type="button" class="line" id="silvesterzu">Schliessen</button>
+</div>
+</aside>
 <div class="hero">
 <div class="hello"><p class="brand">Brain &amp; Beauty</p><h1 id="hello">Hoi</h1><form id="ask" class="ask" hidden><label for="name1">Wie heisst du?<input id="name1" maxlength="20" autocomplete="given-name" required></label><button class="main">Los</button></form><p id="status"></p></div>
 <svg class="route" viewBox="264 0 640 460" preserveAspectRatio="xMidYMax meet" role="group" aria-label="Deine Fahrt von heute">
@@ -151,16 +161,6 @@
 </div></div>
 </section>
 </main>
-<canvas id="feuer" hidden aria-hidden="true"></canvas>
-<aside class="silvester" id="silvester" hidden aria-labelledby="silvestertitel">
-<div class="silvesterin">
-<p class="funkeln" aria-hidden="true"></p>
-<h2 id="silvestertitel">Silvester-Countdown</h2>
-<p id="silvestertext">Noch bis Mitternacht in der Schweiz, dann beginnt 2027.</p>
-<div class="silvesterzeit" id="silvesterzeit" role="timer" aria-live="off"></div>
-<button type="button" class="line" id="silvesterzu">Schliessen</button>
-</div>
-</aside>
 <footer class="fassung"><small id="fassung"></small></footer>
 <div class="toast" id="toast" role="status" hidden><span id="msg">Prüfung gelöscht</span><button class="quiet" id="undo">Rückgängig</button></div>
 <dialog id="ruhe" aria-labelledby="ruheart"><div class="oben"><h2 id="ruheart"></h2><button type="button" class="line" id="ruhelaut" aria-pressed="false">Vorlesen</button></div><div class="mitte"><i class="puls" aria-hidden="true"></i><p id="ruhetext" aria-live="polite"></p></div><div class="unten"><small id="ruhezahl"></small><div class="bar"><i id="ruhebar"></i></div><div class="row"><button type="button" class="line" id="ruheback">Zurück</button><button type="button" class="main" id="ruhepause">Pause</button><button type="button" class="line" id="ruhevor">Vor</button><button type="button" class="line" id="ruhezu">Beenden</button></div></div></dialog>

@@ -2,6 +2,10 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.17.3
+
+- **Silvester oben:** Der Countdown steht jetzt ganz oben auf der Startseite, vor allem anderen. Er lässt sich weiter schliessen, läuft bis Mitternacht und verschwindet nach dem 2. Januar.
+
 ## 1.17.2
 
 - **Version sichtbar:** Unten in der App steht die Versionsnummer, zum Beispiel «Version 1.17.2». Sie kommt aus derselben Datei wie der Offline-Speicher, damit beide gleich bleiben.
