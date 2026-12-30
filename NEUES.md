@@ -2,6 +2,11 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.17.2
+
+- **Version sichtbar:** Unten in der App steht die Versionsnummer, zum Beispiel «Version 1.17.2». Sie kommt aus derselben Datei wie der Offline-Speicher, damit beide gleich bleiben.
+- **Silvester:** Ein Countdown zählt bis Mitternacht in der Schweiz. Um Mitternacht steht «Frohes neues Jahr 2027!». Die Karte lässt sich schliessen und verschwindet nach dem 2. Januar von selbst.
+
 ## 1.17.1
 
 - **Stabiler Start:** Kaputte gespeicherte Prüfungen, Karten oder ein ungültiges Niveau bringen die App nicht mehr zum Absturz.

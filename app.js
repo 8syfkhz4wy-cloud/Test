@@ -469,6 +469,7 @@ db.karten = Lernen.clean(db.karten); // alte oder kaputte Karten sonst als «fä
 Denken.init({ db: () => db, save, today });
 Ruhe.init({ db: () => db, save, active, today, burst, atemstop: () => stop() });
 show(); Ruhe.spot(); document.fonts?.ready.then(() => { if (scrollY) Ruhe.spot(); }); // Schriften verschieben den Text noch etwas
+if ($('fassung') && typeof APP_VERSION === 'string') $('fassung').textContent = 'Version ' + APP_VERSION;
 navigator.storage?.persist?.().catch(() => {}); // Browser bitten, den Lernstand nicht aufzuräumen
 if ('serviceWorker' in navigator) try {
   const sw = navigator.serviceWorker, had = !!sw.controller, t0 = Date.now(); let used = false, last = t0;
