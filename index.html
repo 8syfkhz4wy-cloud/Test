@@ -151,8 +151,20 @@
 </div></div>
 </section>
 </main>
+<canvas id="feuer" hidden aria-hidden="true"></canvas>
+<aside class="silvester" id="silvester" hidden aria-labelledby="silvestertitel">
+<div class="silvesterin">
+<p class="funkeln" aria-hidden="true"></p>
+<h2 id="silvestertitel">Silvester-Countdown</h2>
+<p id="silvestertext">Noch bis Mitternacht in der Schweiz, dann beginnt 2027.</p>
+<div class="silvesterzeit" id="silvesterzeit" role="timer" aria-live="off"></div>
+<button type="button" class="line" id="silvesterzu">Schliessen</button>
+</div>
+</aside>
+<footer class="fassung"><small id="fassung"></small></footer>
 <div class="toast" id="toast" role="status" hidden><span id="msg">Prüfung gelöscht</span><button class="quiet" id="undo">Rückgängig</button></div>
 <dialog id="ruhe" aria-labelledby="ruheart"><div class="oben"><h2 id="ruheart"></h2><button type="button" class="line" id="ruhelaut" aria-pressed="false">Vorlesen</button></div><div class="mitte"><i class="puls" aria-hidden="true"></i><p id="ruhetext" aria-live="polite"></p></div><div class="unten"><small id="ruhezahl"></small><div class="bar"><i id="ruhebar"></i></div><div class="row"><button type="button" class="line" id="ruheback">Zurück</button><button type="button" class="main" id="ruhepause">Pause</button><button type="button" class="line" id="ruhevor">Vor</button><button type="button" class="line" id="ruhezu">Beenden</button></div></div></dialog>
+<script src="version.js"></script>
 <script src="tips.js"></script>
 <script src="tips-matura.js"></script>
 <script src="quellen.js"></script>
@@ -199,5 +211,6 @@
 <script src="denken.js"></script>
 <script src="sudoku.js"></script>
 <script src="app.js"></script>
+<script src="silvester.js"></script>
 </body>
 </html>
