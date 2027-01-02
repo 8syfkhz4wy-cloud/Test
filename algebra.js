@@ -45,7 +45,7 @@ const root = n => { let s = 1; for (let k = 2; k * k <= n; k++) while (n % (k * 
 const FR = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
 const tidy = q => q.trim().replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (c, i, s) => (/\d/.test(s[i - 1] || '') ? ' ' : '') + FR[c]).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, x => '^' + [...x].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''))
   .replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/÷/g, ':').replace(/≤|=</g, '<=').replace(/≥|=>/g, '>=').replace(/(\d)[’'](?=\d{3}(?!\d))/g, '$1').replace(/[?!.\s]+$/, '');
-const LEAD = /^(?:(?:bitte|berechne|rechne|vereinfache|kürze|was|ist|gibt|ergibt|wie|viel|viele|macht|sind|der|den|das|die|term|bruch|mir|wert|von|ausdruck)(?![a-zäöü])[\s:]*)+/;
+const LEAD = /^(?:(?:bitte|berechne|rechne|vereinfache|kürze|was|ist|gibt|ergibt|wie|viel|viele|macht|sind|der|den|das|die|term|bruch|mir|wert|von|ausdruck|aus(?=:|\s*[-+(\d]))(?![a-zäöü])[\s:]*)+/;
 const compact = s => s.replace(/(\d+)\s+(\d{1,3})\/(\d{1,3})(?!\d)/g, '$1_$2/$3').replace(/\bmal\b/g, '*').replace(/\bplus\b/g, '+').replace(/\bminus\b/g, '-').replace(/\b(?:geteilt|dividiert) durch\b|\bdurch\b|\s+\/\s+/g, ':').replace(/\s+/g, '');
 
 // ---- Brüche ----
@@ -58,9 +58,9 @@ function basics(q) {
   const s = q.toLowerCase().replace(/(\d),(?=\d)/g, '$1.').replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/[?!. ]+$/, ''), num = x => COUNT[x] ?? +x; let m;
   if (/rund/.test(s) && (m = /(-?\d+(?:\.\d+)?)(?:\s*(?:%|franken|chf|cm|km|kg|m|g))?\s*(?:auf|zu)\s*(.+)$/.exec(s))) {
     const x = m[1], sig = new RegExp(`(\\d+|${W1})\\s*(?:signifikante|gültige|wesentliche)`).exec(m[2]), st = new RegExp(`(\\d+|${W1})\\s*(?:stellen?|dezimal|nachkomma|kommastellen|ziffern)`).exec(m[2]), pl = Object.keys(PLACE).find(k => new RegExp(`\\b${k}n?\\b`).test(m[2]));
-    if (sig && num(sig[1]) > 0 && num(sig[1]) < 13) return { title: `${x} ≈ ${show(+(+x).toPrecision(num(sig[1])))}`, text: `${num(sig[1])} signifikante Ziffern: ab der ersten Ziffer zählen, die nicht null ist.`, note: 'Ab 5 wird aufgerundet.', k: 'Messfehler' };
+    if (sig && num(sig[1]) > 0 && num(sig[1]) < 13) return { title: `${x} ≈ ${num(sig[1]) > 6 ? String(+(+x).toPrecision(num(sig[1]))).replace('-', '−') : show(+(+x).toPrecision(num(sig[1])))}`, text: `${num(sig[1])} signifikante Ziffern: ab der ersten Ziffer zählen, die nicht null ist.`, note: 'Ab 5 wird aufgerundet.', k: 'Messfehler' };
     const n = pl !== undefined ? PLACE[pl] : st ? num(st[1]) : null; if (n === null || n > 9) return null;
-    const neg = x[0] === '-', r = +(Math.round(+(x.replace('-', '') + 'e' + n)) + 'e' + -n), digits = x.replace('-', '').split('.'), next = n >= 0 ? (digits[1] || '')[n] || '0' : digits[0][digits[0].length + n] || '0', out = (neg && r ? '−' : '') + (n > 0 ? r.toFixed(n) : show(r));
+    const neg = x[0] === '-', r = +(Math.round(+(x.replace('-', '') + 'e' + n)) + 'e' + -n), digits = x.replace('-', '').split('.'), next = n >= 0 ? (digits[1] || '')[n] || '0' : digits[0][digits[0].length + n] || '0', out = (neg && r ? '−' : '') + (n > 0 ? r.toFixed(n) : show(r)); if (!Number.isFinite(r)) return null;
     return { title: `${x.replace('-', '−')} ≈ ${out}`, text: `Die nächste Ziffer ist ${next}, also ${+next >= 5 ? 'aufrunden' : 'abrunden'}.`, note: '0 bis 4 abrunden, 5 bis 9 aufrunden.', k: 'Messfehler' };
   }
   if ((m = /quersumme\D*(\d{1,18})$/.exec(s))) { const d = [...m[1]].map(Number), z = d.reduce((a, b) => a + b, 0); return { title: `Quersumme von ${m[1]} = ${z}`, text: `${d.join(' + ')} = ${z}.`, note: z % 9 === 0 ? 'Durch 9 teilbar, also ist es auch die Zahl selbst.' : z % 3 === 0 ? 'Durch 3 teilbar, also ist es auch die Zahl selbst, aber nicht durch 9.' : 'Nicht durch 3 teilbar, also ist es die Zahl selbst auch nicht.', k: 'Teilbarkeitsregeln' }; }
@@ -68,14 +68,15 @@ function basics(q) {
   if (/möglichkeit|auf wie viele arten|wie oft|wie viele reihenfolgen/.test(s) && (m = new RegExp(`(?:^|\\s)(\\d+|${W1})\\s+(?:verschiedene\\s+)?[a-zäöü]+\\s.*(?:anordn|anzuordn|reihe|nebeneinander|aufstell|aufzustell|sortier|hinstell|reihenfolge)`).exec(s)) && num(m[1]) > 0 && num(m[1]) < 19 && !/ von | aus /.test(s)) { const n = num(m[1]), l = Array.from({ length: n }, (_, i) => n - i), z = l.reduce((a, b) => a * b, 1); return { title: `${n}! = ${show(z)} Möglichkeiten`, text: `Für den ersten Platz gibt es ${n}, für den nächsten je eine weniger: ${n > 8 ? l.slice(0, 4).join(' · ') + ' · … · 1' : l.join(' · ')} = ${show(z)}.`, note: 'Gilt, wenn alle verschieden sind und die Reihenfolge zählt.', k: 'Kombinatorik' }; }
   if (/wahrscheinlich/.test(s) && (m = /(zwei|drei|vier|[2-6])\s+(einser?n?|zweier|dreier|vierer|fünfer|sechser|sechsen)\b/.exec(s)) && !/mindest|genau|höchst|\bbei \d|\d+ ?mal|\d würf/.test(s)) { const n = num(m[1]), d = 6 ** n; return { title: `P = 1/${show(d)} ${about(100 / d)} %`, text: `Jeder Wurf trifft mit 1/6, die Würfe sind unabhängig: ${Array(n).fill('1/6').join(' · ')} = 1/${show(d)}.`, note: `Gilt für ${m[1]} Würfel oder ${m[1]} Würfe.`, k: 'Wahrscheinlichkeit' }; }
   // 3/8 von 240
-  if ((m = /(\d+)\s*\/\s*(\d+)\s*(?:von|aus|der|des)\s*(?:den\s*)?(\d+(?:\.\d+)?)\s*(franken|chf|kg|km|cm|ml|dl|g|m|l|h|min|schülern?|personen)?$/.exec(s)) && +m[2]) { const r = m[1] * m[3] / m[2], u = m[4] ? ' ' + m[4].replace('chf', 'CHF').replace('franken', 'Franken') : ''; return { title: `${m[1]}/${m[2]} von ${show(+m[3])}${u} ${about(r)}${u}`, text: `Durch den Nenner teilen, mal den Zähler: ${show(+m[3])} : ${m[2]} ${about(m[3] / m[2])}, mal ${m[1]} ${about(r)}.`, note: '«Von» heisst bei Brüchen: malnehmen.', k: 'Bruch' }; }
+  if ((m = /(\d+)\s*\/\s*(\d+)\s*(?:von|aus|der|des)\s*(?:den\s*)?(\d+(?:\.\d+)?)\s*(franken|chf|kg|km|cm|ml|dl|g|m|l|h|min|schülern?|personen)?$/.exec(s)) && +m[2] && !/\d\s+$/.test(s.slice(0, m.index))) { const r = m[1] * m[3] / m[2], u = m[4] ? ' ' + m[4].replace('chf', 'CHF').replace('franken', 'Franken') : ''; return { title: `${m[1]}/${m[2]} von ${show(+m[3])}${u} ${about(r)}${u}`, text: `Durch den Nenner teilen, mal den Zähler: ${show(+m[3])} : ${m[2]} ${about(m[3] / m[2])}, mal ${m[1]} ${about(r)}.`, note: '«Von» heisst bei Brüchen: malnehmen.', k: 'Bruch' }; }
   return null;
 }
 function fractions(q) {
   const s = q.toLowerCase(), fr = /(\d+)\s*\/\s*(\d+)/.exec(s), a = fr && +fr[2] ? [+fr[1], +fr[2]] : null; let m;
+  if (/(?:^|[\s(])-\s*\d[\d.,]*\s*(?:\/\s*\d+(?:\s*\/\s*\d+)?)?\s*(?:%|prozent)?\s*(?:als|in)\s/.test(s)) return null; // negative Zahlen würden ihr Vorzeichen verlieren
   if (a && /k(ü|ue)rz/.test(s) && !/[-+*:]/.test(s.replace(fr[0], ''))) { const g = gcd(...a), r = R(...a); return { title: g === 1 ? `${a.join('/')} ist schon gekürzt` : `${a.join('/')} = ${str(r)}`, text: g === 1 ? `${a[0]} und ${a[1]} haben keinen gemeinsamen Teiler ausser 1.` : `Grösster gemeinsamer Teiler von ${a[0]} und ${a[1]} ist ${g}. Zähler und Nenner durch ${g} teilen.`, note: g === 1 ? '' : notes(r), k: 'Bruch' }; }
   if (a && /erweiter/.test(s) && (m = /(auf|mit)\D*(\d+)\D*$/.exec(s.slice(s.indexOf(fr[0]) + fr[0].length)))) {
-    const k = m[1] === 'mit' ? +m[2] : m[2] / a[1]; if (!k) return null;
+    const k = m[1] === 'mit' ? +m[2] : m[2] / a[1]; if (!k || !Number.isSafeInteger(a[0] * k) || !Number.isSafeInteger(a[1] * k)) return null;
     return Number.isInteger(k) ? { title: `${a.join('/')} = ${a[0] * k}/${a[1] * k}`, text: `Zähler und Nenner mal ${k}.`, note: 'Erweitern ändert die Schreibweise, nicht den Wert.', k: 'Bruch' } : { title: 'Das geht nicht mit einer ganzen Zahl', text: `${m[2]} ist kein Vielfaches von ${a[1]}.`, note: '', k: 'Bruch' };
   }
   if ((m = /(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)\s*(?:als|in)\s*(?:eine?r?n?\s*)?(dezimal|komma|prozent|%|gemischte|bruch|unechten)/.exec(s)) && +m[3]) {
@@ -91,7 +92,7 @@ function fractions(q) {
   }
   if ((m = /(\d+(?:[.,]\d+)?)\s*(?:als|in)\s*(?:prozent|%)$/.exec(s)) && !/\/|\bvon\b|\baus\b/.test(s)) { const x = +m[1].replace(',', '.'); return { title: `${show(x)} ${about(x * 100)} %`, text: 'Mal 100 rechnen: Das Komma rückt zwei Stellen nach rechts.', note: '', k: 'Prozent' }; }
   if ((m = /(\d+)\s*\/\s*(\d+)\s*(?:oder|und|mit)\s*(\d+)\s*\/\s*(\d+)/.exec(s)) && /gr(ö|oe)sse?r|kleiner|vergleich/.test(s) && +m[2] && +m[4]) {
-    const [n1, d1, n2, d2] = m.slice(1).map(Number), d = d1 * d2 / gcd(d1, d2), x = n1 * d / d1, y = n2 * d / d2;
+    const [n1, d1, n2, d2] = m.slice(1).map(Number), d = d1 * d2 / gcd(d1, d2), x = n1 * d / d1, y = n2 * d / d2; if (![d, x, y].every(Number.isSafeInteger)) return null;
     return { title: `${n1}/${d1} ${x > y ? '>' : x < y ? '<' : '='} ${n2}/${d2}`, text: `Gleicher Nenner ${show(d)}: ${x}/${d} und ${y}/${d}. ${x === y ? 'Beide sind gleich gross.' : `Grösser ist ${x > y ? `${n1}/${d1}` : `${n2}/${d2}`}.`}`, note: '', k: 'Bruch' };
   }
   const e = compact(s.replace(/(\d),(?=\d)/g, '$1.').replace(LEAD, '').replace(/\s*=$/, ''));
@@ -194,7 +195,7 @@ function factor(e) {
 }
 function terms(q) {
   const s = q.toLowerCase(), fac = /faktorisier|ausklammer|klammere|als produkt|zerleg|linearfaktor|faktorform/.test(s), exp = /ausmultiplizier|multiplizier|vereinfach|zusammenfass|\bfasse?\b|klammern? (auf|weg)|expandier|ausrechnen|term/.test(s);
-  if (/[=<>]/.test(s) || /ableit|integr|stammfunktion|\bsin|\bcos|\btan|\blo?g|\bln\b|\bl[bd]\s*\(?\d/.test(s)) return null;
+  if (/[=<>]/.test(s) || /ableit|integr|stammfunktion|wurzel|\bsqrt|\bexp\b|\bsin|\bcos|\btan|\blo?g|\bln\b|\bl[bd]\s*\(?\d/.test(s)) return null;
   const pure = q.replace(/^(?:\p{L}{3,}\s+)+/u, ''), e = fac || exp ? body(s) : compact(s.replace(/(\d),(?=\d)/g, '$1.').replace(LEAD, ''));
   if (!/[a-z]/.test(e) || !/^[-+*/:^().\da-z_]+$/.test(e) || /[a-z]{4}/.test(e) || /\d\/\d+\/\d/.test(e) || !/[-+*/:^(]/.test(e) || UNIT.test(s)) return null;
   // Ohne Auftrag nur antworten, wenn es klar ein Term ist
@@ -207,8 +208,8 @@ const fx = s => { const p = parse(compact(s.toLowerCase().replace(/(\d),(?=\d)/g
 const at = (p, x) => [...p].reduce((a, [m, c]) => { let r = c; for (let i = 0; i < m.length; i++) r = times(r, x); return plus(a, r); }, [0, 1]);
 const line = (m, b) => `y = ${write(sum(P('x', m), P('', b)))}`;
 function functions(q) {
-  const s = q.toLowerCase(), C = '(-?\\d+(?:[.,]\\d+)?(?:\\/\\d+)?)', num = x => { x = x.replace(',', '.'); return x[0] === '-' ? neg(read(x.slice(1))) : read(x); };
-  let pts = [...s.matchAll(new RegExp(`\\(\\s*${C}\\s*[|;]\\s*${C}\\s*\\)`, 'g'))]; if (!pts.length) pts = [...s.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*[,/]\s*(-?\d+(?:\.\d+)?)\s*\)/g)]; const p = pts.map(m => [num(m[1]), num(m[2])]), pt = ([x, y]) => `(${nice(x)} / ${nice(y)})`; let m;
+  let s = q.toLowerCase(); const C = '(-?\\d+(?:[.,]\\d+)?(?:\\/\\d+)?)', num = x => { x = x.replace(',', '.'); return x[0] === '-' ? neg(read(x.slice(1))) : read(x); };
+  let pts = [...s.matchAll(new RegExp(`\\(\\s*${C}\\s*[|;]\\s*${C}\\s*\\)`, 'g'))]; if (!pts.length) pts = [...s.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*[,/]\s*(-?\d+(?:\.\d+)?)\s*\)/g)]; const p = pts.map(m => [num(m[1]), num(m[2])]), pt = ([x, y]) => `(${nice(x)} / ${nice(y)})`; let m; s = s.replace(/(\d),(?=\d)/g, '$1.');
   if (p.length === 2 && !/vektor|winkel/.test(s)) {
     const [[x1, y1], [x2, y2]] = p, dx = minus(x2, x1), dy = minus(y2, y1);
     if (/abstand|entfernung|distanz|l(ä|ae)nge|strecke/.test(s) && !/mittelpunkt/.test(s)) { const z = plus(times(dx, dx), times(dy, dy)), w = Math.sqrt(val(z)), [a, b] = z[1] === 1 && z[0] < 1e9 ? root(z[0]) : [1, 0]; return { title: `Abstand ${a > 1 && b > 1 ? `= ${a}√${b} ` : ''}${about(w)}`, text: `Satz des Pythagoras: √(Δx² + Δy²) = √(${wrap(dx)}² + ${wrap(dy)}²) = √${nice(z)}.`, note: '', k: 'Satz des Pythagoras' }; }

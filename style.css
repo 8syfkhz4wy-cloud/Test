@@ -71,7 +71,8 @@ body::before{content:"";position:fixed;z-index:6;inset:0 0 auto;height:env(safe-
 .tip .sub{font-weight:700;padding-right:52px}
 .q{font-weight:700;margin-top:auto;padding-top:8px}
 .ans{display:grid;gap:8px}
-.ans button{background:#ffffffc4;text-align:left;padding:10px 14px;font-weight:600;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.ans button{background:#ffffffc4;text-align:left;padding:10px 14px;font-weight:600;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;align-items:center}
+.ans span{flex:1 1 0;min-width:auto;max-width:100%;overflow-wrap:break-word}.ans small:empty{display:none}
 .ans button:disabled{cursor:default;opacity:1;color:var(--dark)}
 .ans .yes{background:var(--dark)!important;color:#fff!important}
 .ans .no{background:none;box-shadow:inset 0 0 0 2px var(--dark)}.ans small{flex:none}.yes small::before{content:"✓ "}.no small::before{content:"✕ "}
@@ -95,7 +96,7 @@ label{font-weight:600;display:grid;gap:6px}
 #exams{display:grid;gap:18px;margin-top:24px;align-content:start}#add{display:none;margin-top:20px}.exam{background:var(--field);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:16px;align-content:start}.exam h2{font-size:26px}.exam header p{margin-top:4px;color:var(--soft)}
 .exam header{display:flex;gap:16px;align-items:center;position:relative}.exam header h2{padding-right:34px}.exam header .quiet{position:absolute;top:-10px;right:-10px;width:44px;padding:0;color:var(--soft);display:grid;place-items:center}.exam header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .count{flex:none;width:84px;height:84px;border-radius:20px;color:var(--dark);display:grid;place-content:center;text-align:center;font-size:14px;line-height:1.1;font-weight:600}
-.count b{font:800 38px/1 Gabarito,sans-serif}
+.count b{font:800 38px/1 Gabarito,sans-serif}.count .tag{font-size:24px}
 .plan{list-style:none;margin:0;padding:0}
 .plan li{display:grid;grid-template-columns:88px 1fr;gap:0 10px;padding:8px 12px 8px 36px;border-radius:12px;color:var(--soft);position:relative}
 .plan li::before{content:"";position:absolute;z-index:1;left:12px;top:15px;width:12px;height:12px;border-radius:50%;background:var(--field);border:2px solid var(--soft)}.plan li:not(:last-child)::after{content:"";position:absolute;left:17px;top:28px;bottom:-14px;width:2px;background:var(--line)}
@@ -140,7 +141,7 @@ form{display:grid;gap:14px;margin-top:22px}#form .row{gap:12px}
 #levels{align-items:center}#su-time{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}#su-msg{min-height:3em}
 @media(min-width:900px){.su{grid-template-columns:520px 1fr;justify-items:start;gap:40px}.pad{grid-template-columns:repeat(3,1fr)}.side{max-width:400px}}
 @media(max-width:420px){.pick button{padding:14px;font-size:18px}.pick .pic{width:28px;height:28px}}
-@media(max-width:360px){.tools button{font-size:14px}.pick .pic{display:none}.exam{padding:16px}.exam h2{font-size:22px}.count{width:72px;height:72px}.count b{font-size:30px}}
+@media(max-width:360px){.tools button{font-size:14px}.pick .pic{display:none}.exam{padding:16px}.exam h2{font-size:22px}.count{width:72px;height:72px}.count b{font-size:30px}.count .tag{font-size:20px}}
 @media(min-width:700px){.set{grid-template-columns:repeat(2,minmax(0,310px))}
 .tips{grid-template-columns:1fr 1fr}.tips.today>:last-child:nth-child(odd){grid-column:1/-1}
 #form{grid-template-columns:1fr 1.6fr 1fr;align-items:end}#form h2,#form .row{grid-column:1/-1}
@@ -191,7 +192,7 @@ button{transition:transform .15s}@media(hover:hover){button:not(:disabled):hover
 #asks{display:grid;grid:auto auto/auto-flow max-content;justify-content:start}#asks button{justify-self:stretch}
 .facts{grid:auto/auto-flow 87%;scroll-snap-type:x mandatory}.fact{scroll-snap-align:center}}
 /* Prüfungen: auf dem Handy zuerst der Lernplan, am Computer das Formular daneben */
-@media(max-width:899px){.next{bottom:calc(var(--nav) - 1px)}.voll #add{display:inline-block}.voll #form{display:none}}
+@media(max-width:899px){html{scroll-padding-bottom:calc(var(--nav) + 12px)}.next{bottom:calc(var(--nav) - 1px)}.voll #add{display:inline-block}.voll #form{display:none}}
 @media(min-width:700px){.links{grid-template-columns:1fr 1fr}
 .tip:nth-child(odd):has(.deep[open])+.tip,.tip:nth-child(odd):has(+.tip .deep[open]){align-self:start}}
 @media(min-width:900px){section.band{background-size:112px,auto;background-position:right max(var(--gut),calc(50% - 580px)) top 44px,0 0}#v-sudoku>*{max-width:960px}
@@ -276,7 +277,7 @@ figure{margin:12px 0 6px;background:#2b0b33;border:1px solid var(--line);border-
 /* Startseite am Handy: nur die nächste Etappe ist offen, die übrigen sind Zeilen */
 .oeffner{display:none}
 @media(max-width:699px){.tips.today{gap:12px}.tips.today .tip{scroll-margin-top:calc(env(safe-area-inset-top,0px) - 62px)}.kap small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.tip.zu{padding:16px 64px 16px 20px;gap:3px}.tip.zu>:not(.pic,.sub,h3,.oeffner){display:none}.tip.zu .sub{padding:0;font-size:15px}.tip.zu h3{font-size:20px}.tip.zu .pic{width:32px;height:32px;right:20px;top:calc(50% - 16px)}
-.tip .oeffner{display:block;position:absolute;inset:0;width:100%;border-radius:22px;background:none;transform:none!important}.tip .oeffner svg{position:absolute;right:14px;top:calc(50% - 22px);width:44px;height:44px;padding:11px;border-radius:50%;background:var(--dark);color:#fff;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.tip .oeffner small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tip.zu:active{filter:brightness(.94)}
+.tip .oeffner{display:block;position:absolute;inset:0;width:100%;border-radius:22px;background:none;transform:none!important}.tip .oeffner svg{position:absolute;right:14px;top:calc(50% - 22px);width:44px;height:44px;padding:11px;border-radius:50%;background:var(--dark);color:#fff;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.tip.zu:active{filter:brightness(.94)}
 #form .main,.exam .main{flex:1 1 100%}}
 /* Antippbares erkennt man am Pfeil */
 .kap{grid-template-columns:auto 1fr auto}.kap::after{content:"";width:9px;height:9px;margin-right:4px;border:solid var(--soft);border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}

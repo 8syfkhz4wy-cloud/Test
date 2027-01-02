@@ -4,7 +4,7 @@
 const { show, sup } = Rechner, near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 // Grösse: [Name, Einheit, Wörter in der Frage]
 const Q = {
-  v: ['Geschwindigkeit', 'm/s', 'geschwindigkeit|tempo|wie schnell|aufprallgeschwindigkeit'], s: ['Weg', 'm', 'weg|strecke|distanz|wie weit|bremsweg|entfernung'], t: ['Zeit', 's', 'zeit|fallzeit|fahrzeit|dauer|dauert|wie lange'],
+  v: ['Geschwindigkeit', 'm/s', '(?:durchschnitts)?geschwindigkeit|(?:durchschnitts)?tempo|wie schnell|aufprallgeschwindigkeit'], s: ['Weg', 'm', 'weg|strecke|distanz|wie weit|bremsweg|entfernung'], t: ['Zeit', 's', 'zeit|fallzeit|fahrzeit|dauer|dauert|wie lange'],
   a: ['Beschleunigung', 'm/s²', 'beschleunigung|wie stark beschleunigt|\\w*verzoegerung'], F: ['Kraft', 'N', 'kraft|gewichtskraft|kraefte|federkraft'], m: ['Masse', 'kg', 'masse|wie schwer|gewicht'],
   h: ['Höhe', 'm', 'hoehe|fallhoehe|wie hoch|tiefe|wie tief|wie weit faellt'], Ek: ['Kinetische Energie', 'J', 'kinetische|bewegungsenergie|energie'], Ep: ['Potentielle Energie', 'J', 'potentielle|potenzielle|lageenergie|hoehenenergie|energie'],
   W: ['Arbeit', 'J', 'arbeit|energie'], P: ['Leistung', 'W', 'leistung|wie viel watt'], p: ['Impuls', 'kg·m/s', 'impuls'], U: ['Spannung', 'V', 'spannung|wie viel volt'], R: ['Widerstand', 'Ω', 'widerstand|ohm'], I: ['Stromstärke', 'A', 'strom|stromstaerke|wie viel ampere'],
@@ -63,8 +63,8 @@ for (const [eq, vars] of [['A = π · r²', ['A', 'r']], ['U = 2 · π · r', ['
 const fold = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
 const unitRe = Object.keys(U).sort((a, b) => b.length - a.length).map(u => u.replace(/[/^]/g, '\\$&')).join('|');
 function given(q) {
-  const re = new RegExp(`(-?\\d+(?:\\.\\d+)?)\\s*(?:·\\s*10\\^?(-?\\d+)\\s*)?(${unitRe})(?![a-zäöü²³/\\d])`, 'giu'), out = [];
-  for (const m of q.matchAll(re)) { const raw = m[3], key = raw.toLowerCase(), [d, k] = U[key]; out.push({ d, x: +m[1] * 10 ** +(m[2] || 0) * k, text: m[1] + ' ' + raw, i: m.index }); }
+  const re = new RegExp(`(-?\\d+(?:\\.\\d+)?)\\s*(?:·\\s*10\\^?(-?\\d+)\\s*)?(${unitRe})(?![a-zäöü²³/\\d^])`, 'giu'), out = [];
+  for (const m of q.matchAll(re)) { const raw = m[3], key = raw.toLowerCase(), [d, k] = U[key]; out.push({ d, x: +m[1] * 10 ** +(m[2] || 0) * k, text: (m[2] ? `${m[1]} · 10${sup(+m[2])}` : m[1]) + ' ' + raw, i: m.index }); }
   return out;
 }
 const wanted = f => {
@@ -93,11 +93,16 @@ function trip(k, { x, from }, gs) {
   const min = has.includes('t') && /min/i.test(from.t) ? ` ${from.t} sind ${n(t)} h (durch 60 teilen).` : '';
   return { s: 'physik', title: `${k} ${near(four, y) ? '=' : '≈'} ${show(four)} ${unit[k]}${k === 't' && clock(y) ? ` (${clock(y)})` : ''}`, text: `Gegeben: ${has.map(z => `${z} = ${n(val[z])} ${unit[z]}`).join(', ')}.${min} Formel: ${k} = ${form[0]} = ${form[1]}.${k === 'v' ? ` Das sind ${show(+(y / 3.6).toPrecision(4))} m/s.` : ''}`, note: `Gesucht war: ${Q[k][0]}. Das ist der Durchschnitt über die ganze Fahrt.`, k: Q[k][0] };
 }
+// 2*10^-3, 2·10⁻³, 2e-3 und 10^-3 einheitlich als 2·10^-3
+const power = q => q.replace(/[−⁻]/g, '-').replace(/10(-?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, e) => '10^' + e.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d))).replace(/(\d)e(-?\d+)\b/g, '$1·10^$2').replace(/(\d)\s*[*x×]\s*10\^/g, '$1·10^').replace(/(^|[^\d.·^])(\s*)10\^(?=-?\d)/g, (z, a, b, i, s) => /·\s*$/.test(s.slice(0, i + a.length + b.length)) ? z : `${a}${b}1·10^`);
 function solve(q) {
-  q = q.replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.').replace(/Ω/g, 'ω').replace(/(\d)\s*C\b(?!el)/g, '$1 coulomb').replace(/²/g, '²').replace(/\bpro\b\s*/g, '/').replace(/\s*\/\s*/g, '/').replace(/(?:kilometer\/stunde|kmh|stundenkilometer)/gi, 'km/h').replace(/meter\/sekunde/gi, 'm/s');
+  q = power(q).replace(/(m|\/s)\^([23])\b/g, '$1$2').replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.').replace(/Ω/g, 'ω').replace(/(\d)\s*C\b(?!el)/g, '$1 coulomb').replace(/²/g, '²').replace(/\bpro\b\s*/g, '/').replace(/\s*\/\s*/g, '/').replace(/(?:kilometer\/stunde|kmh|stundenkilometer)/gi, 'km/h').replace(/meter\/sekunde/gi, 'm/s');
   q = q.replace(/von\s+(-?\d+(?:\.\d+)?)\s*(?:°\s*C|Grad)?\s+auf\s+(-?\d+(?:\.\d+)?)\s*(?:°\s*C|Grad)/i, (_, a, b) => `um ${Math.abs(b - a)} °C`);
   const f = fold(q), body = geo(f); if (body) return body;
+  if (/halb(?:kugel|kreis)/.test(f)) return null;
   const gs = given(q); if (!gs.length || gs.length > 3) return null;
+  // Bei Zylinder und Kegel steht der Radius zuerst, auch wenn die Frage mit der Höhe beginnt
+  if (/zylinder|kegel|dose|roehre/.test(f) && gs.length === 2 && gs.every(g => g.d === 'L')) { const r = f.search(/\br\s*=|radius|durchmesser|\bd\s*=/), h = f.search(/\bh\s*=|hoehe|hoch/); if (h >= 0 && r > h) gs.reverse(); }
   if (/wasser/.test(f) && gs.some(g => g.d === 'dT')) for (const g of gs) if (g.d === 'V') { g.d = 'm'; g.x *= 1000; }
   let want = wanted(f); if (!want.length) want = symbol(q); const seen = new Set(gs.map(g => g.d));
   // Die gesuchte Grösse darf nicht schon gegeben sein
@@ -133,7 +138,7 @@ const BARE = { Kugel: r => 4 / 3 * Math.PI * r ** 3, Zylinder: (r, h) => Math.PI
 const KINDS = [['O', /oberflaeche/, 'Oberfläche', '²'], ['V', /volumen|rauminhalt/, 'Volumen', '³'], ['A', /flaeche|wie gross ist (das|ein)/, 'Fläche', '²'], ['U', /umfang/, 'Umfang', ''], ['d', /diagonale/, 'Diagonale', '']];
 const about = x => { const y = +x.toPrecision(4); return [near(y, x) ? '=' : '≈', show(y)]; };
 function lengths(f) {
-  const n = [...f.matchAll(/(\d+(?:\.\d+)?)\s*(km|cm|mm|dm|m)?(?![a-z\d])/g)], unit = n.find(m => m[2])?.[2] || '', L = { km: 1000, m: 1, dm: .1, cm: .01, mm: .001 };
+  const n = [...f.matchAll(/(\d+(?:\.\d+)?)\s*(km|cm|mm|dm|m)?(?=x\s*\d|(?![a-z\d]))/g)], unit = n.find(m => m[2])?.[2] || '', L = { km: 1000, m: 1, dm: .1, cm: .01, mm: .001 };
   return { unit, at: n.map(m => m.index), list: n.map(m => +(+m[1] * (m[2] ? L[m[2]] / L[unit] : 1)).toPrecision(12)) };
 }
 // Rückwärts: Umfang, Fläche oder Volumen ist gegeben, eine Länge gesucht. [Rechnung, Formel, Gesuchtes]
@@ -160,6 +165,7 @@ function back(f) {
   return { s: 'mathe', title: `${name} ${s} ${y}${un}`, text: `${shape[0]}, nach ${name} umgestellt: ${name} = ${form} mit ${kind} = ${show(G)}${un}${unit ? e : ''}${names.map((v, i) => `, ${v} = ${show(list[i])}${un}`).join('')}.${name === 'r' ? ` Durchmesser: d = 2r ${s} ${about(2 * r)[1]}${un}.` : ''}`, note: 'Schreib zuerst die Formel auf und stell sie dann um.', k: shape[0] };
 }
 function geo(f) {
+  if (/halb(?:kugel|kreis)/.test(f)) return null;
   const rück = back(f); if (rück !== undefined) return rück;
   const { unit, at, list } = lengths(f), u = e => unit ? ' ' + unit + e : '';
   if (/hypotenuse|kathete|pythagoras|rechtwinklig|\bseite [abc]\b/.test(f) && list.length === 2 && !/flaeche|umfang|winkel/.test(f)) {
@@ -170,16 +176,20 @@ function geo(f) {
   }
   const shape = SHAPE.find(x => x[1].test(f)), kind = shape && KINDS.find(k => k[1].test(f) && shape[2][k[0]]);
   // Nur Körper und Masse, keine Frage: alles ausrechnen, was geht
+  // Beim Trapez gehört die Höhe ans Ende, bei Zylinder und Kegel der Radius an den Anfang
+  const order = () => {
+    if (shape[0] === 'Trapez' && list.length === 3) { const h = /(?:hoehe[^\d]{0,10}|\bh\s*=\s*)(?=\d)/.exec(f), i = h ? at.findIndex(a => a >= h.index + h[0].length) : -1; if (i >= 0) list.push(...list.splice(i, 1)); }
+    if (/Zylinder|Kegel/.test(shape[0])) { const r = f.search(/\br\s*=|radius|durchmesser|\bd\s*=/), h = f.search(/\bh\s*=|hoehe|hoch/); if (h >= 0 && r > h) list.reverse(); }
+  };
   if (shape && !kind && list.length && list.every(Boolean) && /kante|seite|radius|durchmesser|laenge|breite|hoehe|\b[a-hr]\s*=|\d\s*(cm|mm|m|dm|km)\b/.test(f) && !/wahrscheinlich|augen|wuerfeln|wurf|masse|dichte|wieg|schwer|druck/.test(f)) {
+    order();
     if (/durchmesser|\bd\s*=/.test(f) && /Kreis|Kugel|Zylinder|Kegel/.test(shape[0])) list[0] /= 2;
     const all = Object.entries(shape[2]).filter(([k, [, fn]]) => k !== 'd' && (fn || BARE[shape[0]])?.length === list.length).map(([k, [t, fn]]) => [KINDS.find(z => z[0] === k), t, about((fn || BARE[shape[0]])(...list))]); if (!all.length) return null;
     return { s: 'mathe', title: shape[0] + ': ' + all.map(([k, , [s, y]]) => `${k[0]} ${s} ${y}${u(k[3])}`).join(', '), text: all.map(([k, t]) => `${k[2]}: ${k[0]} = ${t}`).join('. ') + '.', note: 'Mach zuerst eine Skizze und schreib alle Masse an.', k: shape[0] };
   }
   if (!kind) return null;
   const [name, exact] = shape[2][kind[0]], fn = exact || BARE[shape[0]]; if (!fn || fn.length !== list.length || !list.every(Boolean)) return null;
-  // Beim Trapez gehört die Höhe ans Ende
-  if (shape[0] === 'Trapez') { const h = /hoehe[^\d]{0,10}(?=\d)/.exec(f), i = h ? at.findIndex(a => a >= h.index + h[0].length) : -1; if (i >= 0) list.push(...list.splice(i, 1)); }
-  if (/Zylinder|Kegel/.test(shape[0])) { const r = f.search(/\br\s*=|radius|durchmesser|\bd\s*=/), h = f.search(/\bh\s*=|hoehe|hoch/); if (h >= 0 && r > h) list.reverse(); }
+  order();
   if (/durchmesser|\bd\s*=/.test(f) && /Kreis|Kugel|Zylinder|Kegel/.test(shape[0])) list[0] /= 2;
   const vars = [...new Set(name.match(/\b[a-zG]\b/g))], [s, y] = about(fn(...list));
   return { s: 'mathe', title: `${kind[0]} ${s} ${y}${u(kind[3])}`, text: `${kind[2]} ${shape[0]}: ${kind[0]} = ${name} mit ${vars.map((v, i) => `${v} = ${show(list[i])}${u('')}`).join(', ')}.`, note: 'Mach zuerst eine Skizze und schreib alle Masse an.', k: shape[0] };
@@ -190,7 +200,7 @@ function parseFormula(t) {
   let i = 0; t = t.replace(/\s+/g, ' ').replace(/½/g, '(1/2)').replace(/⅓/g, '(1/3)').replace(/¼/g, '(1/4)').replace(/[·×*]/g, '*').replace(/[÷:]/g, '/').replace(/[−–]/g, '-').replace(/²/g, '^2').replace(/³/g, '^3').replace(/\bwurzel\b(?: aus)?/gi, '√').replace(/\bpi\b/gi, 'π').replace(/\bdelta ?(?=[a-zA-Z])/gi, 'Δ').replace(/ ?([-+*/^()√]) ?/g, '$1').trim();
   const sum = () => { const l = [[1, prod(t[i] === '-' ? (i++, true) : false)]]; if (l[0][1].neg) { l[0] = [-1, l[0][1].x]; } else l[0] = [1, l[0][1].x]; while (t[i] === '+' || t[i] === '-') { const g = t[i++] === '-' ? -1 : 1; l.push([g, prod().x]); } return l.length === 1 && l[0][0] === 1 ? l[0][1] : { k: 'sum', l }; };
   const prod = neg => { const n = [pow()], d = []; for (;;) { if (t[i] === ' ') i++; if (t[i] === '*') { i++; n.push(pow()); } else if (t[i] === '/') { i++; d.push(pow()); } else if (i < t.length && /[^-+*/^)]/.test(t[i])) n.push(pow()); else break; } return { neg, x: d.length || n.length > 1 ? { k: 'prod', n, d } : n[0] }; };
-  const pow = () => { const a = atom(); if (t[i] !== '^') return a; i++; const m = /^\(?(\d)\)?/.exec(t.slice(i)); if (!m || !+m[1]) throw 0; i += m[0].length; return { k: 'pow', a, e: +m[1] }; };
+  const pow = () => { const a = atom(); if (t[i] !== '^') return a; i++; const m = /^(?:\((\d)\)|(\d))(?![\d.])/.exec(t.slice(i)); if (m) m[1] = m[1] || m[2]; if (!m || !+m[1]) throw 0; i += m[0].length; return { k: 'pow', a, e: +m[1] }; };
   const atom = () => { if (t[i] === '(') { i++; const x = sum(); if (t[i++] !== ')') throw 0; return x; } if (t[i] === '√') { i++; return { k: 'root', a: atom(), e: 2 }; } let m = /^\d+(?:\.\d+)?/.exec(t.slice(i)); if (m) { i += m[0].length; return { k: 'num', v: +m[0] }; } m = NAMES.exec(t.slice(i)) || /^[A-Za-zα-ωΑ-Ω]/.exec(t.slice(i)); if (!m) throw 0; i += m[0].length; return { k: 'sym', s: m[0] }; };
   const x = sum(); if (i < t.length) throw 0; return x;
 }
@@ -207,7 +217,7 @@ function text(x, tight) {
 // Brüche in Brüchen auflösen, damit das Ergebnis schön aussieht
 function tidy(x) {
   if (x.k !== 'prod') return x; const n = [], d = []; const put = (y, up) => { if (y.k === 'prod') { y.n.forEach(z => put(z, up)); y.d.forEach(z => put(z, !up)); } else (up ? n : d).push(y); }; put(x, true);
-  const num = l => l.filter(y => y.k === 'num').reduce((a, y) => a * y.v, 1), a = num(n), b = num(d), rest = l => l.filter(y => y.k !== 'num'); let p = a, q = b; for (let g = 2; g <= Math.min(p, q); g++) while (Number.isInteger(p) && Number.isInteger(q) && p % g === 0 && q % g === 0) { p /= g; q /= g; }
+  const num = l => l.filter(y => y.k === 'num').reduce((a, y) => a * y.v, 1), a = num(n), b = num(d), rest = l => l.filter(y => y.k !== 'num'); let p = a, q = b; if (Number.isInteger(p) && Number.isInteger(q) && p > 0 && q > 0) { let g = p, h = q; while (h) [g, h] = [h, g % h]; p /= g; q /= g; }
   const N = [...(p !== 1 ? [{ k: 'num', v: p }] : []), ...rest(n)], D = [...(q !== 1 ? [{ k: 'num', v: q }] : []), ...rest(d)]; return D.length || N.length !== 1 ? { k: 'prod', n: N.length ? N : [{ k: 'num', v: 1 }], d: D } : N[0];
 }
 const KNOWN = `a²+b²=c²|Satz des Pythagoras|Im rechtwinkligen Dreieck sind die beiden Quadrate über den Katheten zusammen so gross wie das über der Hypotenuse c.
@@ -272,7 +282,7 @@ function rearrange(raw) {
   for (let n = 0; n < 12 && T.k !== 'sym'; n++) {
     if (T.k === 'sum') { const [g, y] = T.l.find(([, y]) => inTree(y, s)), rest = T.l.filter(([, z]) => z !== y); rest.forEach(([h, z]) => how.push(`${h > 0 ? 'minus' : 'plus'} ${text(z, true)}`)); const flip = ([h, z]) => [-h, z], base = O.k === 'sum' ? O.l : [[1, O]], l = [...base, ...rest.map(flip)]; if (g < 0) how.push('mal −1'); O = { k: 'sum', l: (g < 0 ? l.map(flip) : l).sort((p, q) => q[0] - p[0]) }; T = y; }
     else if (T.k === 'prod') {
-      const T1 = tidy(T), up = T1.n.find(y => inTree(y, s)), y = up || T1.d.find(y => inTree(y, s)), n1 = T1.n.filter(z => z !== y && !(z.k === 'num' && z.v === 1)), d1 = T1.d.filter(z => z !== y);
+      const T1 = tidy(T); if (T1.k !== 'prod') { T = T1; continue; } const up = T1.n.find(y => inTree(y, s)), y = up || T1.d.find(y => inTree(y, s)), n1 = T1.n.filter(z => z !== y && !(z.k === 'num' && z.v === 1)), d1 = T1.d.filter(z => z !== y);
       if (up) { d1.forEach(z => how.push(`mal ${text(z, true)}`)); n1.forEach(z => how.push(`durch ${text(z, true)}`)); O = tidy({ k: 'prod', n: [...d1.filter(z => z.k === 'num'), O, ...d1.filter(z => z.k !== 'num')], d: n1 }); }
       else { how.push(`mal ${text(y, true)}`); d1.forEach(z => how.push(`mal ${text(z, true)}`)); how.push(`durch ${text(O, true)}`); d1.forEach(() => how.splice(how.length - 2, 1)); O = tidy({ k: 'prod', n: n1.length ? n1 : [{ k: 'num', v: 1 }], d: [...d1, O] }); }
       T = y;
@@ -293,8 +303,8 @@ function story(f) {
   // Durchschnitt über zwei Teilstrecken: ganzer Weg durch ganze Zeit
   if (speed.length === 2 && speed.every(Boolean) && /durchschnitt|mittlere|im mittel|im schnitt/.test(x)) {
     const d = way.map(z => z.n * LEN[z.u] / 1000), t = time.map(z => z.n * SEC(z) / 3600), [a, b] = speed;
-    if (t.length === 2 && !d.length) { const v = (a * t[0] + b * t[1]) / (t[0] + t[1]); return out('physik', `Durchschnitt ${t4(v)} km/h`, `Ganzer Weg: ${v4(a * t[0])} km + ${v4(b * t[1])} km. Ganze Zeit: ${v4(t[0] + t[1])} h. Geteilt ergibt das ${v4(v)} km/h.`, 'Durchschnitt heisst: ganzer Weg durch ganze Zeit.', 'Geschwindigkeit'); }
-    if (!t.length && (d.length === 2 || (d.length < 2 && /hin|rueck|haelfte/.test(x)))) { const e = d.length === 2 ? d : [d[0] || 60, d[0] || 60], h = [e[0] / a, e[1] / b], v = (e[0] + e[1]) / (h[0] + h[1]); return out('physik', `Durchschnitt ${t4(v)} km/h`, `${d.length ? '' : 'Nimm für jeden Teil gleich viele Kilometer an, zum Beispiel 60 km. '}Zeiten: ${v4(e[0])} : ${v4(a)} ${t4(h[0])} h und ${v4(e[1])} : ${v4(b)} ${t4(h[1])} h. Ganzer Weg durch ganze Zeit: ${v4(e[0] + e[1])} : ${v4(h[0] + h[1])} ${t4(v)} km/h.`, `Nicht einfach mitteln: ${v4((a + b) / 2)} km/h wäre falsch, weil du langsam länger unterwegs bist.`, 'Geschwindigkeit'); }
+    if (t.length === 2 && !d.length && t[0] + t[1]) { const v = (a * t[0] + b * t[1]) / (t[0] + t[1]); return out('physik', `Durchschnitt ${t4(v)} km/h`, `Ganzer Weg: ${v4(a * t[0])} km + ${v4(b * t[1])} km. Ganze Zeit: ${v4(t[0] + t[1])} h. Geteilt ergibt das ${v4(v)} km/h.`, 'Durchschnitt heisst: ganzer Weg durch ganze Zeit.', 'Geschwindigkeit'); }
+    if (!t.length && d.every(Boolean) && (d.length === 2 || (d.length < 2 && /hin|rueck|haelfte/.test(x)))) { const e = d.length === 2 ? d : [d[0] || 60, d[0] || 60], h = [e[0] / a, e[1] / b], v = (e[0] + e[1]) / (h[0] + h[1]); return out('physik', `Durchschnitt ${t4(v)} km/h`, `${d.length ? '' : 'Nimm für jeden Teil gleich viele Kilometer an, zum Beispiel 60 km. '}Zeiten: ${v4(e[0])} : ${v4(a)} ${t4(h[0])} h und ${v4(e[1])} : ${v4(b)} ${t4(h[1])} h. Ganzer Weg durch ganze Zeit: ${v4(e[0] + e[1])} : ${v4(h[0] + h[1])} ${t4(v)} km/h.`, `Nicht einfach mitteln: ${v4((a + b) / 2)} km/h wäre falsch, weil du langsam länger unterwegs bist.`, 'Geschwindigkeit'); }
   }
   // Zwei fahren aufeinander zu
   if (speed.length === 2 && way.length === 1 && /treffen|entgegen|begegne/.test(x) && !/einhol|ueberhol|gleiche richtung/.test(x)) { const d = way[0].n * LEN[way[0].u] / 1000, v = speed[0] + speed[1], h = d / v; return v ? out('physik', `Treffpunkt nach ${v4(h)} h${clock(h) && !Number.isInteger(h) ? ` (${clock(h)})` : ''}`, `Sie kommen sich pro Stunde ${v4(speed[0])} + ${v4(speed[1])} = ${v4(v)} km näher. Zeit = ${v4(d)} : ${v4(v)} ${t4(h)} h.`, `Der erste ist dann ${v4(speed[0] * h)} km gefahren, der zweite ${v4(speed[1] * h)} km.`, 'Geschwindigkeit') : null; }
@@ -360,17 +370,18 @@ function extra(raw) {
   if (/binaer|dual(zahl|system)|dezimal|\bhex/.test(f)) {
     const hexIn = /(?:hex\w*\s+|0x)([0-9a-f]+)\b|\b([0-9a-f]+) (?:hex\w*)|\b((?=[0-9]*[a-f])[0-9a-f]{2,}) (?:in|ins|als) (?:eine )?dezimal/.exec(f.replace(/in(s)? (hex\w*)/, '')), binIn = /\b([01]{2,24})\b/.exec(f), toBin = /(in|ins|als) (eine )?(binaer|dual)/.test(f), toHex = /(in|ins|als) (eine )?hex/.test(f), dec = /\b(\d{1,9})\b/.exec(f);
     const how = (n, b) => { const out = []; while (n && out.length < 9) { out.push(`${n} : ${b} = ${Math.floor(n / b)} Rest ${n % b > 9 ? (n % b).toString(16).toUpperCase() : n % b}`); n = Math.floor(n / b); } return out.join(', ') + (n ? ' …' : '') + '. Die Reste von hinten nach vorne lesen.'; };
-    if ((toBin || toHex) && dec && !(toHex && /binaer/.test(f.replace(/(in|als) (eine )?hex.*/, '')))) { const n = +dec[1], b = toBin ? 2 : 16; return { s: 'informatik', title: `${show(n)} = ${n.toString(b).toUpperCase()} (${toBin ? 'binär' : 'hexadezimal'})`, text: n ? how(n, b) : 'Null bleibt null.', note: '', k: 'Binärsystem' }; }
+    if ((toBin || toHex) && /\d[.,]\d/.test(f)) return null;
+    if ((toBin || toHex) && dec && !(toHex && /binaer/.test(f.replace(/(in|als) (eine )?hex.*/, ''))) && !(toBin && hexIn && /\bhex|0x/.test(f.replace(/(in|ins|als) (eine )?(binaer|dual).*/, '')))) { const n = +dec[1], b = toBin ? 2 : 16; return { s: 'informatik', title: `${show(n)} = ${n.toString(b).toUpperCase()} (${toBin ? 'binär' : 'hexadezimal'})`, text: n ? how(n, b) : 'Null bleibt null.', note: '', k: 'Binärsystem' }; }
     if (binIn && (/binaer|dual/.test(f) || (binIn[1].length > 2 && /(in|ins|als) (eine )?dezimal/.test(f) && !/bruch|\//.test(f)))) { const w = binIn[1], n = parseInt(w, 2); return { s: 'informatik', title: `${w} (binär) = ${show(n)}`, text: `Von rechts zählen die Stellen 1, 2, 4, 8 und so weiter: ${[...w].map((d, i) => d === '1' ? show(2 ** (w.length - 1 - i)) : '').filter(Boolean).join(' + ') || 0} = ${show(n)}. Hexadezimal: ${n.toString(16).toUpperCase()}.`, note: '', k: 'Binärsystem' }; }
     const h = hexIn && (hexIn[1] || hexIn[2] || hexIn[3]); if (h && h.length < 9 && (/\d/.test(h) || /^[A-F]+$/.test(q.split(/\s+/).find(w => fold(w) === h) || ''))) { const n = parseInt(h, 16); return { s: 'informatik', title: `${h.toUpperCase()} (hexadezimal) = ${show(n)}`, text: `Von rechts zählen die Stellen 1, 16, 256 und so weiter, A bis F stehen für 10 bis 15: ${[...h].map((d, i) => `${parseInt(d, 16)} · ${show(16 ** (h.length - 1 - i))}`).join(' + ')} = ${show(n)}. Binär: ${n.toString(2)}.`, note: '', k: 'Hexadezimalsystem' }; }
   }
   const x = f.replace(/(\d),(?=\d)/g, '$1.');
   // Dauer eines Downloads
-  const load = /(\d+(?:\.\d+)?)\s*(kb|mb|gb|tb|kilobyte|megabyte|gigabyte|terabyte)\b/.exec(x), rate = /(\d+(?:\.\d+)?)\s*(k|m|g)(bit|byte|b)\s*(?:ps\b|(?:\/|pro )?\s*(?:s\b|sek))?/.exec(load ? x.replace(load[0], ' ') : '');
-  if (load && rate && /lange|dauer|zeit|minuten|sekunden/.test(x)) { const P = { k: 1e3, m: 1e6, g: 1e9, t: 1e12 }, bit = (rate[3] === 'bit' || /ps$/.test(rate[0])), B = load[1] * P[load[2][0]], v = rate[1] * P[rate[2]] / (bit ? 8 : 1), t = B / v, n = z => show(+z.toPrecision(4)), r = z => show(+z.toFixed(1)); return { s: 'informatik', title: `Rund ${t >= 5400 ? r(t / 3600) + ' Stunden' : t >= 90 ? r(t / 60) + ' Minuten' : r(t) + ' Sekunden'}`, text: `${bit ? `Zuerst Bit in Byte: ${show(+rate[1])} ${rate[2].toUpperCase()}Bit/s : 8 = ${n(rate[1] / 8)} ${rate[2].toUpperCase()}B/s. ` : ''}Zeit = Datenmenge : Datenrate = ${n(B / P[rate[2]])} ${rate[2].toUpperCase()}B : ${n(v / P[rate[2]])} ${rate[2].toUpperCase()}B/s = ${n(t)} s.`, note: 'In Wirklichkeit dauert es etwas länger, weil die Leitung selten voll ausgelastet ist.', k: 'Bit und Byte' }; }
+  const load = /(\d+(?:\.\d+)?)\s*(kb|mb|gb|tb|kilobyte|megabyte|gigabyte|terabyte)\b(?!\s*(?:\/|pro )\s*s)/.exec(x), rate = /(\d+(?:\.\d+)?)\s*(k|m|g)(bit|byte|b)\s*(?:ps\b|(?:\/|pro )?\s*(?:s\b|sek))?/.exec(load ? x.replace(load[0], ' ') : '');
+  if (load && rate && +rate[1] && /lange|dauer|zeit|minuten|sekunden/.test(x)) { const P = { k: 1e3, m: 1e6, g: 1e9, t: 1e12 }, bit = (rate[3] === 'bit' || /ps$/.test(rate[0])), B = load[1] * P[load[2][0]], v = rate[1] * P[rate[2]] / (bit ? 8 : 1), t = B / v, n = z => show(+z.toPrecision(4)), r = z => show(+z.toFixed(1)); return { s: 'informatik', title: `Rund ${t >= 5400 ? r(t / 3600) + ' Stunden' : t >= 90 ? r(t / 60) + ' Minuten' : r(t) + ' Sekunden'}`, text: `${bit ? `Zuerst Bit in Byte: ${show(+rate[1])} ${rate[2].toUpperCase()}Bit/s : 8 = ${n(rate[1] / 8)} ${rate[2].toUpperCase()}B/s. ` : ''}Zeit = Datenmenge : Datenrate = ${n(B / P[rate[2]])} ${rate[2].toUpperCase()}B : ${n(v / P[rate[2]])} ${rate[2].toUpperCase()}B/s = ${n(t)} s.`, note: 'In Wirklichkeit dauert es etwas länger, weil die Leitung selten voll ausgelastet ist.', k: 'Bit und Byte' }; }
   // Zinseszins
   if (/zins|anleg|\blege?\b.*\ban\b|verzins|spare|kapital/.test(x) && (m = /(\d+(?:\.\d+)?)\s*(?:%|prozent)/.exec(x))) {
-    const y = /(\d+)\s*jahre?n?/.exec(x), k = /(?:(?:fr\.?|chf|franken|euro)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:fr\b|fr\.|chf|franken|euro)|(?:kapital|betrag|guthaben)\D{0,12}(\d+(?:\.\d+)?)(?!\s*(?:%|prozent|jahr)))/.exec(x);
+    const y = /(\d+)\s*jahre?n?/.exec(x), k = /(?:(?:fr\.?|chf|franken|euro)\s*(\d+(?:\.\d+)?)(?![\d.]|\s*(?:%|prozent|jahr))|(\d+(?:\.\d+)?)\s*(?:fr\b|fr\.|chf|franken|euro)|(?:kapital|betrag|guthaben)\D{0,12}(\d+(?:\.\d+)?)(?![\d.]|\s*(?:%|prozent|jahr)))/.exec(x);
     if (y && k) { const K = +(k[1] || k[2] || k[3]), n = +y[1]; if (/am anfang|anfangs|urspr|startkapital|anfangskapital|angelegt haben|einzahlen|einbezahl|vorher/.test(x) && /sind|jetzt|heute|haben (will|moechte)|zu haben|damit|endkapital|gewachsen|auf dem konto/.test(x)) { const f = (1 + m[1] / 100) ** n, a = K / f, w = show(+a.toFixed(2)); return { s: 'mathe', title: `Am Anfang: ${w}`, text: `Rückwärts rechnen: K₀ = Kₙ : (1 + p/100)ⁿ = ${show(K)} : ${show(1 + m[1] / 100)}${sup(n)} ≈ ${w}.`, note: `Probe: ${w} · ${show(1 + m[1] / 100)}${sup(n)} ergibt wieder ${show(K)}.`, k: 'Zinseszins' }; }
       const e = K * (1 + m[1] / 100) ** n, money = z => show(+z.toFixed(2)); if (n < 201 && Number.isFinite(e)) return { s: 'mathe', title: `Nach ${n} Jahren: ${money(e)}`, text: `Zinseszins: K · (1 + p/100)ⁿ = ${show(K)} · ${show(1 + m[1] / 100)}${sup(n)} ≈ ${money(e)}. Davon sind ${money(e - K)} Zins.`, note: `Ohne Zinseszins wären es ${money(K + K * m[1] / 100 * n)}.`, k: 'Exponentielles Wachstum' }; }
   }
@@ -380,17 +391,19 @@ function extra(raw) {
     if (T && +T[1]) { const t = n.find(z => z !== T), c = t[1] / T[1], p = 100 * .5 ** c; return { s: 'physik', title: `Noch ${about(p).join(' ').replace('= ', '')} % übrig`, text: `Zeit durch Halbwertszeit: ${show(+t[1])} : ${show(+T[1])} = ${about(c)[1]}. Dann ½ hoch ${about(c)[1]} = ${about(p / 100)[1]}.`, note: 'Nach jeder Halbwertszeit halbiert sich, was noch da ist.', k: 'Halbwertszeit' }; }
   }
   // pH starker Säuren und Basen
-  if (/\bph\b|ph-?wert/.test(x) && (m = /(\d+(?:\.\d+)?(?:e-?\d+)?)(?:\s*[·*]\s*10\^?(-?\d+))?\s*(m?mol\/l|\bm\b)/.exec(x))) {
+  if (/\bph\b|ph-?wert/.test(x) && (m = /(\d+(?:\.\d+)?(?:e-?\d+)?)(?:\s*[·*]\s*10\^?(-?\d+))?\s*(m?mol\/l|\bm\b)/.exec(power(fold(raw)).replace(/(\d),(?=\d)/g, '$1.')))) {
     const c = m[1] * 10 ** +(m[2] || 0) * (/^mmol/.test(m[3]) ? .001 : 1), base = /natronlauge|naoh|koh|lauge|base\b/.test(x), two = /schwefelsaeure|h2so4/.test(x) ? 2 : 1, weak = /essig|ammoniak|nh3|kohlensaeure|hf\b|schwache/.test(x), p = -Math.log10(c * two);
     if (!weak && c > 0 && p > -1.2 && p < 6.5) return { s: 'chemie', title: `pH ${about(base ? 14 - p : p).join(' ')}`, text: `${base ? `pOH = −log(${show(c)}) ${about(p).join(' ')}, dann pH = 14 − pOH.` : `pH = −log(c(H₃O⁺)) = −log(${show(c * two)}).${two === 2 ? ' Schwefelsäure gibt pro Teilchen zwei Protonen ab, das zweite nicht ganz vollständig.' : ''}`}`, note: 'Gilt für starke Säuren und Basen, die vollständig reagieren.', k: 'pH-Wert' };
   }
   // Nullstellen und Scheitelpunkt
-  if ((m = /(nullstellen?|scheitel\w*).*?((?:-|\+)?\s*[\d.]*\s*\*?\s*x\s*(?:\^2|²).*|(?:f\(x\)|y)\s*=.*)$/.exec(fold(raw.trim().replace(/[?!.]+$/, '').replace(/(\d),(?=\d)/g, '$1.').replace(/[−–]/g, '-').replace(/²/g, '^2'))))) {
-    const body = m[2].replace(/^(?:f\(x\)|y)\s*=/, '').replace(/\s*=\s*0$/, '').trim(); if (/[^\dx+\-*/^().\s]/.test(body)) return null;
+  if ((m = /(nullstellen?|scheitel\w*)(.*?)((?:-|\+)?\s*[\d.]*\s*\*?\s*x\s*(?:\^2|²).*|(?:f\(x\)|y)\s*=.*)$/.exec(fold(raw.trim().replace(/\s+/g, ' ').replace(/[?!.]+$/, '').replace(/(\d),(?=\d)/g, '$1.').replace(/[−–]/g, '-').replace(/²/g, '^2'))))) {
+    // «4 − x²» und «1/2x²»: Was vor dem x² steht, gehört auch zum Term
+    const pre = /^(?:f\(x\)|y)/.test(m[3]) ? '' : /[-+*/^().\dx\s]*$/.exec(m[2])[0].replace(/^[\s.)]*/, '');
+    const body = ((/[\dx(]/.test(pre) ? pre : '') + m[3]).replace(/^(?:f\(x\)|y)\s*=/, '').replace(/\s*=\s*0$/, '').trim(); if (/[^\dx+\-*/^().\s]/.test(body)) return null;
     if (m[1][0] === 'n') { const r = Rechner.solve(body + ' = 0'); return r && { ...r, s: 'mathe', text: 'Nullstellen: Funktion gleich null setzen. ' + r.text, k: 'Nullstelle' }; }
     const t = body.replace(/\s+/g, '').replace(/\*/g, ''), num = v => v === '' || v === '+' ? 1 : v === '-' ? -1 : +v; let a = 0, b = 0, c = 0, ok = true;
     for (const p of t.match(/[+-]?[^+-]+/g) || []) { const z = /^([+-]?[\d.]*)x(\^2)?$/.exec(p); if (z) z[2] ? a += num(z[1]) : b += num(z[1]); else if (/^[+-]?[\d.]+$/.test(p)) c += +p; else ok = false; }
-    if (!ok || !a) return null; const xs = +(-b / 2 / a).toPrecision(12) || 0, ys = +(c - b * b / 4 / a).toPrecision(12) || 0;
+    if (!ok || !a || ![a, b, c].every(Number.isFinite)) return null; const xs = +(-b / 2 / a).toPrecision(12) || 0, ys = +(c - b * b / 4 / a).toPrecision(12) || 0;
     return { s: 'mathe', title: `Scheitelpunkt S(${show(xs)} / ${show(ys)})`, text: `x = −b / 2a = ${show(xs)}. Eingesetzt: y = ${show(ys)}. Die Parabel ist nach ${a > 0 ? 'oben' : 'unten'} geöffnet, also ist es der ${a > 0 ? 'tiefste' : 'höchste'} Punkt.`, note: 'Scheitelform: y = a · (x − u)² + v mit S(u / v).', k: 'Quadratische Funktion' };
   }
   // Vektoren: (1, 2, 3) und (4, 5, 6)

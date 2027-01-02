@@ -30,12 +30,12 @@ const UNITS = {
   '°': ['w', Math.PI / 180, 'grad deg'], rad: ['w', 1, 'bogenmass radiant'],
   '°C': ['T', 1, 'c grad°c gradcelsius celsius'], K: ['T', 1, 'kelvin gradkelvin'], '°F': ['T', 1, 'f fahrenheit gradfahrenheit']
 };
-const NAME = {}; for (const u in UNITS) { NAME[u] = NAME[u.toLowerCase()] ||= u; for (const n of UNITS[u][2].split(' ')) if (n) NAME[n] = u; }
-const unit = x => { x = x.replace(/\s+/g, '').replace(/\^/g, '').replace(/μ/g, 'µ').replace(/pro/, '/'); return UNITS[x] ? x : NAME[x.toLowerCase()]; };
+const NAME = Object.create(null); for (const u in UNITS) { NAME[u] = NAME[u.toLowerCase()] ||= u; for (const n of UNITS[u][2].split(' ')) if (n) NAME[n] = u; }
+const unit = x => { x = x.replace(/\s+/g, '').replace(/\^/g, '').replace(/μ/g, 'µ').replace(/pro/, '/'); return NAME[x] === x ? x : NAME[x.toLowerCase()]; };
 const with1 = (x, u) => `${show(x)} ${u}${x !== 1 && /^(Tag|Jahr|Lichtjahr)$/.test(u) ? 'e' : x !== 1 && u === 'Woche' ? 'n' : ''}`;
 const KELVIN = { '°C': [x => x + 273.15, x => x - 273.15, 'Celsius + 273.15 = Kelvin'], K: [x => x, x => x, ''], '°F': [x => (x - 32) / 1.8 + 273.15, x => (x - 273.15) * 1.8 + 32, 'Fahrenheit = Celsius · 1.8 + 32'] };
 // 10^-3 m und 2.5 · 10^4 g als gewöhnliche Zahl
-const plainNumber = q => q.replace(/(?:(\d+(?:\.\d+)?)\s*[*·x×]\s*)?\b10\^?(\(?-?\d+\)?|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)(?=\s*[a-zµμ°])/i, (all, a, e) => { if (!/\^|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(all)) return all; const n = +e.replace(/[()]/g, '').replace(/⁻/g, '-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d)); return Math.abs(n) > 15 ? all : (+((a || 1) + 'e' + n)).toFixed(Math.min(20, Math.max(0, 12 - n))).replace(/\.?0+$/, ''); });
+const plainNumber = q => q.replace(/(?:(\d+(?:\.\d+)?)\s*[*·x×]\s*)?\b10\^?(\(?-?\d+\)?|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)(?=\s*[a-zµμ°])/i, (all, a, e) => { if (!/\^|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(all)) return all; const n = +e.replace(/[()]/g, '').replace(/⁻/g, '-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d)); return Math.abs(n) > 15 ? all : (+((a || 1) + 'e' + n)).toFixed(Math.min(20, Math.max(1, 12 - n))).replace(/\.?0+$/, ''); });
 const RATE = /\b([kmgt]?(?:bit|byte|b))\s*(?:\/|pro )\s*s(?:ek(?:unde)?)?\b/gi;
 function convert(q) {
   // Datenraten: Mbit/s in MB/s
@@ -71,7 +71,7 @@ function percent(q) {
   return null;
 }
 // Einleitende Wörter weglassen und Rechenwörter in Zeichen übersetzen. Bleibt danach Text übrig, rechnet er nicht.
-const LEAD = /^(?:(?:bitte|löse?|loese?|löst|loest|berechne|rechne|vereinfache|was|ist|gibt|ergibt|wie|viele?|wieviel|sind|macht|die|der|das|den|diese|gleichung|quadratische|lineare|aufgabe|mir|man|kannst|du)(?![a-zäöü])[\s:]*)+/;
+const LEAD = /^(?:(?:bitte|löse?|loese?|löst|loest|berechne|rechne|vereinfache|was|ist|gibt|ergibt|wie|viele?|wieviel|sind|macht|die|der|das|den|diese|gleichung|quadratische|lineare|aufgabe|mir|man|kannst|du|aus(?=:|\s*[-+(√\d]))(?![a-zäöü])[\s:]*)+/;
 const clean = q => q.toLowerCase().replace(LEAD, '').replace(/\s+aus$/, '').replace(/(?:quadrat)?wurzel (?:aus|von)|wurzel/g, '√').replace(/geteilt durch|dividiert durch|\bdurch\b/g, '/').replace(/\bmal\b/g, '*').replace(/\bplus\b/g, '+').replace(/\bminus\b/g, '-').replace(/\bhoch\b/g, '^').replace(/²/g, '^2').replace(/³/g, '^3').replace(/[·×]/g, '*').replace(/[÷:]/g, '/').replace(/[−–]/g, '-').replace(/(\d)\s*x\s*(?=\d)/g, '$1*').replace(/\s+/g, '');
 // Polynome als Listen [Zahl, x, x², …]
 const padd = (p, q, k = 1) => Array.from({ length: Math.max(p.length, q.length) }, (_, n) => (p[n] || 0) + k * (q[n] || 0));
@@ -222,6 +222,7 @@ const num = x => x === '' || x === '+' ? 1 : x === '-' ? -1 : /^-?\d+(\.\d+)?(\/
 const frac = x => { if (Number.isInteger(+x.toFixed(9))) return show(+x.toFixed(9)); for (let d = 2; d < 13; d++) if (near(x * d, Math.round(x * d))) return `${x < 0 ? '−' : ''}${Math.abs(Math.round(x * d))}/${d}`; return show(x); };
 // Ein Summand: { k, n } für k·xⁿ, { k, f, a } für k·f(ax), mit m zusätzlich mal xᵐ, mit c für k·(cx + b)ⁿ
 function piece(t) {
+  if (/[\d.]\*[\d.]/.test(t)) return null; // sonst würde aus 2*3 die Zahl 23
   t = t.replace(/\*/g, '').replace(/\(x\)/g, 'x'); let m;
   if ((m = /^(-?[\d./]*)\/\((-?\d*(?:\.\d+)?)x([+-]\d+(?:\.\d+)?)\)(?:\^(\d+))?$/.exec(t)) && !/^-?$/.test(m[1])) return { k: num(m[1]), n: -(m[4] || 1), c: num(m[2]), b: +m[3] };
   if ((m = /^(-?[\d./]*)\((-?\d*(?:\.\d+)?)x([+-]\d+(?:\.\d+)?)\)(?:\^\(?(-?\d+)\)?)?$/.exec(t))) return { k: num(m[1]), n: +(m[4] ?? 1), c: num(m[2]), b: +m[3] };
@@ -240,12 +241,13 @@ function write(list) {
   return out.map(([neg, t], i) => (i ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + t).join('') || '0';
 }
 function calculus(q) {
-  const f = q.toLowerCase().replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4').replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/wurzel(?: (?:aus|von))? ?/g, '√');
+  const f = q.toLowerCase().replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4').replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/wurzel(?: (?:aus|von))? ?/g, '√').replace(/zwischen\s+(-?\d+(?:\.\d+)?)\s+und\s+(?=-?\d)/, 'von $1 bis ');
   const dif = /ableitung|ableiten|\bleite\b|differenzier|f['′]\s*\(/.test(f), int = /integral|integrier|stammfunktion|aufleiten/.test(f); if (!dif && !int) return null;
   const range = int && /von\s+(-?\d+(?:\.\d+)?)\s+bis\s+(-?\d+(?:\.\d+)?)/.exec(f), second = /zweite|2\. ableitung/.test(f);
-  const body = f.replace(/(?:in den grenzen )?von\s+-?\d+(?:\.\d+)?\s+bis\s+-?\d+(?:\.\d+)?/, '').replace(/f['′]*\s*\(x\)\s*=?|y\s*=|\bdx\b|2\. ableitung|[a-zäöü]{3,}/g, x => x === 'sin' || x === 'cos' ? x : ' ').replace(/\b(?:ab|zu|ist|die|der|das|von|was)\b|[?:,;]/g, ' ').replace(/\s+/g, '');
+  if (/\b(?:tan|tangens|cot|arc\w+|sinh|cosh|tanh|exp|log\w*|sqrt)\b/.test(f)) return null;
+  const body = f.replace(/\b(?:geteilt |dividiert )?durch\b/g, '/').replace(/\bhoch\b/g, '^').replace(/\bplus\b/g, '+').replace(/\bminus\b/g, '-').replace(/\bsinus\b/g, 'sin').replace(/\b[ck]osinus\b/g, 'cos').replace(/(\d)\s*:\s*(?=\d)/g, '$1/').replace(/(?:in den grenzen )?von\s+-?\d+(?:\.\d+)?\s+bis\s+-?\d+(?:\.\d+)?/, '').replace(/f['′]*\s*\(x\)\s*=?|y\s*=|\bdx\b|2\. ableitung|[a-zäöü]{3,}/g, x => x === 'sin' || x === 'cos' ? x : ' ').replace(/\b(?:ab|zu|ist|die|der|das|von|was)\b|[?:,;]/g, ' ').replace(/(\d)\s+(?=\d)/g, '$1#').replace(/\s+/g, '');
   if (!/x/.test(body) || !/^[-+*/^√().\dxesincoln]+$/.test(body)) return null;
-  const list = split(body).map(piece); if (list.some(p => !p || !Number.isFinite(p.k))) return null;
+  const list = split(body).map(piece); if (list.some(p => !p || !Number.isFinite(p.k) || p.a === 0 || p.c === 0)) return null;
   const orig = write(list), D = l => l.flatMap(p => p.m ? [{ ...p, k: p.k * p.m, m: p.m - 1 }, ...D([{ ...p, m: 0 }]).map(d => d.f ? { ...d, m: p.m } : { k: d.k, n: d.n + p.m })] : [p.c ? { ...p, k: p.k * p.n * p.c, n: p.n - 1 } : p.f === 'sin' ? { k: p.k * p.a, f: 'cos', a: p.a } : p.f === 'cos' ? { k: -p.k * p.a, f: 'sin', a: p.a } : p.f === 'e' ? { k: p.k * p.a, f: 'e', a: p.a } : p.f === 'ln' ? { k: p.k, n: -1 } : { k: p.k * p.n, n: p.n - 1 }]);
   if (dif) {
     const one = D(list), two = second ? D(one) : null;
@@ -296,13 +298,16 @@ function stats1(raw) {
   if (m) m = [m[0], m[1].replace(',', '.'), m[2].replace(',', '.')];
   if (!m && !kind && !note) return null;
   if (m && +m[2] && +m[1] <= +m[2]) { const n = +(m[1] / m[2] * 5 + 1).toFixed(2); return { title: `Note ${show(n)}`, text: `Lineare Skala: Punkte : Maximum · 5 + 1 = ${show(+m[1])} : ${show(+m[2])} · 5 + 1 = ${show(n)}.`, note: 'Deine Lehrperson kann eine andere Skala verwenden.' }; }
-  const goal = note && /(?:für|fuer|auf|um|damit).{0,40}?(\d(?:\.\d+)?)[^\d]*$/.exec(f), body = goal ? f.slice(0, goal.index) : f;
+  const goal = note && /(?:für|fuer|auf|um|damit).{0,40}?(\d(?:[.,]\d+)?)[^\d]*$/.exec(f), body = goal ? f.slice(0, goal.index) : f;
   const commas = /\d,\d+,\d/.test(body) && !/\.\d/.test(body), list = (body.replace(/(\d),(\d)/g, commas ? '$1 , $2' : '$1.$2').match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
   if (goal) {
+    goal[1] = goal[1].replace(',', '.');
     if (!list.length || list.some(n => n < 1 || n > 6) || +goal[1] > 6) return null;
     const n = +(+goal[1] * (list.length + 1) - list.reduce((a, b) => a + b, 0)).toFixed(4);
     return { title: n > 6 ? 'Mit einer Prüfung geht das nicht' : n <= 1 ? 'Das hast du schon' : `Du brauchst eine ${show(n)}`, text: `${show(+goal[1])} · ${list.length + 1} Noten = ${show(+goal[1] * (list.length + 1))}, minus deine bisherigen ${show(+list.reduce((a, b) => a + b, 0).toFixed(4))} ergibt ${show(n)}.`, note: `Gerechnet mit gleich zählenden Noten und ohne Runden.${n > 6 ? ' Mit einer weiteren guten Note kommst du näher heran.' : ''}` };
   }
+  // «Durchschnittsgeschwindigkeit bei 100 m in 10 s» ist Weg durch Zeit, kein Mittelwert der beiden Zahlen
+  if (kind === 'Mittelwert' && /\d\s*(?:km|m|metern?|kilometern?)(?![a-z/])/.test(f) && /\d\s*(?:h|std|stunden?|min|minuten?|s|sek|sekunden?)\b/.test(f)) return null;
   if (!kind || list.length < 2 || (kind === 'Mittelwert' && !/mittelwert|durchschnitt|notenschnitt/.test(f) && list.some(n => n < 1 || n > 6))) return null;
   const sum = +list.reduce((a, b) => a + b, 0).toPrecision(12), avg = sum / list.length, sorted = [...list].sort((a, b) => a - b), n = list.length, med = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
   if (kind === 'Median') return { title: `Median = ${show(med)}`, text: `Sortiert: ${sorted.map(show).join(', ')}. ${n % 2 ? 'Der mittlere Wert ist der Median.' : `Bei ${n} Werten: Durchschnitt der beiden mittleren, also ${show(sorted[n / 2 - 1])} und ${show(sorted[n / 2])}.`}`, note: `Zum Vergleich der Mittelwert: ${show(avg)}` };
@@ -319,9 +324,10 @@ function counting(q) {
   return { title: `${n} über ${k} = ${show(r)}`, text: `n! / (k! · (n − k)!) = ${n}! / (${k}! · ${n - k}!) = ${show(r)}`, note: `So viele Möglichkeiten gibt es, ${k} aus ${n} auszuwählen, ohne Reihenfolge. Lotto geht genauso.` };
 }
 function solve(q) {
+  q = q.replace(/−/g, '-');
   const raw = q.trim().replace(/[?.]+$/, '');
   if (/\d/.test(raw)) { const r = stats(raw) || counting(raw); if (r) return r; }
-  q = q.trim().replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3}){2,})(?![\d.])/g, (_, a, x) => a + x.replace(/\./g, '')).replace(/=[^=]*,[^=]*=/, x => x.replace(',', ';')).replace(/(\d),(?=\d)/g, '$1.').replace(/[?!.]+$/, '').trim()
+  q = q.trim().replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3}){2,})(?![\d.])/g, (_, a, x) => a + x.replace(/\./g, '')).replace(/=[^=]*,[^=]*=/, x => x.replace(',', ';')).replace(/(\d),(?=\d)/g, /(ggt|kgv|teiler|vielfaches)/i.test(q) ? '$1, ' : '$1.').replace(/[?!.]+$/, '').trim()
     .replace(/^wie ?viele?\s+(\S+)\s+(?:hat|haben|sind|ist|gibt)\s+(\d\S*|eine?)\s+(\S+)$/i, (_, b, n, a) => `${/^ein/i.test(n) ? 1 : n} ${a} in ${b}`);
   // «Löse nach x auf: 3x + 5 = 20»
   if (q.includes('=')) q = q.replace(/\b(?:und\s+)?nach\s+([a-z])(?![a-zäöü])\s*(?:auf(?:lösen|loesen|gelöst)?|umstellen|um)?\s*:?/i, ' ').replace(/\s+(?:auflösen|lösen|umstellen)\s*$/i, '').trim();

@@ -30,7 +30,8 @@ const REIHEN = [
   [() => { const a = R(1, 5), c = R(1, 5), l = baue(8, (i, l) => i ? i % 2 ? l[i - 1] * 2 : l[i - 1] + c : a); return teil(l, abst(l.slice(0, -1)), `Abwechselnd mal 2 und plus ${c}`); },
     () => { const a = R(1, 9), d = R(1, 3), l = baue(7, (i, l) => i ? l[i - 1] + d * 2 ** (i - 1) : a); return teil(l, abst(l.slice(0, -1)), 'Die Abstände verdoppeln sich.'); },
     () => { const c = pick([0, 1, -1, 2]), l = baue(6, i => (i + 1) ** 3 + c); return teil(l, 'Denk an 1, 8, 27, 64.', c ? `Kubikzahlen ${c < 0 ? 'minus' : 'plus'} ${Math.abs(c)}` : 'Das sind die Kubikzahlen: 1³, 2³, 3³ und so weiter.'); },
-    () => { const i0 = R(0, 5), l = PRIM.slice(i0, i0 + 7); return teil(l, 'Durch welche Zahlen lassen sie sich teilen?', 'Es sind Primzahlen: nur durch 1 und sich selber teilbar.'); }],
+    () => { const i0 = pick([0, 1, 2, 4, 5]), l = PRIM.slice(i0, i0 + 7); // 7, 11, 13, 17, 19, 23 sähe nach abwechselnd +4, +2 aus
+      return teil(l, 'Durch welche Zahlen lassen sie sich teilen?', 'Es sind Primzahlen: nur durch 1 und sich selber teilbar.'); }],
   [() => { const a = R(1, 3), l = baue(6, (i, l) => i ? l[i - 1] * (i + 1) : a); return teil(l, 'Teil jede Zahl durch die vorige.', 'Mal 2, mal 3, mal 4, mal 5, mal 6'); },
     () => { const a = R(1, 3), b = R(1, 3), c = R(1, 4), l = baue(8, (i, l) => i < 3 ? [a, b, c][i] : l[i - 1] + l[i - 2] + l[i - 3]); return teil(l, `Nimm drei Zahlen zusammen: ${l[0]} + ${l[1]} + ${l[2]} = ${l[3]}`, 'Jede Zahl ist die Summe der drei davor.'); },
     () => { const a = R(2, 6), l = baue(7, (i, l) => i ? l[i - 1] + PRIM[i - 1] : a); return teil(l, abst(l.slice(0, -1)), 'Die Abstände sind die Primzahlen 2, 3, 5, 7, 11, 13.'); },
@@ -67,7 +68,8 @@ function linien() {
     const l = []; for (let i = 0; i < 3; i++) { const a = R(1, 62), b = R(1, 62); l.push(a, b, F[art](a, b)); }
     const anz = m => m.toString(2).replace(/0/g, '').length; if (l.some((m, i) => i % 3 < 2 ? anz(m) < 2 || anz(m) > 4 : !anz(m))) continue;
     // Jede andere Regel muss in den ersten beiden Zeilen scheitern
-    if (Object.keys(F).some(k => k !== art && [0, 3].every(i => F[k](l[i], l[i + 1]) === l[i + 2]))) continue;
+    // Auch naheliegende Regeln wie «erstes Feld ohne das zweite» dürfen nicht zufällig passen
+    if ([...Object.keys(F).filter(k => k !== art).map(k => F[k]), (a, b) => a & ~b, (a, b) => b & ~a, a => a, (a, b) => b].some(f => [0, 3].every(i => f(l[i], l[i + 1]) === l[i + 2]))) continue;
     const ok = l[8], falsch = new Set(Object.keys(F).map(k => F[k](l[6], l[7])).concat(l[6], l[7])); falsch.delete(ok); for (let i = 0; falsch.size < 5; i++) { const m = ok ^ 1 << R(0, 5); if (m && m !== ok) falsch.add(m); }
     const o = [ok, ...mix([...falsch].filter(Boolean)).slice(0, 3)], T = new Map(o.map(m => [sagt(m), m]));
     return { q: 'Welches Feld gehört an die Stelle des Fragezeichens?', f: neun(l, mal), alt: l.slice(0, 8).map((m, i) => `Feld ${i + 1}: ${sagt(m)}`).join('. '), o: [...T.keys()], svg: t => klein(mal(T.get(t))), h: 'Leg in jeder Zeile die ersten beiden Felder in Gedanken übereinander. Was passiert mit Linien, die in beiden vorkommen?', s: ['Betrachte jede Zeile für sich: Aus den ersten beiden Feldern entsteht das dritte.', { x: 'Linien, die in beiden Feldern vorkommen, löschen sich aus. Alle anderen bleiben.', o: 'Alle Linien aus beiden Feldern kommen zusammen.', u: 'Nur Linien, die in beiden Feldern vorkommen, bleiben.' }[art]] };
@@ -157,7 +159,7 @@ const schluss = st => { const w = R(1, 10); return w <= (st > 2 ? 3 : 4) ? wenn(
 function luegen(st) {
   const n = [0, 2, 3, 3, 4, 4][st], N = mix(NAMEN).slice(0, n), faelle = Array.from({ length: 1 << n }, (_, m) => N.map((_, i) => !!(m >> i & 1))), zahl = T => T.filter(x => !x).length;
   const spruch = i => { const j = pick(N.map((_, k) => k).filter(k => k !== i)), k = R(1, n - 1), t = pick(st < 2 ? 'abcde' : st < 4 ? 'abcdef' : 'abcdefgg'.split(''));
-    return { a: [`${N[j]} lügt.`, T => !T[j]], b: [`${N[j]} sagt die Wahrheit.`, T => T[j]], c: [`${N[j]} und ich sind gleich: beide ehrlich oder beide am Lügen.`, T => T[j] === T[i]], d: [`Genau eine Person von uns lügt.`, T => zahl(T) === 1], e: [`Mindestens eine Person von uns lügt.`, T => zahl(T) > 0], f: [`Genau ${k === 1 ? 'eine' : k === 2 ? 'zwei' : 'drei'} von uns ${k === 1 ? 'lügt' : 'lügen'}.`, T => zahl(T) === k], g: (() => { const l = N.map((_, k) => k).filter(k => k !== i && k !== j), m = pick(l.length ? l : [j]); return [`${N[j]} lügt, oder ${N[m]} lügt.`, T => !T[j] || !T[m]]; })() }[t]; };
+    return { a: [`${N[j]} lügt.`, T => !T[j]], b: [`${N[j]} sagt die Wahrheit.`, T => T[j]], c: [`${N[j]} und ich sind gleich: beide ehrlich oder beide am Lügen.`, T => T[j] === T[i]], d: [`Genau eine Person von uns lügt.`, T => zahl(T) === 1], e: [`Mindestens eine Person von uns lügt.`, T => zahl(T) > 0], f: [`Genau ${k === 1 ? 'eine' : k === 2 ? 'zwei' : 'drei'} von uns ${k === 1 ? 'lügt' : 'lügen'}.`, T => zahl(T) === k], g: (() => { const l = N.map((_, k) => k).filter(k => k !== i && k !== j), m = pick(l.length ? l : [j]); return [`Von ${N[j]} und ${N[m]} lügt mindestens eine Person.`, T => !T[j] || !T[m]]; })() }[t]; };
   const wer = T => { const l = N.filter((_, i) => T[i]); return l.length === n ? 'alle' : !l.length ? 'niemand' : l.length === 1 ? `nur ${l[0]}` : und(l); };
   for (;;) {
     const s = N.map((_, i) => spruch(i)); if (new Set(s.map(x => x[0])).size < n) continue;
@@ -172,7 +174,7 @@ function luegen(st) {
       if (neu.length) weg.push(`${stimmt}, also: ${neu.map(j => `${N[j]} ${ist(w[0][j])}`).join(', ')}.`);
     }
     const falsch = mix(faelle.filter(x => x !== T));
-    return { q: `Die einen sagen immer die Wahrheit, die anderen lügen immer. Wer ist ehrlich?`, l: s.map((x, i) => `<b>${N[i]}:</b> «${esc(x[0])}»`), o: [wer(T), ...falsch.slice(0, 3).map(wer)], h: `Nimm an, ${N[0]} sagt die Wahrheit, und folge den Sätzen. Stösst du auf einen Widerspruch, lügt ${N[0]}.`, s: [`Angenommen, ${N[0]} ${anders ? 'sagt die Wahrheit' : 'lügt'}: ${weg.join(' ')}`, `Ein Widerspruch! Also ${anders ? `lügt ${N[0]}` : `sagt ${N[0]} die Wahrheit`}.`, `Probe: ${N.map((x, i) => `${x} ${T[i] ? 'ist ehrlich, der Satz stimmt' : 'lügt, der Satz ist falsch'}`).join('. ')}.`] };
+    return { q: `Jede Person sagt entweder immer die Wahrheit oder lügt immer. Wer ist ehrlich?`, l: s.map((x, i) => `<b>${N[i]}:</b> «${esc(x[0])}»`), o: [wer(T), ...falsch.slice(0, 3).map(wer)], h: `Nimm an, ${N[0]} sagt die Wahrheit, und folge den Sätzen. Stösst du auf einen Widerspruch, lügt ${N[0]}.`, s: [`Angenommen, ${N[0]} ${anders ? 'sagt die Wahrheit' : 'lügt'}: ${weg.join(' ')}`, `Ein Widerspruch! Also ${anders ? `lügt ${N[0]}` : `sagt ${N[0]} die Wahrheit`}.`, `Probe: ${N.map((x, i) => `${x} ${T[i] ? 'ist ehrlich, der Satz stimmt' : 'lügt, der Satz ist falsch'}`).join('. ')}.`] };
   }
 }
 
@@ -313,7 +315,7 @@ function drawDenken() {
 <div class="panel rat"><h2>Sechs Werkzeuge für jedes Problem</h2><ol><li><b>Langsam lesen:</b> Was ist gegeben, was ist gefragt? Sag es in eigenen Worten.</li><li><b>Sichtbar machen:</b> Tabelle, Skizze oder Liste. Im Kopf hat nicht alles Platz.</li><li><b>Kleiner machen:</b> Löse zuerst denselben Fall mit 2 oder 3 statt mit 100.</li><li><b>Ausschliessen:</b> Streich, was sicher nicht geht. Was übrig bleibt, stimmt.</li><li><b>Rückwärts denken:</b> Beginne beim Ziel und frag, was davor sein musste.</li><li><b>Gegenbeispiel suchen:</b> Versuch deine Lösung zu widerlegen. Hält sie, ist sie gut.</li></ol></div>`;
 }
 // Die Aufgabe von gestern nicht stehen lassen
-function frisch(key) { const a = Ueben.stand[key]; if (a && (a.tag !== api.today() || a.fertig || !a.x)) delete Ueben.stand[key]; const n = Ueben.neu(key); if (!a || !Ueben.stand[key]) Ueben.stand[key] = n; Ueben.stand[key].tag = api.today(); }
+function frisch(key) { const a = Ueben.stand[key], t = api.today(), bleibt = a && a.tag === t && !a.fertig && a.x && (key === 'welt/heute' ? a.x.id === tagesfragen(t)[heute()[1]]?.id : stand().tag !== t); if (!bleibt) { delete Ueben.stand[key]; Ueben.neu(key); } Ueben.stand[key].tag = t; }
 function drawWelt() {
   const [, k] = location.hash.slice(1).split('/'), box = $('weltbox'), A = k === 'geo' ? GEO : k !== 'fragen' && Object.hasOwn(WELT, k || '') && WELT[k];
   $('v-welt').classList.toggle('lesen', !!(A || k === 'mix' || k === 'heute'));

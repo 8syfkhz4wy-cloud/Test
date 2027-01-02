@@ -48,7 +48,6 @@ const stage = () => db.stufe ?? (today() >= Date.UTC(2028, 7, 14) / DAY ? 1 : 0)
 
 window.levelNow = stage;
 let now = today(), day = now, filter = 'alle', styleFilter = 'Alle', quiz = db.quiz; // angefangene Runde übersteht App-Wechsel
-if (quiz && !(Array.isArray(quiz.list) && quiz.list.length && quiz.n >= 0 && Array.isArray(quiz.wrong)) || quiz && !quiz.list.every(x => Array.isArray(x) && (x[0] === 'begriff' ? x[1]?.t && x[1].x?.length === 2 : TIPS[x[0]]?.[x[1]]))) quiz = null;
 let auf = null; // Handy: offene Karten auf der Startseite, die übrigen sind Zeilen zum Antippen
 const practice = {}; // Antworten in «Wissen», nur für diesen Besuch
 
@@ -67,7 +66,7 @@ function source(s, i) {
 // Bei Begriffen ist i keine Nummer, sondern die Frage aus dem Nachschlagewerk { t, s, f, x }
 const idOf = (s, i) => s + '-' + (s === 'begriff' ? i.t : i);
 const question = (s, i) => { if (s === 'begriff') return { f: 'Welcher Begriff passt?', p: nb(i.f), a: [i.t, ...i.x].map(esc), w: '' }; const t = TIPS[s][i].map(nb), o = s === 'mental' ? 4 : 3; return { f: t[o], a: t.slice(o + 1, o + 4), w: t[o + 4] }; };
-const explain = (s, i) => { if (s !== 'begriff') return `<div class="try"><b>${nb(TIPS[s][i][1])}.</b> ${nb(TIPS[s][i][2])}</div>${deeper(s, i)}${source(s, i)}`; const d = Bot.byTitle(i.t); return d ? `<div class="try"><b>${esc(d.title)}.</b> ${nb(d.text)}${d.note ? ` <b>Merke:</b> ${nb(d.note)}` : ''}</div>${Bot.deepOf(d.title)}${wikiLink(d.src)}` : ''; };
+const explain = (s, i) => { if (s !== 'begriff') return `<div class="try"><b>${nb(TIPS[s][i][1])}${/[.?!]$/.test(TIPS[s][i][1]) ? '' : '.'}</b> ${nb(TIPS[s][i][2])}</div>${deeper(s, i)}${source(s, i)}`; const d = Bot.byTitle(i.t); return d ? `<div class="try"><b>${esc(d.title)}.</b> ${nb(d.text)}${d.note ? ` <b>Merke:</b> ${nb(d.note)}` : ''}</div>${Bot.deepOf(d.title)}${wikiLink(d.src)}` : ''; };
 // Vertiefung zum Aufklappen: Schulfächer aus tiefe-*.js, bei Mental der Grund aus der Forschung. Offenes bleibt nach einer Antwort offen.
 const wide = new Set();
 const deeper = (s, i) => { const x = s === 'mental' ? `<p>${esc(WARUM[i] || '')}</p>` : Bot.deepTip(s, i); return x ? `<details class="deep" data-deep="${s}-${i}" ${wide.has(`${s}-${i}`) ? 'open' : ''}><summary>${s === 'mental' ? 'Warum das wirkt' : 'Genauer erklärt'}</summary>${x}</details>` : ''; };
@@ -82,7 +81,7 @@ function answers(s, i, picked, sorted = order(s, i)) {
 function card(s, i, picked, where, next) {
   const t = TIPS[s][i].map(nb), id = s + '-' + i, fav = !!db.fav[id];
   const zu = where === 'today' && !auf.has(s);
-  return `<article class="tip${zu ? ' zu' : ''}" style="${tint(s, i)}" data-id="${id}" data-where="${where}" ${where === 'today' ? `id="t-${s}"` : ''}>${pic(s, i)}${zu ? `<button class="oeffner" data-auf="${s}" aria-expanded="false" aria-label="${NAMES[s]} öffnen: ${esc(TIPS[s][i][1])}">${picked == null ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 5L19 6"/></svg><small>Erledigt</small>'}</button>` : ''}<p class="sub">${NAMES[s]}: ${t[0]}</p><h3>${t[1]}</h3><p>${t[2]}</p>
+  return `<article class="tip${zu ? ' zu' : ''}" style="${tint(s, i)}" data-id="${id}" data-where="${where}" ${where === 'today' ? `id="t-${s}"` : ''}>${pic(s, i)}${zu ? `<button class="oeffner" data-auf="${s}" aria-expanded="false" aria-label="${NAMES[s]} öffnen: ${esc(TIPS[s][i][1])}${picked == null ? '' : ', erledigt'}">${picked == null ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 5L19 6"/></svg>'}</button>` : ''}<p class="sub">${NAMES[s]}: ${t[0]}</p><h3>${t[1]}</h3><p>${t[2]}</p>
 ${s === 'mental' ? `<div class="try"><b>Übung:</b> ${t[3]}</div>` : ''}<p class="q">${question(s, i).f}</p>${answers(s, i, picked)}${deeper(s, i)}
 <div class="foot">${source(s, i)}<div class="row">${picked != null && where === 'list' ? `<button class="quiet" data-again="${id}">Nochmals versuchen</button>` : ''}<button class="quiet save" data-fav="${id}" aria-pressed="${fav}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>${fav ? 'Gemerkt' : 'Merken'}</button></div></div>${picked != null && next ? `<button class="main" data-go="${next}">Weiter zu ${NAMES[next]}</button>` : ''}</article>`;
 }
@@ -158,7 +157,11 @@ const items = s => { const [from, n] = pool(s); return Array.from({ length: n },
 const split = id => { const n = id.indexOf('-'); return [id.slice(0, n), id.slice(n + 1)]; };
 let titles; // schneller Blick ins Nachschlagewerk, ohne es ganz aufzubauen
 const term = t => (titles ||= new Set(Object.values(WISSEN).flatMap(x => x.trim().split('\n').map(l => l.split(/[;|]/, 1)[0])))).has(t);
-const known = id => { const [s, r] = split(id); return s === 'begriff' ? term(r) : /^\d+$/.test(r) && !!TIPS[s]?.[r]; };
+const known = id => { const [s, r] = split(id); return s === 'begriff' ? term(r) : /^\d+$/.test(r) && ALL.includes(s) && !!TIPS[s][r]; };
+// Gespeicherte Runde nur fortsetzen, wenn alles daran stimmt
+const str = x => typeof x === 'string', three = k => [0, 1, 2].includes(k);
+const entry = x => Array.isArray(x) && (x[0] === 'begriff' ? form(x[1]) === 'object' && term(x[1].t) && str(Bot.area(x[1].s)) && str(x[1].f) && Array.isArray(x[1].x) && x[1].x.length === 2 && x[1].x.every(str) : ALL.includes(x[0]) && Number.isInteger(x[1]) && !!TIPS[x[0]][x[1]]);
+if (quiz && !(str(quiz.what) && Object.hasOwn(PICK, quiz.what) && Array.isArray(quiz.list) && quiz.list.length && quiz.list.every(entry) && Number.isInteger(quiz.n) && quiz.n >= 0 && quiz.n <= quiz.list.length && (quiz.picked == null || three(quiz.picked)) && Array.isArray(quiz.wrong) && quiz.wrong.length <= quiz.list.length && quiz.wrong.every(entry) && (quiz.order == null || Array.isArray(quiz.order) && quiz.order.length === 3 && [0, 1, 2].every(k => quiz.order.includes(k))))) quiz = null;
 const mistakes = () => Object.keys(db.bad).filter(known);
 function newQuiz(what) {
   let list;
@@ -203,7 +206,7 @@ const few = () => matchMedia('(min-width:700px)').matches ? 4 : 3;
 const shown = { list: 6, styles: 6, mentals: few() };
 function fill(box, cards) {
   if (cards.length - shown[box] < 3) shown[box] = Math.max(shown[box], cards.length); // für ein, zwei Karten lohnt sich der Knopf nicht
-  $(box).innerHTML = cards.slice(0, shown[box]).join('') + (cards.length > shown[box] ? `<button class="more" data-more="${box}">Mehr anzeigen (${cards.length - shown[box]} weitere)</button>` : '');
+  $(box).innerHTML = cards.slice(0, shown[box]).map(c => c()).join('') + (cards.length > shown[box] ? `<button class="more" data-more="${box}">Mehr anzeigen (${cards.length - shown[box]} weitere)</button>` : '');
 }
 function drawList() {
   const opts = [['alle', 'Alle'], ...ALL.map(s => [s, NAMES[s]]), ['fav', 'Gemerkt'], ['bad', 'Nochmals üben']];
@@ -214,7 +217,7 @@ function drawList() {
     const f = filter === 'fav' ? db.fav[id] : filter === 'bad' ? db.bad[id] || practice[id] != null : q && filter === 'alle' || ((filter === 'alle' ? SUBJECTS.includes(s) && s !== 'mental' : s === filter) && (q || i >= pool(s)[0] && i < pool(s)[0] + pool(s)[1]));
     return f && (!q || (NAMES[s] + ' ' + t.slice(0, 4).join(' ')).toLowerCase().includes(q));
   });
-  fill('list', hits.map(([s, i]) => card(s, i, practice[s + '-' + i], 'list')));
+  fill('list', hits.map(([s, i]) => () => card(s, i, practice[s + '-' + i], 'list'))); // nur sichtbare Karten bauen
   if (!hits.length) $('list').innerHTML = `<p class="empty">${q ? 'Dazu gibt es noch keinen Tipp. Versuch ein kürzeres Wort oder frag den Lernbot.' : filter === 'fav' ? 'Noch nichts gemerkt. Tippe bei einem Tipp auf «Merken».' : 'Hier ist alles erledigt. Falsch beantwortete Fragen erscheinen hier.'}</p>${q ? '<button class="main" data-bot="1">Lernbot fragen</button>' : ''}`;
 }
 
@@ -242,19 +245,19 @@ function drawExams() {
   $('v-pruefungen').classList.toggle('voll', !!list.length && !adding); $('no').hidden = !list.length;
   $('exams').innerHTML = list.map(e => {
     const n = e.d - now, plan = e.s === 'matura' ? MATURA : STEPS, cur = plan.filter(([k]) => k >= n).pop();
-    return `<article class="exam"><header><div class="count" style="background-color:var(--${MORE[e.s]?.[1] || e.s})">${n ? `<b>${n}</b>${n === 1 ? 'Tag' : 'Tage'}` : '<b style="font-size:24px">Heute</b>'}</div><div><h2>${esc(e.t)}</h2><p>${e.s === 'mental' ? '' : (e.s === 'matura' ? 'Maturaprüfung' : MORE[e.s]?.[0] || NAMES[e.s]) + ', '}${fmt(e.d, { weekday: 'long', day: 'numeric', month: 'long' }).replace('. ', '.\u00a0')}</p></div><button class="quiet" data-del="${e.id}" aria-label="Prüfung löschen: ${esc(e.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    return `<article class="exam"><header><div class="count" style="background-color:var(--${MORE[e.s]?.[1] || e.s})">${n ? `<b>${n}</b>${n === 1 ? 'Tag' : 'Tage'}` : '<b class="tag">Heute</b>'}</div><div><h2>${esc(e.t)}</h2><p>${e.s === 'mental' ? '' : (e.s === 'matura' ? 'Maturaprüfung' : MORE[e.s]?.[0] || NAMES[e.s]) + ', '}${fmt(e.d, { weekday: 'long', day: 'numeric', month: 'long' }).replace('. ', '.\u00a0')}</p></div><button class="quiet" data-del="${e.id}" aria-label="Prüfung löschen: ${esc(e.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
 <ol class="plan">${plan.filter(s => s[0] <= n || s === cur).map(s => `<li class="${s === cur ? 'now' : ''}"><span>${s === cur ? 'Jetzt' : fmt(e.d - s[0], { weekday: 'short', day: 'numeric', month: 'numeric' })}</span><span>${s[1]}</span></li>`).join('')}</ol><div class="row">${e.s === 'mental' ? '' : `<button class="main" data-train="${e.s}">Jetzt üben</button><a class="line" href="${Lernen.link(e.s, e.t)}">Theorie</a>`}<button class="quiet" data-topic="${esc(e.t)}">Lernbot fragen</button></div></article>`;
   }).join('') || '<p class="empty">Keine Prüfung eingetragen. Trag die nächste ein, dann erscheint hier dein Lernplan.</p>';
 }
 const drawStyle = () => {
   $('stylechips').innerHTML = ['Alle', 'Modetrends', 'Beauty', 'Styling'].map(k => `<button data-style="${k}" aria-pressed="${styleFilter === k}">${k}</button>`).join('');
-  fill('styles', TIPS.style.flatMap((t, i) => styleFilter === 'Alle' || t[0] === styleFilter ? [card('style', i, practice['style-' + i], 'list')] : []));
+  fill('styles', TIPS.style.flatMap((t, i) => styleFilter === 'Alle' || t[0] === styleFilter ? [() => card('style', i, practice['style-' + i], 'list')] : []));
 };
 let mentalFilter = 'Resilienz';
 function drawMental() {
   $('mentalchips').innerHTML = ['Resilienz', 'Mut', 'Selbstbewusstsein', 'Stress', 'Entspannung', 'Prüfungen', 'Alle'].map(k => `<button data-mental="${k}" aria-pressed="${mentalFilter === k}">${k}</button>`).join('');
   // Die ersten 28 Tipps drehen sich um Prüfungen und Lernen
-  fill('mentals', TIPS.mental.flatMap((t, i) => mentalFilter === 'Alle' || (i < 28 ? 'Prüfungen' : t[0]) === mentalFilter ? [card('mental', i, practice['mental-' + i], 'list')] : []));
+  fill('mentals', TIPS.mental.flatMap((t, i) => mentalFilter === 'Alle' || (i < 28 ? 'Prüfungen' : t[0]) === mentalFilter ? [() => card('mental', i, practice['mental-' + i], 'list')] : []));
   drawJar(); Ruhe.draw();
 }
 function drawJar() {
@@ -272,14 +275,18 @@ $('draw').onclick = () => {
   $('note').textContent = (pick.length ? pick : db.jar)[Math.floor(Math.random() * (pick.length || db.jar.length))]; $('note').hidden = false;
 };
 
-// Alte Adresse #wissen weiterhin öffnen
-if (location.hash === '#wissen') location.replace('#quiz');
-const VIEWS = { heute: drawToday, lernen: Lernen.drawTheory, karten: Lernen.drawCards, quiz: () => { drawQuiz(); drawList(); }, fragen: () => Bot.draw(), style: drawStyle, pruefungen: drawExams, mental: drawMental, denken: Denken.drawDenken, welt: Denken.drawWelt, sudoku: () => Sudoku.draw() };
+// Alte Adresse #wissen weiterhin öffnen; Namen wie «constructor» bringen Lernen und Ruhe durcheinander
+function route() {
+  const [v, s = ''] = location.hash.slice(1).split('/');
+  if (location.hash === '#wissen') history.replaceState(null, '', '#quiz');
+  else if ((v === 'lernen' || v === 'mental') && s in {}) history.replaceState(null, '', '#' + v);
+}
+const VIEWS = { heute: drawToday, lernen: Lernen.drawTheory, karten: Lernen.drawCards, quiz: () => { drawQuiz(); if (!$('lookup').hidden) drawList(); }, fragen: () => Bot.draw(), style: drawStyle, pruefungen: drawExams, mental: drawMental, denken: Denken.drawDenken, welt: Denken.drawWelt, sudoku: () => Sudoku.draw() };
 const view = () => { const v = location.hash.slice(1).split('/')[0]; return Object.hasOwn(VIEWS, v) ? v : 'heute'; };
 // Nach Mitternacht zum neuen Tag wechseln, auch wenn die App offen blieb
-function morgen() { const t = today(); if (t === now) return false; if (day === now) day = t; now = t; return true; }
+function morgen() { const t = today(); if (t === now) return false; if (day === now) day = t; now = t; day = Math.max(now - 27, Math.min(now, day)); return true; }
 function show() {
-  morgen(); const v = view();
+  route(); morgen(); const v = view();
   for (const k in VIEWS) $('v-' + k).hidden = k !== v;
   document.querySelectorAll('nav a').forEach(a => a.hash === (['karten', 'quiz'].includes(v) ? '#lernen' : ['welt', 'sudoku'].includes(v) ? '#denken' : '#' + v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('.bit').forEach(b => b.remove());
@@ -344,8 +351,12 @@ function open(s, only) {
   const day = auf.day; if (only) { auf = new Set(); auf.day = day; }
   auf.add(s); drawToday(); const el = $('t-' + s); el.tabIndex = -1; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'start' });
 }
+// Die Frage geht los, bevor die Seite sichtbar ist: Nach dem Wechsel zur neuen Frage springen
+let asked = false;
+const toBot = q => { asked = location.hash !== '#fragen'; location.hash = '#fragen'; return Bot.ask(q); };
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-go]'); if (!b) return;
+  if (b.closest('#v-heute,#v-pruefungen') && wach() && !b.isConnected) return; // Seite war noch von gestern
   const d = b.dataset, box = b.closest('.tip');
   if (d.go) return open(d.go, !!box);
   if (d.auf) return open(d.auf);
@@ -356,11 +367,11 @@ document.addEventListener('click', e => {
   }
   // Von der Prüfung direkt ins Üben: Schulfächer im Quiz, die übrigen mit Lernkarten
   if (d.train) { const s = d.train; if (MORE[s]) return Lernen.play(s); newQuiz(s === 'matura' ? 'alle' : s); drawQuiz(); location.hash = '#quiz'; return; }
-  if (d.topic) { location.hash = '#fragen'; return Bot.ask(d.topic); }
-  if (d.bot) { const q = $('search').value.trim(); location.hash = '#fragen'; return Bot.ask(q); }
+  if (d.topic) return toBot(d.topic);
+  if (d.bot) return toBot($('search').value.trim());
   if (d.filter) { filter = d.filter; shown.list = 6; if (filter === 'bad') for (const k in practice) delete practice[k]; drawList(); return document.querySelector(`[data-filter="${filter}"]`).focus(); }
-  if ('quiz' in d) { quiz = null; if (d.quiz) newQuiz(d.quiz); drawQuiz(); $('runde').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
-  if (d.step) { quiz.n++; quiz.picked = null; mix(); drawQuiz(); $('runde').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
+  if ('quiz' in d) { quiz = null; if (d.quiz) newQuiz(d.quiz); VIEWS.quiz(); $('runde').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
+  if (d.step) { quiz.n++; quiz.picked = null; mix(); VIEWS.quiz(); $('runde').querySelector('button').focus({ preventScroll: true }); return scrollTo({ top: 0, behavior: 'instant' }); }
   if (d.atem) { atem = d.atem; stop(); drawAtem(); return document.querySelector(`[data-atem="${atem}"]`).focus(); }
   if (d.mental) { mentalFilter = d.mental; shown.mentals = few(); drawMental(); return document.querySelector(`[data-mental="${d.mental}"]`).focus(); }
   if (d.jar) { const t = db.jar.splice(Number(d.jar), 1)[0]; if ($('note').textContent === t) $('note').hidden = true; save(); drawJar(); return $('jartext').focus({ preventScroll: true }); }
@@ -368,13 +379,13 @@ document.addEventListener('click', e => {
   if (d.ans && b.closest('#runde')) {
     const [s, i] = quiz.list[quiz.n], k = Number(d.ans);
     quiz.picked = k; if (k) quiz.wrong.push([s, i]); else burst(b);
-    rateTip(idOf(s, i), k); active(); save(); drawQuiz(); drawList();
+    rateTip(idOf(s, i), k); active(); drawQuiz();
     return $('runde').querySelector('[data-step]').focus({ preventScroll: true });
   }
   if (d.del) {
     const gone = db.ex.find(x => x.id === d.del);
     db.ex = db.ex.filter(x => x !== gone); save(); drawExams();
-    return toast('Prüfung gelöscht', () => { db.ex.push(gone); save(); drawExams(); });
+    toast('Prüfung gelöscht', () => { db.ex.push(gone); save(); drawExams(); }); return $('undo').focus({ preventScroll: true });
   }
   if (!box) return;
   const { id, where } = box.dataset, s = id.split('-')[0];
@@ -387,10 +398,10 @@ document.addEventListener('click', e => {
     rateTip(id, k);
     active();
   } else return;
-  save(); if (view() === 'quiz') drawList(); else VIEWS[view()](); focusCard(id, where);
+  save(); if (view() === 'quiz') { if (d.ans && !quiz) drawQuiz(); drawList(); } else VIEWS[view()](); focusCard(id, where);
 });
 document.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.go) { e.preventDefault(); open(e.target.dataset.go); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.go && e.target.localName !== 'button') { e.preventDefault(); open(e.target.dataset.go); }
 });
 function toast(text, back, label = 'Rückgängig', ms = 7000) {
   $('msg').textContent = text; $('undo').textContent = label; $('undo').hidden = !back; $('undo').onclick = () => { $('toast').hidden = true; back(); };
@@ -406,14 +417,16 @@ $('backup').onclick = async () => {
 };
 const plain = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const only = (x, ok) => Object.fromEntries(Object.keys(plain(x)).filter(ok).map(k => [k, 1]));
+const text = (x, n) => (str(x) || typeof x === 'number') && x ? String(x).slice(0, n) : '';
+const LAST = Date.UTC(9999, 11, 31) / DAY; // letzter Tag, den das Datumsfeld annimmt
 // Fremde oder beschädigte Dateien: nur übernehmen, was die App wirklich kennt
 function tidy(x) {
-  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), karten: Lernen.clean(x.karten), zuletzt: Lernen.last(x.zuletzt), ...Ruhe.clean(x), denk: Denken.clean(x.denk), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
-  n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: /^e\d+$/.test(e.id) ? e.id : 'e' + Date.now() + i, s: e.s, t: String(e.t || '').slice(0, 80), d: e.d }));
+  const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), karten: Lernen.clean(x.karten), zuletzt: str(x.zuletzt) && Object.hasOwn(Lernen.FACH, x.zuletzt.split('|')[0]) ? Lernen.last(x.zuletzt) : '', ...Ruhe.clean(x), denk: Denken.clean(x.denk), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: text(x.name, 20) };
+  n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && Math.abs(e.d) <= LAST && str(e.s) && (Object.hasOwn(MORE, e.s) || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: str(e.id) && /^e\d+$/.test(e.id) ? e.id : 'e' + Date.now() + i, s: e.s, t: text(e.t, 80), d: e.d }));
   n.jar = (Array.isArray(x.jar) ? x.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
   for (const d of Object.keys(plain(x.a)).filter(k => /^\d+$/.test(k))) for (const s of ALL) {
     const v = plain(x.a)[d]?.[s], g = typeof v === 'number' ? { i: mod(d - START, 28), k: v } : v;
-    if (g && TIPS[s][g.i] && [0, 1, 2].includes(g.k)) (n.a[d] ||= {})[s] = { i: g.i, k: g.k };
+    if (g && Number.isInteger(g.i) && TIPS[s][g.i] && three(g.k)) (n.a[d] ||= {})[s] = { i: g.i, k: g.k };
   }
   return n;
 }
@@ -421,40 +434,47 @@ $('load').onclick = () => $('restore').click();
 $('restore').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   let x; try { x = JSON.parse(await file.text()); } catch {}
-  if (x?.app !== 'brain-beauty') return toast('Das ist keine Sicherung dieser App.');
-  const old = db, use = v => { db = v; quiz = null; save(); show(); };
-  use(tidy(plain(x.db))); toast('Sicherung geladen', () => use(old));
+  let n = null; try { if (x?.app === 'brain-beauty' && Object.keys(plain(x.db)).some(k => Object.hasOwn(db, k))) n = tidy(x.db); } catch {}
+  if (!n) return toast('Das ist keine Sicherung dieser App.'); // eine leere Datei soll nichts löschen
+  const old = db, was = quiz, use = (v, q = null) => { db = v; quiz = q; save(); show(); };
+  use(n); toast('Sicherung geladen', () => use(old, was));
 };
-$('prev').onclick = () => { day--; drawToday(); };
-$('next').onclick = () => { day++; drawToday(); };
+const turn = (k, a, b) => () => { day += k; drawToday(); if ($(a).disabled) $(b).focus({ preventScroll: true }); }; // Fokus nicht auf einem gesperrten Knopf verlieren
+$('prev').onclick = turn(-1, 'prev', 'next');
+$('next').onclick = turn(1, 'next', 'prev');
 // Der Name bleibt auf dem Gerät und steht nirgends im Code
 const setName = v => { db.name = v.trim(); save(); drawToday(); };
-$('ask').onsubmit = e => { e.preventDefault(); if ($('name1').value.trim()) { $('name1').blur(); setName($('name1').value); } };
+$('ask').onsubmit = e => { e.preventDefault(); if ($('name1').value.trim()) { $('name1').blur(); setName($('name1').value); $('hello').tabIndex = -1; $('hello').focus({ preventScroll: true }); } };
 $('name2').onchange = e => setName(e.target.value);
 $('stufe').onchange = e => { db.stufe = Number(e.target.value); quiz = db.quiz = null; save(); drawToday(); };
 $('search').oninput = () => { shown.list = 6; drawList(); };
 $('form').onsubmit = e => {
   e.preventDefault();
   const [y, m, d] = $('datum').value.split('-').map(Number), when = Date.UTC(y, m - 1, d) / DAY, t = $('thema').value.trim();
-  const bad = when < today();
-  $('datum').setCustomValidity(bad ? 'Das Datum liegt in der Vergangenheit.' : '');
+  const bad = !(when >= today() && when <= LAST);
+  $('datum').setCustomValidity(!bad ? '' : when < today() ? 'Das Datum liegt in der Vergangenheit.' : 'Bitte ein gültiges Datum wählen.');
   $('thema').setCustomValidity(t ? '' : 'Bitte ein Thema eintragen.');
   if (bad || !t) return e.target.reportValidity();
   db.ex.push({ id: 'e' + Date.now(), s: $('fach').value, t, d: when });
   adding = false; save(); e.target.reset(); drawExams(); $('add').focus({ preventScroll: true });
 };
 $('add').onclick = () => { adding = true; drawExams(); $('fach').focus(); };
-$('no').onclick = () => { adding = false; drawExams(); $('add').focus(); };
+$('no').onclick = () => { adding = false; for (const id of ['datum', 'thema']) $(id).setCustomValidity(''); drawExams(); $('add').focus(); };
 for (const id of ['datum', 'thema']) $(id).addEventListener('input', () => $(id).setCustomValidity(''));
 addEventListener('hashchange', e => {
   adding = false; show(); scrollTo({ top: 0, behavior: 'instant' });
+  if (asked && view() === 'fragen') [...$('chat').querySelectorAll('.msg.me')].pop()?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  asked = false;
   const row = Lernen.spot(new URL(e.oldURL).hash); if (row) { row.scrollIntoView({ block: 'center', behavior: 'instant' }); row.focus({ preventScroll: true }); }
   Ruhe.spot();
 });
 // «Zum Inhalt springen»: Die Adresse darf sich nicht ändern, sonst öffnet sich die Startseite
-document.querySelector('.skip').onclick = e => { e.preventDefault(); const t = $('v-' + view()).querySelector('h1,h2'); t.tabIndex = -1; t.focus(); };
+document.querySelector('.skip').onclick = e => { e.preventDefault(); const t = $('v-' + view()).querySelector('h1') || $('v-' + view()).querySelector('h2'); t.tabIndex = -1; t.focus(); };
 // App blieb über Mitternacht offen: neuen Tag laden
-document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== now) { day = now; show(); } });
+function wach() { if (document.hidden || today() === now) return false; day = now; show(); return true; }
+document.addEventListener('visibilitychange', wach);
+// Auch bei offenem Bildschirm, aber nur auf Seiten, wo dabei keine Eingabe verloren geht
+setInterval(() => { const v = view(); if (v === 'heute' || v === 'pruefungen' || /^#(denken|welt)$/.test(location.hash) || v === 'karten' && !$('v-karten').classList.contains('lauf')) wach(); }, 30000);
 
 Lernen.init({ db: () => db, save, active, today, burst, quiz: s => SUBJECTS.includes(s) });
 Denken.init({ db: () => db, save, today });

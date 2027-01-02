@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const { esc, nb } = Satz; // Text mit Formeln, siehe satz.js
 // «1. … 2. … 3. …» wird zur Liste, alles andere bleibt ein Absatz
-const para = t => { const [a, ...l] = ` ${t}`.split(/ (?=\d\. )/); return l.length > 2 && l.every((x, i) => x.startsWith(`${i + 1}. `) && /[.?!]$/.test(x)) ? `${a.trim() ? `<p>${nb(a.trim())}</p>` : ''}<ol>${l.map(x => `<li>${nb(x.slice(3))}</li>`).join('')}</ol>` : `<p>${nb(t)}</p>`; };
+const para = t => { const [a, ...l] = ` ${t}`.split(/ (?=\d\. )/); return l.length > 2 && l.every((x, i) => x.startsWith(`${i + 1}. `) && /[.?!]»?$/.test(x)) ? `${a.trim() ? `<p>${nb(a.trim())}</p>` : ''}<ol>${l.map(x => `<li>${nb(x.slice(3))}</li>`).join('')}</ol>` : `<p>${nb(t)}</p>`; };
 const plain = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // Fach: Name, Farbe, Symbol
 const FACH = {
@@ -244,7 +244,7 @@ function ask(q) {
   const m = /^\s*(?:(?:gib|zeig|mach|öffne|hast|gibt|ich)\b.{0,30}?)?(?:\b|(?=ü))(theorie|lernkarten?|karteikarten?|karten|kapitel|zusammenfassung|übersicht|lernstoff|stoff|formelsammlung|formeln|baupläne|übungen|übungsaufgaben|aufgaben)\b\s*(?:(?:zu[mr]?|über|von|vo[mn]|im?n?|für|fach|der|die|das|den|dem|bitte|mir)\b\s*)*([^?!.]*)[?!. ]*$/i.exec(q); if (!m) return '';
   const rest = m[2].trim(), kar = /karte/i.test(m[1]); if (!rest && /^(form|bau)/i.test(m[1])) return `<p>In jedem Fach findest du alle Formeln oder Baupläne auf einer Seite. Wähl eines:</p><p class="src">${Object.keys(FORMELN).map(s => `<a href="#lernen/${s}/formeln">${name(s)}</a>`).join(' ')}</p>`;
   if (!rest) return kar || /^theorie$/i.test(m[1]) ? `<p>Wähl ein Fach, dann geht es los:</p><p class="src"><a href="#lernen">Theorie</a> <a href="#karten">Karten</a></p>` : '';
-  const w = plain(rest), s = Object.keys(FACH).find(s => plain(name(s)).startsWith(w.replace(/^(mathe|franz|geo|bio|info|philo|psycho)\w*$/, '$1')) || s === w || w.length > 4 && plain(name(s)).split(' ').includes(w));
+  const w = plain(rest), s = Object.keys(FACH).find(s => plain(name(s)).startsWith(w.replace(/^geographie$/, 'geo').replace(/^psycho$/, 'psychologie')) || s === w || w.length > 4 && plain(name(s)).split(' ').includes(w));
   if (s && FORMELN[s] && /^(form|bau)/i.test(m[1])) return `<p>${SAMMLUNG(s)} ${name(s)}, nach Kapiteln geordnet:</p><p class="src"><a href="#lernen/${s}/formeln">${SAMMLUNG(s)} öffnen</a></p>`;
   if (s && /^(übung|aufgabe)/i.test(m[1])) return `<p>Aufgaben aus allen Kapiteln, jedes Mal mit neuen Zahlen und Beispielen:</p><p class="src"><a href="#lernen/${s}/ueben">${name(s)} üben</a></p>`;
   if (s) return `<p>Hier ist ${name(s)}, mit ${book()[s].all.length} Kapiteln:</p><p class="src"><a href="#lernen/${s}">Theorie und Tipps</a></p><p><button class="line" data-deck="${s}">Karten üben</button></p>`;

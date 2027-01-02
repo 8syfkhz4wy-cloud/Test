@@ -31,7 +31,7 @@ function find(q) {
   if (!/hauptstadt|hauptstaedte/.test(f) || /\b(schweiz|europas?|alle|afrikas|asiens)\b/.test(f)) return null;
   if (/\bkongo\b/.test(f) && !/kinshasa|brazzaville|republik/.test(f)) return { s: 'geografie', src: 'Demokratische Republik Kongo', title: 'Zwei Länder heissen Kongo', text: 'Demokratische Republik Kongo: Kinshasa. Republik Kongo: Brazzaville. Die beiden Städte liegen sich am Fluss Kongo gegenüber.', note: '' };
   if (/\bkorea\b/.test(f)) return { s: 'geografie', src: 'Korea', title: 'Zwei Länder in Korea', text: 'Südkorea: Seoul. Nordkorea: Pjöngjang.', note: '' };
-  const x = best(LIST, f, x => x.keys) || best(LIST, f, x => [x.key]); return x ? land(x) : null;
+  const g = f.replace(/vereinigten (staaten|arabischen emirate)/, 'vereinigte $1').replace(/vereinigten koenigreichs?/, 'vereinigtes koenigreich').replace(/demokratischen republik/, 'demokratische republik').replace(/zentralafrikanischen republik/, 'zentralafrikanische republik').replace(/dominikanischen republik/, 'dominikanische republik'), x = best(LIST, g, x => x.keys) || best(LIST, f, x => [x.key, x.key.replace(/ d c$/, '')]); return x ? land(x) : null;
 }
 window.Laender = { find, LIST, KANTON };
 }
