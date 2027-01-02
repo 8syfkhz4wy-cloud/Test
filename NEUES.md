@@ -2,6 +2,15 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.17.6
+
+- **Geometrie:** Die Raute lässt sich mit Seite und Höhe rechnen. Pyramide und Prisma verstehen eine Grundfläche mit Einheit. Neu dabei sind Halbkugel und Halbkreis.
+- **Rabatt:** Fragst du nach dem Rabatt selbst, steht der gesparte Betrag zuoberst.
+- **Klammern ohne Malzeichen:** `2(3+4)` und `(1+2)(3+4)` werden ausgerechnet.
+- **Kein Raten mehr:** Kürzel wie PS5 oder F1 gelten nicht mehr als chemische Formeln, und Wörter wie «Wasser» werden nicht mehr als französisches Verb konjugiert.
+- **Mehr Knöpfe zum Thema:** Nach einer Rechnung erscheint der passende Begriff auch dann, wenn er anders heisst, etwa «Hebel» beim Hebelgesetz.
+- **Schneller und lesbarer:** Schwierige kubische Gleichungen gehen deutlich schneller auf. Sehr grosse Zahlen stehen in lesbarer Schreibweise.
+
 ## 1.17.5
 
 - **Rechner genauer:** Minuszeichen, Dezimalkommas und Zehnerpotenzen gehen nicht mehr verloren. Durchschnittsgeschwindigkeit, pH-Wert, Zielnoten, Nullstellen, Zylinder und Kegel werden richtig gerechnet. Wo der Rechner unsicher ist, rät er nicht mehr.

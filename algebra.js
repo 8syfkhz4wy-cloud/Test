@@ -58,7 +58,7 @@ function basics(q) {
   const s = q.toLowerCase().replace(/(\d),(?=\d)/g, '$1.').replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/[?!. ]+$/, ''), num = x => COUNT[x] ?? +x; let m;
   if (/rund/.test(s) && (m = /(-?\d+(?:\.\d+)?)(?:\s*(?:%|franken|chf|cm|km|kg|m|g))?\s*(?:auf|zu)\s*(.+)$/.exec(s))) {
     const x = m[1], sig = new RegExp(`(\\d+|${W1})\\s*(?:signifikante|gültige|wesentliche)`).exec(m[2]), st = new RegExp(`(\\d+|${W1})\\s*(?:stellen?|dezimal|nachkomma|kommastellen|ziffern)`).exec(m[2]), pl = Object.keys(PLACE).find(k => new RegExp(`\\b${k}n?\\b`).test(m[2]));
-    if (sig && num(sig[1]) > 0 && num(sig[1]) < 13) return { title: `${x} ≈ ${num(sig[1]) > 6 ? String(+(+x).toPrecision(num(sig[1]))).replace('-', '−') : show(+(+x).toPrecision(num(sig[1])))}`, text: `${num(sig[1])} signifikante Ziffern: ab der ersten Ziffer zählen, die nicht null ist.`, note: 'Ab 5 wird aufgerundet.', k: 'Messfehler' };
+    if (sig && num(sig[1]) > 0 && num(sig[1]) < 13) return { title: `${x} ≈ ${num(sig[1]) > 6 && !/e/.test(String(+(+x).toPrecision(num(sig[1])))) ? String(+(+x).toPrecision(num(sig[1]))).replace('-', '−') : show(+(+x).toPrecision(num(sig[1])))}`, text: `${num(sig[1])} signifikante Ziffern: ab der ersten Ziffer zählen, die nicht null ist.`, note: 'Ab 5 wird aufgerundet.', k: 'Messfehler' };
     const n = pl !== undefined ? PLACE[pl] : st ? num(st[1]) : null; if (n === null || n > 9) return null;
     const neg = x[0] === '-', r = +(Math.round(+(x.replace('-', '') + 'e' + n)) + 'e' + -n), digits = x.replace('-', '').split('.'), next = n >= 0 ? (digits[1] || '')[n] || '0' : digits[0][digits[0].length + n] || '0', out = (neg && r ? '−' : '') + (n > 0 ? r.toFixed(n) : show(r)); if (!Number.isFinite(r)) return null;
     return { title: `${x.replace('-', '−')} ≈ ${out}`, text: `Die nächste Ziffer ist ${next}, also ${+next >= 5 ? 'aufrunden' : 'abrunden'}.`, note: '0 bis 4 abrunden, 5 bis 9 aufrunden.', k: 'Messfehler' };
@@ -109,6 +109,9 @@ function fractions(q) {
 
 // ---- Prozentaufgaben und Dreisatz ----
 const N = '(\\d+(?:\\.\\d+)?)', CUR = '(?:chf|franken|fr\\.?|euro|€)', money = (x, u) => `${/franken|chf|euro|€/i.test(u) && !Number.isInteger(+x.toFixed(6)) ? x.toFixed(2) : show(+x.toFixed(6))}${u}`;
+const OFF = '(?:rabatt|reduktion|skonto|abzug|ersparnis|preisnachlass)';
+const saved = s => new RegExp(`wie ?viele? (?:\\p{L}+ )?(?:an )?${OFF}|wie ?viele? (?:\\p{L}+ ){0,4}(?:spar|erspar|weniger|günstiger|guenstiger|billiger)|wie (?:hoch|gross|viel) (?:\\p{L}+ ){0,3}(?:der|die|das|den|mein) ${OFF}|(?:was|welcher betrag) (?:ist|macht|beträgt|betraegt) (?:der|die|das) ${OFF}|(?:berechne|bestimme|ermittle|finde) (?:mir )?(?:den|die|das) ${OFF}|${OFF}s?betrag|betrag (?:des|der|vom) ${OFF}|${OFF} in (?:franken|chf|euro|fr)|ersparnis|wie ?viel (?:\\p{L}+ )?(?:bekomme|erhalte|kriege|gibt es|bekommt man|erhält man)[^.?!\\d]*${OFF}|(?:den|die|das) ${OFF} (?:berechnen|bestimmen)|(?:um )?wie ?viel (?:\\p{L}+ ){0,3}(?:sinkt|sank|fällt|faellt|verringert|reduziert sich)`, 'u').test(s)
+  && !/neue[rnm]? preis|endpreis|schlusspreis|aktionspreis|angebotspreis|reduzierte[rnm]? preis|preis (?:nach|danach|mit)|was (?:kostet|zahl|bezahl|muss)|wie ?viel (?:kostet|zahl|bezahl|muss|bleibt)|(?:zahl|bezahl|kost)\p{L}* (?:ich|du|man|er|sie|es|wir)?\s*(?:noch|dann|jetzt|danach|nun)/u.test(s);
 function percent(q) {
   const s = q.toLowerCase().replace(/(\d),(?=\d)/g, '$1.'), u = /franken|chf|\bfr\b\.?/.test(s) ? ' Franken' : /euro|€/.test(s) ? ' Euro' : ''; let m;
   // Rabatt und Aufschlag
@@ -120,7 +123,9 @@ function percent(q) {
   }
   if (less !== more && (m = new RegExp(`${N}\\s*(?:%|prozent)[^\\d]*?${N}(?!\\s*(?:%|prozent|[\\d.]))[^\\d]*$`).exec(s) || (m = new RegExp(`${N}\\s*${CUR}?[^\\d]*?${N}\\s*(?:%|prozent)[^\\d]*$`).exec(s)) && [0, m[2], m[1]])) {
     const p = +m[1], g = +m[2], d = g * p / 100, r = less ? g - d : g + d; if (p > 100 && less) return null;
-    return { title: `${money(r, u)}`, text: `${p} % von ${show(g)} sind ${show(+d.toFixed(6))}. ${show(g)} ${less ? '−' : '+'} ${show(+d.toFixed(6))} = ${show(+r.toFixed(6))}.`, note: `Schneller in einem Schritt: mal ${show(+(less ? 1 - p / 100 : 1 + p / 100).toFixed(6))}.`, k: 'Prozent' };
+    // «Wie viel Rabatt sind 20 % von 80?»: Gefragt ist der Rabatt selbst, nicht der neue Preis
+    if (less && saved(s)) return { title: `Rabatt: ${money(d, u)}`, text: `${show(p)} % von ${show(g)} sind ${show(+d.toFixed(6))}. Rechenweg: ${show(g)} · ${show(+(p / 100).toFixed(6))} = ${show(+d.toFixed(6))}.`, note: `Danach bleiben ${money(r, u)}: ${show(g)} − ${show(+d.toFixed(6))} = ${show(+r.toFixed(6))}.`, k: 'Prozent' };
+    return { title: `${money(r, u)}`, text: `${/e/.test(String(p)) ? show(p) : p} % von ${show(g)} sind ${show(+d.toFixed(6))}. ${show(g)} ${less ? '−' : '+'} ${show(+d.toFixed(6))} = ${show(+r.toFixed(6))}.`, note: `Schneller in einem Schritt: mal ${show(+(less ? 1 - p / 100 : 1 + p / 100).toFixed(6))}.`, k: 'Prozent' };
   }
   // Veränderung von … auf …
   if (/%|prozent/.test(s) && (m = new RegExp(`von\\s+${N}\\s*${CUR}?\\s*auf\\s+${N}`).exec(s)) && +m[1]) {

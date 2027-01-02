@@ -111,7 +111,13 @@ function roots(p) {
   while (p.length > 1 && !p[0]) { p = p.slice(1); if (!out.includes(0)) { out.push(0); how.push(0); } }
   const teiler = n => { n = Math.abs(n); const r = []; for (let d = 1; d * d <= n; d++) if (n % d === 0) r.push(d, n / d); return r; };
   while (p.length > 3 && p.every(Number.isInteger) && Math.abs(p[0]) <= 1e8 && Math.abs(p[p.length - 1]) <= 1e4) {
-    const x = teiler(p[p.length - 1]).flatMap(q => teiler(p[0]).flatMap(t => [t / q, -t / q])).sort((a, b) => Number.isInteger(b) - Number.isInteger(a) || Math.abs(a) - Math.abs(b) || b - a).find(x => Math.abs(pval(p, x)) < 1e-9 * p.reduce((s, a, n) => s + Math.abs(a * x ** n), 0));
+    // Erst prüfen, dann nur die Treffer ordnen: Bei vielen Teilern spart das die meiste Zeit
+    const T = [...new Set(teiler(p[0]))], hit = [], g = p.length - 1;
+    for (const q of new Set(teiler(p[g]))) for (const t of T) for (let x = t / q, i = 0; i < 2; i++, x = -x) {
+      let y = 0, m = 0; for (let n = g; n >= 0; n--) { y = y * x + p[n]; m = m * Math.abs(x) + Math.abs(p[n]); }
+      if (Math.abs(y) < 1e-8 * m && Math.abs(pval(p, x)) < 1e-9 * p.reduce((s, a, n) => s + Math.abs(a * x ** n), 0)) hit.push(x);
+    }
+    const x = hit.sort((a, b) => Number.isInteger(b) - Number.isInteger(a) || Math.abs(a) - Math.abs(b) || b - a)[0];
     if (x == null) break;
     const r = []; let c = 0; for (let n = p.length - 1; n > 0; n--) { c = c * x + p[n]; r[n - 1] = c; }
     p = trim(r); if (!out.includes(x)) { out.push(x); how.push(x); }
@@ -165,7 +171,9 @@ function equation(q) {
 }
 // Terme aus Zahlen, + − · : ^ √ und Klammern
 function term(q) {
-  const s = clean(q).replace(/=$/, '');
+  let s = clean(q).replace(/=$/, '');
+  // 2(3 + 4) und (1 + 2)(3 + 4) heissen mal. Nur wenn in einer Klammer gerechnet wird, damit Punkte, Daten und Aufzählungen bleiben
+  if (/[\d)]\(/.test(s) && /^[-+*/^√().\d]+$/.test(s) && /\((?:[^()]|\([^()]*\))*(?:[\d)][-+*/^]|√)/.test(s) && !/\d\.\d+\.\d|\d\/\d+\/\d/.test(s)) s = s.replace(/([\d)])(?=\()/g, '$1*');
   if (!/^[-+*/^√().\d]+$/.test(s) || !/\d[-+*/^]+[(√\d-]|√|\)[-+*/^]/.test(s) || /^\d+\.\d+\.|^\d+\/\d+\/\d+$/.test(s)) return null;
   let i = 0; const eat = c => s[i] === c && ++i;
   const atom = () => { if (eat('(')) { const v = sum(); if (!eat(')')) throw 0; return v; } if (eat('√')) return Math.sqrt(atom()); const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0]; };
@@ -184,8 +192,8 @@ function term(q) {
 }
 // «0.003 in wissenschaftlicher Schreibweise»
 function science(q) {
-  q = q.replace(/(\d+(?:\.\d+)?)\s*(tausend|mio\.?|millionen|million|mrd\.?|milliarden|milliarde|billionen|billion)\b/i, (_, n, w) => +(n * (/^t/i.test(w) ? 1e3 : /^mi?o|^millio/i.test(w) ? 1e6 : /^b/i.test(w) ? 1e12 : 1e9)).toPrecision(12));
-  if (!/wissenschaftlich|exponentialschreib|zehnerpotenz|normdarstellung/i.test(q)) return null;
+  q = q.replace(/(\d+(?:\.\d+)?)\s*(tausend|mio\.?|millionen|million|mrd\.?|milliarden|milliarde|billionen|billion)\b/i, (all, n, w) => (v => /e/.test(String(v)) ? all : v)(+(n * (/^t/i.test(w) ? 1e3 : /^mi?o|^millio/i.test(w) ? 1e6 : /^b/i.test(w) ? 1e12 : 1e9)).toPrecision(12)));
+  if (!/wissenschaftlich|exponentialschreib|zehnerpotenz|normdarstellung/i.test(q) || /\d\s*(tausend|mio\.?|millionen|million|mrd\.?|milliarden|milliarde|billionen|billion)\b/i.test(q)) return null;
   const m = /(-?\d+(?:\.\d+)?)(?![\d^])/.exec(q.replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1')); if (!m || !+m[1]) return null;
   const [a, e] = (+m[1]).toExponential().split('e'), n = Math.abs(+e); return { title: `${m[1].replace('-', '−')} = ${a.replace('-', '−')}${+e ? ' · 10' + sup(+e) : ''}`, text: +e ? `Das Komma rückt um ${n} ${n === 1 ? 'Stelle' : 'Stellen'} nach ${+e > 0 ? 'links, der Exponent ist positiv' : 'rechts, der Exponent ist negativ'}.` : 'Die Zahl liegt schon zwischen 1 und 10.', note: 'Vor dem Komma steht genau eine Ziffer, die nicht null ist.' };
 }
@@ -206,7 +214,7 @@ function whole(q) {
 // sin, cos, tan in Grad; log zur Basis 10, ln zur Basis e
 function func(q) {
   const l = /^log_?(\d+)\s*\(\s*(\d+(?:\.\d+)?)\s*\)$|^log(?:arithmus)? (?:von )?(\d+(?:\.\d+)?) zur basis (\d+(?:\.\d+)?)$/.exec(q.toLowerCase().replace(LEAD, ''));
-  if (l) { const b = +(l[1] ?? l[4]), x = +(l[2] ?? l[3]); if (b > 0 && b !== 1 && x > 0) { const y = +(Math.log(x) / Math.log(b)).toPrecision(12); return { title: `log${String(b).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d])}(${show(x)}) ${sign6(y)} ${show(y)}`, text: `Die Frage dahinter: ${show(b)} hoch wie viel ergibt ${show(x)}?`, note: 'Am Taschenrechner: log(Zahl) : log(Basis)' }; } }
+  if (l) { const b = +(l[1] ?? l[4]), x = +(l[2] ?? l[3]); if (b > 0 && b !== 1 && x > 0 && !/e/.test(String(b))) { const y = +(Math.log(x) / Math.log(b)).toPrecision(12); return { title: `log${String(b).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d])}(${show(x)}) ${sign6(y)} ${show(y)}`, text: `Die Frage dahinter: ${show(b)} hoch wie viel ergibt ${show(x)}?`, note: 'Am Taschenrechner: log(Zahl) : log(Basis)' }; } }
   const m = /^(sin|cos|tan|log|lg|ln|lb|ld)\s*\(?\s*(-?\d+(?:\.\d+)?|e)\s*(°|grad)?\s*\)?$/.exec(q.toLowerCase().replace(LEAD, '')); if (!m) return null;
   if (m[2] === 'e' && m[1] !== 'ln') return null;
   const x = m[2] === 'e' ? Math.E : +m[2], f = m[1], trig = /^[sct]/.test(f);
@@ -247,7 +255,7 @@ function calculus(q) {
   if (/\b(?:tan|tangens|cot|arc\w+|sinh|cosh|tanh|exp|log\w*|sqrt)\b/.test(f)) return null;
   const body = f.replace(/\b(?:geteilt |dividiert )?durch\b/g, '/').replace(/\bhoch\b/g, '^').replace(/\bplus\b/g, '+').replace(/\bminus\b/g, '-').replace(/\bsinus\b/g, 'sin').replace(/\b[ck]osinus\b/g, 'cos').replace(/(\d)\s*:\s*(?=\d)/g, '$1/').replace(/(?:in den grenzen )?von\s+-?\d+(?:\.\d+)?\s+bis\s+-?\d+(?:\.\d+)?/, '').replace(/f['′]*\s*\(x\)\s*=?|y\s*=|\bdx\b|2\. ableitung|[a-zäöü]{3,}/g, x => x === 'sin' || x === 'cos' ? x : ' ').replace(/\b(?:ab|zu|ist|die|der|das|von|was)\b|[?:,;]/g, ' ').replace(/(\d)\s+(?=\d)/g, '$1#').replace(/\s+/g, '');
   if (!/x/.test(body) || !/^[-+*/^√().\dxesincoln]+$/.test(body)) return null;
-  const list = split(body).map(piece); if (list.some(p => !p || !Number.isFinite(p.k) || p.a === 0 || p.c === 0)) return null;
+  const list = split(body).map(piece); if (list.some(p => !p || !Number.isFinite(p.k) || p.a === 0 || p.c === 0 || Math.abs(p.n || 0) > 1e15 || Math.abs(p.m || 0) > 1e15)) return null;
   const orig = write(list), D = l => l.flatMap(p => p.m ? [{ ...p, k: p.k * p.m, m: p.m - 1 }, ...D([{ ...p, m: 0 }]).map(d => d.f ? { ...d, m: p.m } : { k: d.k, n: d.n + p.m })] : [p.c ? { ...p, k: p.k * p.n * p.c, n: p.n - 1 } : p.f === 'sin' ? { k: p.k * p.a, f: 'cos', a: p.a } : p.f === 'cos' ? { k: -p.k * p.a, f: 'sin', a: p.a } : p.f === 'e' ? { k: p.k * p.a, f: 'e', a: p.a } : p.f === 'ln' ? { k: p.k, n: -1 } : { k: p.k * p.n, n: p.n - 1 }]);
   if (dif) {
     const one = D(list), two = second ? D(one) : null;
