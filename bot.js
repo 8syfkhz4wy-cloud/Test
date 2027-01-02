@@ -207,7 +207,7 @@ function typo(q) {
   return best;
 }
 // Molare Masse: H2SO4, Ca(OH)2, CuSO4 …
-const FORMULA = { wasser: 'H2O', kochsalz: 'NaCl', natriumchlorid: 'NaCl', kohlenstoffdioxid: 'CO2', kohlendioxid: 'CO2', glucose: 'C6H12O6', glukose: 'C6H12O6', traubenzucker: 'C6H12O6', ethanol: 'C2H6O', methan: 'CH4', ammoniak: 'NH3', salzsaeure: 'HCl', schwefelsaeure: 'H2SO4', salpetersaeure: 'HNO3', essigsaeure: 'C2H4O2', natronlauge: 'NaOH', natriumhydroxid: 'NaOH', kalk: 'CaCO3', calciumcarbonat: 'CaCO3', sauerstoff: 'O2', stickstoff: 'N2', wasserstoff: 'H2', chlorgas: 'Cl2', phosphorsaeure: 'H3PO4', kohlensaeure: 'H2CO3', ozon: 'O3', wasserstoffperoxid: 'H2O2', natron: 'NaHCO3', backpulver: 'NaHCO3', rost: 'Fe2O3', quarz: 'SiO2', sand: 'SiO2', lachgas: 'N2O', kohlenmonoxid: 'CO', propan: 'C3H8', butan: 'C4H10', benzol: 'C6H6', methanol: 'CH4O', alkohol: 'C2H6O', saccharose: 'C12H22O11', haushaltszucker: 'C12H22O11', zucker: 'C12H22O11', fructose: 'C6H12O6', essig: 'C2H4O2', branntkalk: 'CaO', gips: 'CaSO4', harnstoff: 'CH4N2O', aceton: 'C3H6O', kalilauge: 'KOH', aluminiumoxid: 'Al2O3', soda: 'Na2CO3', magnesiumsulfat: 'MgSO4', calciumchlorid: 'CaCl2', kaliumchlorid: 'KCl' };
+const FORMULA = { __proto__: null, wasser: 'H2O', kochsalz: 'NaCl', natriumchlorid: 'NaCl', kohlenstoffdioxid: 'CO2', kohlendioxid: 'CO2', glucose: 'C6H12O6', glukose: 'C6H12O6', traubenzucker: 'C6H12O6', ethanol: 'C2H6O', methan: 'CH4', ammoniak: 'NH3', salzsaeure: 'HCl', schwefelsaeure: 'H2SO4', salpetersaeure: 'HNO3', essigsaeure: 'C2H4O2', natronlauge: 'NaOH', natriumhydroxid: 'NaOH', kalk: 'CaCO3', calciumcarbonat: 'CaCO3', sauerstoff: 'O2', stickstoff: 'N2', wasserstoff: 'H2', chlorgas: 'Cl2', phosphorsaeure: 'H3PO4', kohlensaeure: 'H2CO3', ozon: 'O3', wasserstoffperoxid: 'H2O2', natron: 'NaHCO3', backpulver: 'NaHCO3', rost: 'Fe2O3', quarz: 'SiO2', sand: 'SiO2', lachgas: 'N2O', kohlenmonoxid: 'CO', propan: 'C3H8', butan: 'C4H10', benzol: 'C6H6', methanol: 'CH4O', alkohol: 'C2H6O', saccharose: 'C12H22O11', haushaltszucker: 'C12H22O11', zucker: 'C12H22O11', fructose: 'C6H12O6', essig: 'C2H4O2', branntkalk: 'CaO', gips: 'CaSO4', harnstoff: 'CH4N2O', aceton: 'C3H6O', kalilauge: 'KOH', aluminiumoxid: 'Al2O3', soda: 'Na2CO3', magnesiumsulfat: 'MgSO4', calciumchlorid: 'CaCl2', kaliumchlorid: 'KCl' };
 const SUBSTANCE = { H2O: 'Wasser', NaCl: 'Natriumchlorid (Kochsalz)', CO2: 'Kohlenstoffdioxid', CO: 'Kohlenstoffmonoxid', C6H12O6: 'Glucose (oder Fructose)', C2H6O: 'die Summenformel von Ethanol', CH4: 'Methan', C2H6: 'Ethan', C3H8: 'Propan', C2H4: 'Ethen', NH3: 'Ammoniak', HCl: 'Chlorwasserstoff, in Wasser gelöst Salzsäure', H2SO4: 'Schwefelsäure', HNO3: 'Salpetersäure', H3PO4: 'Phosphorsäure', H2CO3: 'Kohlensäure', NaOH: 'Natriumhydroxid, in Wasser gelöst Natronlauge', KOH: 'Kaliumhydroxid', CaCO3: 'Calciumcarbonat (Kalk)', NaHCO3: 'Natriumhydrogencarbonat (Natron)', H2O2: 'Wasserstoffperoxid', O2: 'Sauerstoffgas', O3: 'Ozon', N2: 'Stickstoffgas', H2: 'Wasserstoffgas', Cl2: 'Chlorgas', SO2: 'Schwefeldioxid', NO2: 'Stickstoffdioxid', N2O: 'Lachgas', MgO: 'Magnesiumoxid', Fe2O3: 'Eisen(III)-oxid, der Hauptbestandteil von Rost', SiO2: 'Siliciumdioxid (Quarz)', CuSO4: 'Kupfer(II)-sulfat', AgCl: 'Silberchlorid', CaO: 'Calciumoxid (Branntkalk)', KNO3: 'Kaliumnitrat', C4H10: 'Butan', C6H6: 'Benzol', CH4O: 'Methanol (Struktur: CH₃OH), giftig', C12H22O11: 'Saccharose, der Haushaltszucker', C2H4O2: 'Essigsäure (Struktur: CH₃COOH)', CaSO4: 'Calciumsulfat, im Gips mit Wasser gebunden', CH4N2O: 'Harnstoff', C3H6O: 'die Summenformel von Aceton', Al2O3: 'Aluminiumoxid', Na2CO3: 'Natriumcarbonat (Soda)', MgSO4: 'Magnesiumsulfat', CaCl2: 'Calciumchlorid', KCl: 'Kaliumchlorid' };
 // Teilchen zählen: Neutronen im häufigsten Isotop, Elektronen, Ladung, Konfiguration
 const ISOTOPE = { H: 1, He: 4, Li: 7, Be: 9, B: 11, C: 12, N: 14, O: 16, F: 19, Ne: 20, Na: 23, Mg: 24, Al: 27, Si: 28, P: 31, S: 32, Cl: 35, Ar: 40, K: 39, Ca: 40, Sc: 45, Ti: 48, V: 51, Cr: 52, Mn: 55, Fe: 56, Co: 59, Ni: 58, Cu: 63, Zn: 64, Ga: 69, Ge: 74, As: 75, Se: 80, Br: 79, Kr: 84, Rb: 85, Sr: 88, Ag: 107, Sn: 120, I: 127, Xe: 132, Cs: 133, Ba: 138, W: 184, Pt: 195, Au: 197, Hg: 202, Pb: 208, Ra: 226, Th: 232, U: 238 };
@@ -223,8 +223,9 @@ function atom(q) {
   const f = fold(q), kind = /neutron/.test(f) ? 'n' : /konfiguration|elektronenverteilung|schalen?\b|besetzung/.test(f) ? 'k' : /valenz|aussenelektron/.test(f) ? 'v' : /wertigkeit|ladung|\bion(en)?\b|geladen/.test(f) ? 'l' : /elektronen/.test(f) ? 'e' : /protonen/.test(f) ? 'p' : ''; if (!kind || /[- ]ionen-/.test(f)) return '';
   const w = q.normalize('NFKC').split(/[^\p{L}]+/u).filter(Boolean), els = open().filter(d => d.el), d = els.find(d => w.some(x => fold(x) === fold(d.name))) || els.find(d => w.some((x, i) => i && x === d.sym && !STOP.has(x.toLowerCase()))); if (!d) return '';
   const { z, sym, name } = d, s = shells(z), out = (title, text, note = '') => { last = d; return block({ s: 'chemie', title, text, note }) + chips([d.name, { n: 'Isotop', k: 'Elektronenkonfiguration', v: 'Valenzelektronen', l: 'Ion', e: 'Proton', p: 'Proton' }[kind]]); };
-  if (kind === 'n') { const m = ISOTOPE[sym]; return m ? out(`${name}: ${m - z} Neutronen`, `Massenzahl minus Ordnungszahl: ${m} − ${z} = ${m - z}. Gerechnet mit dem häufigsten Isotop ${name}-${m}.`, 'Andere Isotope haben gleich viele Protonen, aber andere Neutronenzahlen.') : ''; }
+  if (kind === 'n') { const iso = new RegExp(`(?:${d.name}[- ]?|\\b${sym}-?)(\\d{1,3})(?![\\d.,]|\\s*(?:neutr|prot|elektr))`, 'i').exec(q.normalize('NFKC')), A = iso ? +iso[1] : 0; if (A >= z && A <= 3 * z + 20) return out(`${name}-${A}: ${A - z} Neutronen`, `Massenzahl minus Ordnungszahl: ${A} − ${z} = ${A - z}.`, 'Andere Isotope haben gleich viele Protonen, aber andere Neutronenzahlen.'); const m = ISOTOPE[sym]; return m ? out(`${name}: ${m - z} Neutronen`, `Massenzahl minus Ordnungszahl: ${m} − ${z} = ${m - z}. Gerechnet mit dem häufigsten Isotop ${name}-${m}.`, 'Andere Isotope haben gleich viele Protonen, aber andere Neutronenzahlen.') : ''; }
   if (kind === 'p') return out(`${name}: ${z} ${z === 1 ? 'Proton' : 'Protonen'}`, `Die Ordnungszahl im Periodensystem ist die Protonenzahl. ${name} steht an Stelle ${z}.`, 'Ein neutrales Atom hat gleich viele Elektronen.');
+  if (kind === 'e') { const ion = new RegExp(`\\b${sym}\\^?([1-7]?)([+\\-−])(?![\\w])`).exec(q.normalize('NFKC').replace(/⁻/g, '-')); if (ion) { const c = (ion[2] === '+' ? 1 : -1) * +(ion[1] || 1), e = z - c, t = `${sym}${Math.abs(c) > 1 ? up(Math.abs(c)) : ''}${c > 0 ? '⁺' : '⁻'}`; if (e >= 0) return out(`${t}: ${e} ${e === 1 ? 'Elektron' : 'Elektronen'}`, `Ein neutrales Atom hat ${z}. Das Ion hat ${Math.abs(c)} ${c > 0 ? 'abgegeben' : 'aufgenommen'}: ${z} ${c > 0 ? '−' : '+'} ${Math.abs(c)} = ${e}.`); } }
   if (kind === 'e') return out(`${name}: ${z} ${z === 1 ? 'Elektron' : 'Elektronen'}`, `Ein neutrales Atom hat gleich viele Elektronen wie Protonen.${s ? ` Verteilt auf die Schalen: ${s.list.join(', ')}.` : ''}`);
   if (kind === 'k') return s ? out(`${name}: ${s.text}`, `${z} Elektronen, verteilt auf die Schalen: ${s.list.join(', ')}.`, z === 24 || z === 29 ? 'Ausnahme: Ein 4s-Elektron sitzt in 3d, das ist hier günstiger.' : 'Die Hochzahl gibt an, wie viele Elektronen im Orbital sind.') : '';
   const main = d.group < 3 || d.group > 12;
@@ -243,7 +244,7 @@ function compound(q) {
 }
 function parse(f) {
   let i = 0;
-  const num = () => { const m = /^\d+/.exec(f.slice(i)); if (!m) return 1; i += m[0].length; return +m[0]; };
+  const num = () => { const m = /^\d+/.exec(f.slice(i)); if (!m) return 1; i += m[0].length; return +m[0] > 0 && +m[0] < 1e6 ? +m[0] : NaN; };
   const part = () => {
     const c = {};
     while (i < f.length && f[i] !== ')') {
@@ -254,7 +255,7 @@ function parse(f) {
     }
     return c;
   };
-  const c = part(); return c && i === f.length && Object.keys(c).length ? c : null;
+  const c = part(); return c && i === f.length && Object.keys(c).length && Object.values(c).every(Number.isFinite) ? c : null;
 }
 const sub = f => esc(f).replace(/\d/g, n => '₀₁₂₃₄₅₆₇₈₉'[n]);
 function molar(q) {
@@ -271,14 +272,14 @@ function amount(q) {
   open();
   const text = q.normalize('NFKC').replace(/(\d),(?=\d)/g, '$1.').replace(/\bein(?:em?|es)? mol\b/i, '1 mol'), f = fold(text), g = /(\d+(?:\.\d+)?)\s*(kg|mg|g|gramm)\b/.exec(f), mol = /(\d+(?:\.\d+)?)\s*mol\b/.exec(f);
   const toMol = g && /\bmol\b|stoffmenge/.test(f) && !mol, toGram = mol && !g && /gramm|masse|wie schwer|wieg|wie ?viel g\b/.test(f); if (!toMol && !toGram) return '';
-  const el = words(text).map(w => open().find(d => d.el && fold(d.src) === w)).find(Boolean), sub1 = words(text).map(w => FORMULA[w]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z]/.test(t) && !/^(Mol|In|Wie|Was)$/.test(t) && parse(t)) || el?.sym; if (!sub1) return '';
+  const el = words(text).map(w => open().find(d => d.el && fold(d.src) === w)).find(Boolean), sub1 = words(text).map(w => FORMULA[w]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z(]/.test(t) && !/^(Mol|In|Wie|Was)$/.test(t) && parse(t)) || el?.sym; if (!sub1) return '';
   const c = parse(sub1), M = Object.entries(c).reduce((a, [k, n]) => a + MASS[k] * n, 0), m = g && +g[1] * { kg: 1000, mg: .001 }[g[2]] || g && +g[1], y = toMol ? m / M : +mol[1] * M, r = x => window.Rechner.show(+x.toPrecision(4));
   return block({ s: 'chemie', title: toMol ? `${r(m)} g ${sub(sub1)} sind ${r(y)} mol` : `${r(+mol[1])} mol ${sub(sub1)} wiegen ${r(y)} g`, text: `Molare Masse von ${sub(sub1)}: M = ${M.toFixed(2)} g/mol. ${toMol ? `n = m / M = ${r(m)} g : ${M.toFixed(2)} g/mol = ${r(y)} mol.` : `m = n · M = ${r(+mol[1])} mol · ${M.toFixed(2)} g/mol = ${r(y)} g.`}`, note: 'Das Mol ist die Brücke: Gramm durch molare Masse ergibt Mol.' });
 }
 // «Wie viel Prozent Kohlenstoff hat CO2?»
 function share(q) {
   open(); const text = q.normalize('NFKC'), f = fold(text); if (!/prozent|%|massenanteil|anteil/.test(f) || !/wie ?viel|anteil/.test(f)) return '';
-  const w = words(text), el = w.map(x => open().find(d => d.el && fold(d.name) === x)).find(Boolean), x = w.map(x => el && x !== fold(el.name) && FORMULA[x]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z].*[A-Z0-9]/.test(t) && parse(t)); if (!el || !x) return '';
+  const w = words(text), el = w.map(x => open().find(d => d.el && fold(d.name) === x)).find(Boolean), x = w.map(x => el && x !== fold(el.name) && FORMULA[x]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z(].*[A-Z0-9]/.test(t) && parse(t)); if (!el || !x) return '';
   const c = parse(x), M = Object.entries(c).reduce((a, [k, n]) => a + MASS[k] * n, 0), n = c[el.sym]; if (!n) return '';
   return block({ s: 'chemie', title: `${sub(x)} enthält ${(MASS[el.sym] * n / M * 100).toFixed(1)} % ${el.name}`, text: `Anteil an der Masse: ${n} · ${MASS[el.sym]} g/mol geteilt durch ${M.toFixed(2)} g/mol (molare Masse von ${sub(x)}).`, note: 'Alle Anteile zusammen ergeben 100 %.' }) + chips(['Massenanteil', 'Molare Masse']);
 }
@@ -311,8 +312,9 @@ function balance(q) {
   }
   if (piv.length !== n - 1) return bad(piv.length === n ? 'Diese Gleichung lässt sich nicht ausgleichen. Prüf die Formeln.' : 'Diese Gleichung hat mehrere Lösungen. Schreib mir eine einzelne Teilreaktion.');
   const free = all.findIndex((_, i) => !piv.includes(i)), x = Array(n).fill(0); x[free] = 1; piv.forEach((col, i) => { x[col] = -A[i][free]; });
-  if (x.some(v => v < 1e-9)) return bad('Diese Gleichung lässt sich so nicht ausgleichen. Prüf, ob alle Stoffe auf der richtigen Seite stehen.');
+  if (x.some(v => !(v >= 1e-9))) return bad('Diese Gleichung lässt sich so nicht ausgleichen. Prüf, ob alle Stoffe auf der richtigen Seite stehen.');
   let k = 1; while (k < 2000 && x.some(v => Math.abs(v * k - Math.round(v * k)) > 1e-6)) k++;
+  if (x.some(v => Math.abs(v * k - Math.round(v * k)) > 1e-6)) return '';
   const z = x.map(v => Math.round(v * k)), show = (list, o) => list.map((t, i) => `${z[i + o] > 1 ? z[i + o] + ' ' : ''}${sub(t)}`).join(' + '), count = e => z.slice(0, L.length).reduce((a, v, i) => a + v * (c[i][e] || 0), 0);
   return block({ s: 'chemie', title: `${show(L, 0)} → ${show(R, L.length)}`, text: `Probe, auf beiden Seiten gleich viele Atome: ${els.map(e => `${count(e)} ${e}`).join(', ')}.`, note: 'Nur die Zahlen vor den Stoffen ändern, nie die kleinen Zahlen in den Formeln. Zuerst Metalle, dann Nichtmetalle, Wasserstoff und Sauerstoff am Schluss.' });
 }

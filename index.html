@@ -81,7 +81,7 @@
 <div id="runde"></div>
 <div id="lookup">
 <h2 style="margin-top:56px">Alle Tipps nachschlagen</h2>
-<div class="find"><label for="search">Suche<input id="search" type="search" placeholder="z. B. Pythagoras, pH, Osmose"></label><div class="chips wisch" id="chips"></div></div>
+<div class="find"><label for="search">Suche<input id="search" type="search" placeholder="z. B. Pythagoras, pH, Osmose"></label><div class="chips wisch" id="chips" role="group" aria-label="Tipps filtern"></div></div>
 <div class="tips" id="list"></div>
 <h2 style="margin-top:56px">Gute Lernseiten</h2>
 <ul class="links"><li><a href="https://de.serlo.org/mathe">Serlo</a>Mathematik und Biologie mit Aufgaben und Lösungen, gratis</li><li><a href="https://www.leifiphysik.de">LEIFIphysik</a>Physik mit Animationen, Versuchen und Aufgaben</li><li><a href="https://www.leifichemie.de">LEIFIchemie</a>Chemie nach Themen geordnet</li><li><a href="https://de.serlo.org/informatik">Serlo Informatik</a>Programmieren, Datenbanken und Netze zum Selberlernen</li><li><a href="https://de.wikipedia.org">Wikipedia</a>Gut für den Überblick, die Belege stehen unten im Artikel</li></ul>
@@ -99,7 +99,7 @@
 
 <section id="v-style" class="band" hidden>
 <h1>Dein Style</h1><p class="lead">Trends für 2027, einfache Pflege und Outfit-Ideen. Alles ist ein Angebot: Du entscheidest, was zu dir passt.</p>
-<div class="chips wisch" id="stylechips" style="margin-top:20px"></div><h2 class="hid">Style-Tipps</h2>
+<div class="chips wisch" id="stylechips" role="group" aria-label="Thema wählen" style="margin-top:20px"></div><h2 class="hid">Style-Tipps</h2>
 <div class="tips" id="styles"></div>
 </section>
 
@@ -108,7 +108,7 @@
 <button class="main" id="add">Neue Prüfung eintragen</button>
 <form id="form" class="panel"><h2>Neue Prüfung</h2><label for="fach">Fach<select id="fach"><option value="mathe">Mathematik</option><option value="chemie">Chemie</option><option value="biologie">Biologie</option><option value="physik">Physik</option><option value="informatik">Informatik</option><option value="deutsch">Deutsch</option><option value="franz">Französisch</option><option value="englisch">Englisch</option><option value="italienisch">Italienisch</option><option value="latein">Latein</option><option value="geschichte">Geschichte</option><option value="geografie">Geografie</option><option value="wirtschaft">Wirtschaft und Recht</option><option value="kunst">Kunst und Musik</option><option value="philosophie">Philosophie und Psychologie</option><option value="mental">Anderes Fach</option><option value="matura">Maturaprüfung</option></select></label>
 <label for="thema">Thema<input id="thema" maxlength="80" required autocomplete="off" placeholder="z. B. Lineare Funktionen"></label>
-<label for="datum">Datum<input id="datum" type="date" required></label><div class="row"><button class="main">Eintragen</button><button type="button" class="quiet" id="no">Abbrechen</button></div></form>
+<label for="datum">Datum<input id="datum" type="date" max="9999-12-31" required></label><div class="row"><button class="main">Eintragen</button><button type="button" class="quiet" id="no">Abbrechen</button></div></form>
 <div id="exams"></div>
 </section>
 
@@ -130,7 +130,7 @@
 <details><summary>Wann du dir Hilfe holst</summary><p>Hol dir Unterstützung, wenn der Stress über Wochen bleibt, du schlecht schläfst oder dir nichts mehr Freude macht. Sprich mit deinen Eltern, einer Lehrperson, der Schulsozialarbeit oder deiner Ärztin.</p><p>Pro Juventute ist rund um die Uhr da, gratis und vertraulich: <a href="tel:147">147</a>. Denkst du daran, dir etwas anzutun, ruf sofort dort an, bei Gefahr die <a href="tel:144">144</a>.</p></details></div></div>
 <div class="band sos"><h2>Blackout in der Prüfung</h2><ol><li><b>Stift ablegen</b>Zehn Sekunden Pause sind erlaubt.</li><li><b>Füsse spüren</b>Beide Füsse fest auf den Boden, Schultern sinken lassen.</li><li><b>Dreimal lang ausatmen</b>Das Ausatmen dauert länger als das Einatmen.</li><li><b>Etwas Leichtes lösen</b>Nimm eine Aufgabe, die du kannst. Der Rest kommt oft zurück.</li></ol></div>
 <div class="band" id="stark"><h2>Stark werden</h2><p class="lead">Resilienz, Mut, Selbstbewusstsein und den Umgang mit Stress kannst du trainieren wie einen Muskel. Such dir eine Übung aus, eine pro Tag reicht.</p>
-<div class="chips wisch" id="mentalchips" style="margin-top:20px"></div><div class="tips" id="mentals"></div></div>
+<div class="chips wisch" id="mentalchips" role="group" aria-label="Thema wählen" style="margin-top:20px"></div><div class="tips" id="mentals"></div></div>
 <div class="band jar"><h2>Mein Mutglas</h2><p class="lead">Sammle, was du geschafft hast, auch Kleines. An schweren Tagen ziehst du einen Zettel heraus. Alles bleibt auf deinem Gerät.</p>
 <form id="jarform" class="ask"><label for="jartext">Das habe ich geschafft<input id="jartext" maxlength="140" autocomplete="off" required placeholder="z. B. Im Unterricht aufgestreckt"></label><button class="main">Ins Glas</button></form>
 <p id="note" role="status" hidden></p><div class="row" id="jarrow"><button class="main" id="draw">Zettel ziehen</button><span id="jarcount"></span></div>
@@ -154,7 +154,7 @@
 <div class="su">
 <div class="grid" id="grid" role="group" aria-label="Sudoku-Feld"></div>
 <div class="side">
-<div class="chips" id="levels" role="group" aria-label="Neues Spiel"><button data-level="leicht">Leicht</button><button data-level="mittel">Mittel</button><button data-level="schwer">Schwer</button><span id="su-time" aria-label="Spielzeit"></span></div>
+<div class="chips" id="levels" role="group" aria-label="Neues Spiel"><button data-level="leicht">Leicht</button><button data-level="mittel">Mittel</button><button data-level="schwer">Schwer</button><span id="su-time" role="timer" aria-label="Spielzeit"></span></div>
 <div class="pad" id="pad"></div>
 <div class="tools"><button id="su-notes">Notizen</button><button id="su-erase">Löschen</button><button id="su-undo">Zurück</button><button id="su-hint">Tipp</button></div>
 <p id="su-msg" role="status"></p>

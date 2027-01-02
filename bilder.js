@@ -76,14 +76,14 @@ const LIST = [
 
 // Beschriftungen, die sich abfragen lassen
 const NAMEN = {
-  'Drei Formen': 'Scheitel (3 / −4);c;Symmetrieachse',
+  'Drei Formen, drei Stärken': 'Scheitel (3 / −4);c;Symmetrieachse',
   'Exponentialfunktion': 'linear;exponentiell;f₀',
   'Vom Dreieck zum Einheitskreis': 'α;cos α;sin α',
   'Die Idee': 'P;Tangente;Sekanten',
   'Was welche Ableitung verrät': 'Hochpunkt;Tiefpunkt;Wendepunkt',
   'Polarform': 'a;b;r;φ',
   'Teilchenmodell': 'fest;flüssig;gasförmig',
-  'VSEPR': '109.5°;107°;104.5°',
+  'Räumlicher Bau nach VSEPR': '109.5°;107°;104.5°',
   'Reaktionsenthalpie': 'Edukte;Produkte;ohne Katalysator;mit;Eₐ',
   'Titration': 'pH = pKs;Äquivalenzpunkt;Puffer',
   'Galvanische Zelle': 'Salzbrücke;Anode (−);Kathode (+);Zn²⁺;Cu²⁺',

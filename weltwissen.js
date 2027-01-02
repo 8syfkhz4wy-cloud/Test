@@ -152,7 +152,7 @@ Welche Sprache hat weltweit am meisten Menschen als Muttersprache?|Mandarin-Chin
 Was ist ein Euphemismus?|ein beschönigendes Wort|ein altes Wort|ein Schimpfwort|«Freisetzen» statt «entlassen»: Wer das erkennt, durchschaut Werbung und Politik besser.
 Was ist ein Palindrom?|ein Wort, das rückwärts gleich lautet|ein Wort mit zwei Bedeutungen|ein erfundenes Wort|Zum Beispiel Rentner, Otto oder Anna.
 Wer sammelte im 19. Jahrhundert deutsche Volksmärchen?|die Brüder Grimm|Hans Christian Andersen|Wilhelm Busch|Andersen war Däne und schrieb eigene Märchen, zum Beispiel «Die kleine Meerjungfrau».
-Welches Werk erzählt die Irrfahrten eines Helden nach dem Trojanischen Krieg?|die Odyssee|die Ilias|die Aeneis|Odysseus braucht zehn Jahre bis nach Hause. Die Ilias handelt vom Krieg selber.
+Welches Werk erzählt die Irrfahrten eines Helden nach dem Trojanischen Krieg?|die Odyssee|die Ilias|Antigone|Odysseus braucht zehn Jahre bis nach Hause. Die Ilias handelt vom Krieg selber.
 Was heisst «Carpe diem»?|Nutze den Tag|Der Würfel ist gefallen|Ich denke, also bin ich|Der Satz stammt vom römischen Dichter Horaz.
 Wer schuf den Detektiv Sherlock Holmes?|Arthur Conan Doyle|Agatha Christie|Edgar Allan Poe|Holmes «stirbt» in der Schweiz, an den Reichenbachfällen bei Meiringen.
 Welche Sprache ist keine indoeuropäische?|Ungarisch|Griechisch|Persisch|Ungarisch ist mit Finnisch und Estnisch verwandt.
@@ -168,7 +168,7 @@ Wer schrieb im 19. Jahrhundert das erste veröffentlichte Computerprogramm?|Ada 
 Wofür ist Alan Turing bekannt?|Grundlagen der Informatik und Entschlüsselung im Krieg|Berechnung der Flugbahn für den ersten Mondflug|Entdeckung der Doppelhelix in der DNA|Er half, die Enigma zu knacken. Der Turing-Test fragt, ob eine Maschine wie ein Mensch antworten kann.
 Was bedeutet Open Source?|Der Programmtext ist offen und darf verändert werden|Das Programm läuft nur mit offener Internetverbindung|Das Programm darf man 30 Tage gratis testen|Linux und Firefox sind Beispiele. Viele Augen finden mehr Fehler.
 Was macht ein Katalysator im Auto?|Er wandelt giftige Abgase um|Er spart Benzin|Er lädt die Batterie|Aus Kohlenmonoxid und Stickoxiden werden Kohlendioxid, Stickstoff und Wasser.
-Welcher Stoff steckt in fast allen Computerchips?|Silizium|Kupfer|Gold|Silizium ist ein Halbleiter: Man kann genau steuern, wann Strom fliesst.
+Welcher Stoff steckt in fast allen Computerchips?|Silizium|Blei|Zink|Silizium ist ein Halbleiter: Man kann genau steuern, wann Strom fliesst.
 Wer entdeckte 1928 durch Zufall das Penicillin?|Alexander Fleming|Louis Pasteur|Robert Koch|Ein Schimmelpilz tötete Bakterien in einer Schale. Gegen Viren hilft Penicillin nicht.
 Wie funktioniert GPS?|durch Laufzeiten von Signalen mehrerer Satelliten|durch Kameras auf Satelliten, die dein Handy filmen|durch einen Kompass und gezählte Schritte im Handy|Dein Handy sendet dabei nichts an die Satelliten, es empfängt nur. Mindestens vier Satelliten braucht es.
 Was macht ein Sprachmodell wie ein KI-Chatbot im Kern?|Es sagt wahrscheinliche nächste Wörter voraus|Es sucht Antworten in einer Datenbank|Es versteht die Welt wie ein Mensch|Darum klingt auch Falsches überzeugend. Wichtige Fakten immer nachprüfen.

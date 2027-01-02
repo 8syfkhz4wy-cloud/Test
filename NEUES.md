@@ -2,6 +2,19 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.17.5
+
+- **Rechner genauer:** Minuszeichen, Dezimalkommas und Zehnerpotenzen gehen nicht mehr verloren. Durchschnittsgeschwindigkeit, pH-Wert, Zielnoten, Nullstellen, Zylinder und Kegel werden richtig gerechnet. Wo der Rechner unsicher ist, rät er nicht mehr.
+- **Lernbot:** Er kennt Isotope wie C-14 und Ionen wie Na+, findet bei «Plural von …» das richtige Wort und öffnet bei «Theorie Geometrie» nicht mehr die Geografie. «Lernbot fragen» springt direkt zur neuen Antwort.
+- **Übungen:** Richtig gerundete Antworten zählen jetzt auch bei Schallwellen, Schneckenzählung, Mischtemperatur und Kartenmassstab. Doppelte oder mehrdeutige Antworten sind seltener.
+- **Quiz:** Acht Fragen sind auch ohne den Tipp dazu verständlich. «Meine Fehler» erscheint sofort nach einer falschen Antwort in der Liste.
+- **Regler:** Gaskolben, Zeitdilatation, komplexe Zahlen, schiefe Ebene, Bevölkerungswachstum und Break-even zeigen stimmige Werte und Grafiken.
+- **Denken:** Das Rätsel und die Fragen des Tages bleiben stehen, wenn du kurz die Seite wechselst. Mehrdeutige Rätsel wurden aussortiert oder klarer formuliert.
+- **Sudoku:** Notizen überstehen eine falsche Zahl. Beschädigte Spielstände führen zu einem neuen Spiel.
+- **Mental:** In der Pause bleibt das Vorlesen still. Der Rat im Stress-Check richtet sich nach dem gespeicherten Wert.
+- **Stabiler und sicherer:** Bleibt die App über Mitternacht offen, wechselt sie von selbst zum neuen Tag. Leere Sicherungen löschen nichts mehr, beschädigte Daten und ungültige Adressen werden abgefangen.
+- **Schneller und zugänglicher:** Die Tippsuche baut nur noch sichtbare Karten. Tastatur und Screenreader kommen besser zurecht, lange Antworten passen auch auf schmale Handys.
+
 ## 1.17.4
 
 - **Ältere iPhones:** Der Rechner im Lernbot läuft wieder auf Geräten mit iOS 15.4 bis 16.3. Dort fiel er seit Version 1.16.0 ganz aus.

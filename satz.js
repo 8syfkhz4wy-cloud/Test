@@ -11,7 +11,7 @@ const build = x => {
   }
   return x;
 };
-// Text mit Formeln: eher nach dem Zeichen umbrechen, e^(2x) hochgestellt, T_U tiefgestellt
-const nb = x => build(esc(x).replace(/\((−?[\d.]+) \/ (−?[\d.]+)\)/g, '($1\u00a0/\u00a0$2)').replace(/ ([−+·=≈]) /g, '\u00a0$1 ').replace(/(\d) (?=(?:%|°C|[mcdkMGnµ]?(?:m|g|s|V|J|W|N|A|L|Hz|Pa|Wh|eV|mol)|km\/h|Ω)(?![\p{L}]))/gu, '$1\u00a0').replace(/\^\(((?:[^()]|\([^()]*\))+)\)/g, '<sup>$1</sup>').replace(/_(?:\(([^()]*)\)|(n(?=H)|[A-Za-z0-9]+))/g, (m, a, b) => `<sub>${a || b}</sub>`));
+// Text mit Formeln: eher nach dem Zeichen umbrechen, e^(2x) hochgestellt, T_U tiefgestellt, __init__ bleibt stehen
+const nb = x => build(esc(x).replace(/\((−?[\d.]+) \/ (−?[\d.]+)\)/g, '($1\u00a0/\u00a0$2)').replace(/ ([−+·=≈]) /g, '\u00a0$1 ').replace(/(\d) (?=(?:%|°C|[mcdkMGnµ]?(?:m|g|s|V|J|W|N|A|L|Hz|Pa|Wh|eV|mol)|km\/h|Ω)(?![\p{L}]))/gu, '$1\u00a0').replace(/\^\(((?:[^()]|\([^()]*\))+)\)/g, '<sup>$1</sup>').replace(/__\w+__|_(?:\(([^()]*)\)|(n(?=H)|[A-Za-z0-9]+))/g, (m, a, b) => a || b ? `<sub>${a || b}</sub>` : m));
 window.Satz = { esc, nb };
 }

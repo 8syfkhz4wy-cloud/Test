@@ -670,7 +670,7 @@ const SRC = { 'Die unendliche Geschichte': 'Die unendliche Geschichte (Roman)', 
   Faust: 'Faust. Eine Tragödie', 'Wilhelm Tell': 'Wilhelm Tell (Schiller)', Macbeth: 'Macbeth (Shakespeare)', 'Homo faber': 'Homo faber (Roman)', Andorra: 'Andorra (Drama)', Heidi: 'Heidi (Roman)', 'Der Sandmann': 'Der Sandmann (Hoffmann)', 'Die schwarze Spinne': 'Die schwarze Spinne (Novelle)', Tschick: 'Tschick (Roman)', Momo: 'Momo (Roman)', Siddhartha: 'Siddhartha (Hermann Hesse)', 'Die Welle': 'Die Welle (Roman)',
   'Das letzte Abendmahl': 'Das Abendmahl (Leonardo da Vinci)', Sonnenblumen: 'Sonnenblumen (van Gogh)', Guernica: 'Guernica (Gemälde)', Seerosen: 'Claude Monet', 'Der Kuss': 'Der Kuss (Klimt)', 'Die Geburt der Venus': 'Die Geburt der Venus (Botticelli)', 'Decke der Sixtinischen Kapelle': 'Sixtinische Kapelle', 'Neunte Sinfonie mit der Ode an die Freude': '9. Sinfonie (Beethoven)' };
 const BORN = /^(gebor|geburt|gestorb|starb|tod|tot|leb|gelebt|sterb|alt|jahrhundert|jahr|geburtstag|ort|erzaehl|bekannt|beruehmt|gemacht|getan|erfund|entdeck|geschrieb|geschaff|gemalt|kompon|werk|buech|bild|stueck|wofuer)/, MADE = /^(schrieb|geschrieb|kleinen|verfass|autor|schriftsteller|dichter|stammt|gemalt|malt|maler|komponi|geschaff|schuf|gemaeld|bild|buch|roman|drama|stueck|gedicht|ballade|novelle|oper|werk|gemacht|gedreht|regisseur|erschien|veroeffentlich|entstand|heisst|kuenstler|skulptur|musik|text|titel|film|von|jahr)/;
-const find1 = (rows, w) => { let best = null; for (const x of rows) for (const n of x.names) { const k = wordsOf(fold(n)); if (k.every(y => w.includes(y)) && (!best || k.length > best.n || n.length > best.l)) best = { x, n: k.length, l: n.length, name: n, k }; } return best; };
+const find1 = (rows, w) => { let best = null; for (const x of rows) for (const n of x.names) { const k = wordsOf(fold(n)); if (k.every(y => w.includes(y)) && (!best || k.length > best.n || k.length === best.n && n.length > best.l)) best = { x, n: k.length, l: n.length, name: n, k }; } return best; };
 // Bleibt neben Stoff und Eigenschaft ein fremdes Wort übrig, ist etwas anderes gemeint
 const only = (w, k, re) => w.every(y => FILL.has(y) || k.includes(y) || re.test(y));
 function stuff(f, w) {
@@ -704,7 +704,7 @@ function find(q) {
   // Werke und Personen
   const verb = /\b(wer|wem|autor\w*|verfasser\w*|wann|welche\w*)\b/.test(f);
   if (verb && !why && /schrieb|geschrieb|verfass|autor|stammt|malt|maler|komponi|schuf|geschaff|von wem|gemacht|gedreht|regisseur|erschien|entstand|entstanden|schriftsteller/.test(f)) {
-    const r = match(works, w, MADE); if (r) return { title: `${r[1]}: ${r[2]}`, text: `${/^(ab|um|wohl|\d+ \w)/.test(r[3]) ? r[3][0].toUpperCase() + r[3].slice(1) : 'Aus dem Jahr ' + r[3]}. ${r[4]}`, k: r[5], src: SRC[r[1]] || r[1].replace(/ \(L’.*/, '') };
+    const r = match(works, w, MADE); if (r) return { title: `${r[1]}: ${r[2]}`, text: `${/^(ab|um|wohl|\d+ \w)/.test(r[3]) ? r[3][0].toUpperCase() + r[3].slice(1) : 'Aus dem Jahr ' + r[3]}. ${r[4]}`.replace('..', '.'), k: r[5], src: SRC[r[1]] || r[1].replace(/ \(L’.*/, '') };
   }
   if (!why && (/\bwas hat\b|welche (werke|buecher|bilder|stuecke)|wofuer|\bbekannt\b|beruehmt/.test(f) || /\b(wer|wann|wo|wie alt|geboren|gestorben|gelebt|lebte|biografie|leben von)\b/.test(f))) {
     const r = match(people, w, BORN); if (r && !(/\bwas hat\b/.test(f) && match(facts, norm))) {
@@ -712,7 +712,7 @@ function find(q) {
       // «Wer war Sokrates?»: Gibt es einen eigenen Eintrag, ist der ausführlicher
       if (!born && fold(k).split(' ').some(x => x.length > 3 && fold(name).includes(x))) return { own: true, k };
       const wiki = name.replace(/^Familie (.*)/, '$1 (Familie)').replace('J. K. Rowling', 'Joanne K. Rowling'), life = !from ? '' : to === 'unbekannt' ? `Lebte ${from}. ` : !to ? `Geboren ${from}. ` : /^ab /.test(from) ? '' : `Geboren ${from}, gestorben ${to}. `, y = x => (/(\d+)( v\. Chr\.)?/.exec(x) || [''])[0], span = from && to && to !== 'unbekannt' && !/^ab /.test(from) ? ` (${/^(um|nach|wohl)/.test(from) ? 'um ' : ''}${y(from)} bis ${/^(um|nach)/.test(to) ? 'um ' : ''}${y(to)})` : '';
-      return { title: name + span, text: (life + who).trim(), k, src: wiki, who: { name, src: wiki } };
+      return { title: name + span, text: (life.replace(/\.\. $/, '. ') + who).trim(), k, src: wiki, who: { name, src: wiki } };
     }
   }
   const s = stuff(f, w) || (!why && planet(f, w)); if (s) return s;

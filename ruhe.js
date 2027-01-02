@@ -64,7 +64,7 @@ function starte(k) {
   if (!$('ruhe').open) $('ruhe').showModal(); los(); zeig(true); $('ruhepause').focus({ preventScroll: true });
 }
 function stop() { if (!lauf) return; halt(); still(); lauf = null; if ($('ruhe').open) $('ruhe').close(); }
-const sprung = d => { lauf.i = Math.max(0, lauf.i + d); lauf.da = 0; if (lauf.i >= UEBUNGEN[lauf.k][3].length) halt(); zeig(true); };
+const sprung = d => { const an = !!lauf.t; lauf.i = Math.max(0, lauf.i + d); lauf.da = 0; if (lauf.i >= UEBUNGEN[lauf.k][3].length) halt(); zeig(an); }; // In der Pause bleibt es still
 
 // ---- Stress-Check ---- Wert von 0 bis 10 pro Tag, bleibt auf dem Gerät
 let api, grund = '';
@@ -117,7 +117,7 @@ window.Ruhe = {
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-ruhe],[data-grund],[data-sorge]'); if (!b) return; const d = b.dataset;
       if (d.ruhe) { api.atemstop(); starte(d.ruhe); }
-      if (d.grund) { grund = grund === d.grund ? '' : d.grund; gruende(); $('stressgrund').querySelector(`[data-grund="${d.grund}"]`).focus(); if (!$('stressrat').hidden) $('stressrat').innerHTML = rat(+$('stress').value); }
+      if (d.grund) { grund = grund === d.grund ? '' : d.grund; gruende(); $('stressgrund').querySelector(`[data-grund="${d.grund}"]`).focus(); if (!$('stressrat').hidden) $('stressrat').innerHTML = rat(api.db().stress[api.today()] ?? +$('stress').value); }
       if (d.sorge) { if (b.textContent === 'Erledigt') api.burst(b); api.db().sorgen.splice(+d.sorge, 1); api.save(); liste(); $('sorge').focus({ preventScroll: true }); }
     });
     $('ruhepause').onclick = () => { if (lauf.i >= UEBUNGEN[lauf.k][3].length) return starte(lauf.k); if (lauf.t) { halt(); still(); zeig(); } else { los(); zeig(true); } };
@@ -126,7 +126,7 @@ window.Ruhe = {
   },
   draw() { const n = api.db().stress[api.today()]; if (n != null && $('stressrat').hidden) $('stress').value = n; regler(); gruende(); verlauf(); liste(); },
   // Direkt zu einem Teil springen: #mental/stress, #mental/entspannen
-  spot() { const el = { stress: 'stressteil', entspannen: 'entspannen', stark: 'stark' }[location.hash.split('/')[1]]; if (el && location.hash.startsWith('#mental/')) $(el).scrollIntoView({ block: 'start', behavior: 'instant' }); },
+  spot() { const ziele = { stress: 'stressteil', entspannen: 'entspannen', stark: 'stark' }, k = location.hash.split('/')[1] || '', el = Object.hasOwn(ziele, k) && ziele[k]; if (el && location.hash.startsWith('#mental/')) $(el).scrollIntoView({ block: 'start', behavior: 'instant' }); },
   clean: x => ({ stress: Object.fromEntries(Object.entries(plain(x.stress)).filter(([d, n]) => /^\d+$/.test(d) && Number.isInteger(n) && n >= 0 && n <= 10)), sorgen: (Array.isArray(x.sorgen) ? x.sorgen : []).filter(s => typeof s?.t === 'string' && s.t).slice(0, 40).map(s => ({ t: s.t.slice(0, 140), k: s.k ? 1 : 0 })) })
 };
 }

@@ -42,7 +42,12 @@ function create(level) {
 }
 
 let g = null, sel = 40, notes = false, undo = [];
-try { const o = JSON.parse(localStorage.getItem(KEY)); if (['v', 'full', 'given', 'n'].every(k => Array.isArray(o?.[k]) && o[k].length === 81) && LEVELS[o.level] && o.t >= 0) g = { tips: 0, done: false, ...o }; } catch {}
+// Beschädigter Stand: lieber ein neues Spiel als eines, das sich nicht lösen lässt
+const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+const valid = o => ['v', 'full', 'given', 'n'].every(k => Array.isArray(o?.[k]) && o[k].length === 81) && Object.hasOwn(LEVELS, o.level) && int(o.t, 1e9) && (o.tips == null || int(o.tips, 1e9))
+  && o.full.every((f, i) => int(f, 9) && f && int(o.v[i], 9) && int(o.n[i], 1023) && (!o.given[i] ? o.given[i] === 0 : o.given[i] === f && o.v[i] === f))
+  && [row, col, box].every(at => new Set(o.full.map((f, i) => at(i) * 10 + f)).size === 81);
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (valid(o)) g = { ...o, tips: o.tips || 0, done: o.v.every((v, i) => v === o.full[i]) }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
 const time = () => `${g.t / 60 | 0}:${String(g.t % 60).padStart(2, '0')}`;
 
@@ -78,7 +83,7 @@ function put(n) {
   if (notes && n) { if (g.v[sel]) return; keep(); g.n[sel] ^= 1 << n; }
   else {
     if (!n && !g.v[sel] && !g.n[sel]) return;
-    keep(); g.v[sel] = g.v[sel] === n ? 0 : n; g.n[sel] = 0;
+    keep(); if (!g.v[sel] && !n || n === g.full[sel]) g.n[sel] = 0; g.v[sel] = g.v[sel] === n ? 0 : n; // Notizen überstehen einen Fehlgriff
     // Passende Notizen in Zeile, Spalte und Block aufräumen
     if (n && n === g.full[sel]) for (let i = 0; i < 81; i++) if (row(i) === row(sel) || col(i) === col(sel) || box(i) === box(sel)) g.n[i] &= ~(1 << n);
     if (g.v.every((v, i) => v === g.full[i])) { g.done = true; undo = []; window.burst?.($('grid')); }
@@ -109,7 +114,8 @@ $('v-sudoku').addEventListener('click', e => {
   else if (b.id === 'su-undo' && undo.length) { [g.v, g.n] = undo.pop(); save(); draw(); }
 });
 document.addEventListener('keydown', e => {
-  if ($('v-sudoku').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($('v-sudoku').hidden || !g || !e.key || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^([1-9nN]|Backspace|Delete|Arrow\w+)$/.test(e.key)) ask = 0; // Enter und Leertaste bestätigen den Knopf
   const move = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (move && $('grid').contains(document.activeElement)) {
     const to = sel + move;
