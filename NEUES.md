@@ -2,6 +2,10 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.17.7
+
+- **Neujahrsgruss entfernt:** Der Gruss «Frohes neues Jahr 2027!» und das Feuerwerk sind nicht mehr auf der Startseite.
+
 ## 1.17.6
 
 - **Geometrie:** Die Raute lässt sich mit Seite und Höhe rechnen. Pyramide und Prisma verstehen eine Grundfläche mit Einheit. Neu dabei sind Halbkugel und Halbkreis.
