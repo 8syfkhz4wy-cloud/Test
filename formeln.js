@@ -86,7 +86,7 @@ function assign(F, target, gs, f) {
 }
 const unitOut = (k, y, chem, geo) => k === 'V' && geo && y < .1 ? [y * 1e6, 'cm³'] : k === 'V' && (chem || y < .1) ? [y * 1000, 'l'] : k === 'm' && (chem || Math.abs(y) < .1) ? [y * 1000, 'g'] : k === 'l' && y < 1e-5 ? [y * 1e9, 'nm'] : k === 'r' || k === 's' || k === 'h' || k === 'u' ? (y < .5 && y > 0 ? [y * 100, 'cm'] : [y, 'm']) : k === 'A' && y < .5 ? [y * 1e4, 'cm²'] : [y, Q[k][1]];
 // Reisen mit Kilometern und Stunden direkt in km/h rechnen
-const clock = h => { const m = Math.round(h * 60), r = m % 60; return near(m, h * 60) && m >= 60 ? `${Math.floor(m / 60)} h${r ? ` ${r} min` : ''}` : h < 1 || !near(m, h * 60) ? `${near(m, h * 60) ? '' : 'rund '}${m >= 60 ? `${Math.floor(m / 60)} h ${r} min` : m + ' min'}` : ''; };
+const clock = h => { if (!(h < 1e9)) return ''; const m = Math.round(h * 60), r = m % 60; return near(m, h * 60) && m >= 60 ? `${Math.floor(m / 60)} h${r ? ` ${r} min` : ''}` : h < 1 || !near(m, h * 60) ? `${near(m, h * 60) ? '' : 'rund '}${m >= 60 ? `${Math.floor(m / 60)} h ${r} min` : m + ' min'}` : ''; };
 function trip(k, { x, from }, gs) {
   const s = x.s / 1000, t = x.t / 3600, v = x.v * 3.6, y = { v: s / t, s: v * t, t: s / v }[k]; if (!Number.isFinite(y)) return null;
   const unit = { v: 'km/h', s: 'km', t: 'h' }, val = { s, t, v }, four = +y.toPrecision(4), n = z => show(+z.toPrecision(6)), has = Object.keys(from), form = { v: ['s / t', `${n(s)} : ${n(t)}`], s: ['v · t', `${n(v)} · ${n(t)}`], t: ['s / v', `${n(s)} : ${n(v)}`] }[k];
@@ -97,7 +97,7 @@ function trip(k, { x, from }, gs) {
 const power = q => q.replace(/[−⁻]/g, '-').replace(/10(-?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, e) => '10^' + e.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d))).replace(/(\d)e(-?\d+)\b/g, '$1·10^$2').replace(/(\d)\s*[*x×]\s*10\^/g, '$1·10^').replace(/(^|[^\d.·^])(\s*)10\^(?=-?\d)/g, (z, a, b, i, s) => /·\s*$/.test(s.slice(0, i + a.length + b.length)) ? z : `${a}${b}1·10^`);
 function solve(q) {
   q = power(q).replace(/(m|\/s)\^([23])\b/g, '$1$2').replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.').replace(/Ω/g, 'ω').replace(/(\d)\s*C\b(?!el)/g, '$1 coulomb').replace(/²/g, '²').replace(/\bpro\b\s*/g, '/').replace(/\s*\/\s*/g, '/').replace(/(?:kilometer\/stunde|kmh|stundenkilometer)/gi, 'km/h').replace(/meter\/sekunde/gi, 'm/s');
-  q = q.replace(/von\s+(-?\d+(?:\.\d+)?)\s*(?:°\s*C|Grad)?\s+auf\s+(-?\d+(?:\.\d+)?)\s*(?:°\s*C|Grad)/i, (_, a, b) => `um ${Math.abs(b - a)} °C`);
+  q = q.replace(/von\s+(-?\d+(?:\.\d+)?)\s*(?:°\s*C|Grad)?\s+auf\s+(-?\d+(?:\.\d+)?)\s*(?:°\s*C|Grad)/i, (all, a, b) => /e/.test(String(Math.abs(b - a))) ? all : `um ${Math.abs(b - a)} °C`);
   const f = fold(q), body = geo(f); if (body) return body;
   if (/halb(?:kugel|kreis)/.test(f)) return null;
   const gs = given(q); if (!gs.length || gs.length > 3) return null;
@@ -132,6 +132,7 @@ const SHAPE = [
   ['Rechteck', /rechteck/, { A: ['a · b', (a, b) => a * b], U: ['2 · (a + b)', (a, b) => 2 * (a + b)], d: ['√(a² + b²)', (a, b) => Math.hypot(a, b)] }], ['Quadrat', /\bquadrat(s|es)?\b/, { A: ['a²', a => a * a], U: ['4 · a', a => 4 * a], d: ['a · √2', a => a * Math.SQRT2] }],
   ['Parallelogramm', /parallelogramm/, { A: ['a · h', (a, h) => a * h] }], ['Trapez', /trapez/, { A: ['½ · (a + c) · h', (a, c, h) => (a + c) * h / 2] }], ['Raute', /raute|rhombus|drachenviereck/, { A: ['½ · e · f', (e, f) => e * f / 2] }],
   ['Dreieck', /dreieck/, { A: ['½ · g · h', (g, h) => g * h / 2], U: ['a + b + c', (a, b, c) => a + b + c] }], ['Pyramide', /pyramide/, { V: ['⅓ · G · h', null] }], ['Prisma', /prisma/, { V: ['G · h', null] }],
+  ['Halbkugel', /(?:^|[^a-z])halbkugel/, { V: ['2/3 · π · r³', r => 2 / 3 * Math.PI * r ** 3], O: ['3 · π · r²', r => 3 * Math.PI * r * r] }], ['Halbkreis', /(?:^|[^a-z])halbkreis/, { A: ['½ · π · r²', r => Math.PI * r * r / 2], U: ['π · r + 2 · r', r => Math.PI * r + 2 * r] }],
   ['Kugel', /kugel/, { V: ['4/3 · π · r³', null], O: ['4 · π · r²', r => 4 * Math.PI * r * r] }], ['Zylinder', /zylinder/, { V: ['π · r² · h', null], O: ['2 · π · r · (r + h)', (r, h) => 2 * Math.PI * r * (r + h)] }], ['Kegel', /\bkegel/, { V: ['⅓ · π · r² · h', null] }], ['Kreis', /kreis/, { A: ['π · r²', r => Math.PI * r * r], U: ['2 · π · r', r => 2 * Math.PI * r] }]
 ];
 const BARE = { Kugel: r => 4 / 3 * Math.PI * r ** 3, Zylinder: (r, h) => Math.PI * r * r * h, Kegel: (r, h) => Math.PI * r * r * h / 3, Pyramide: (g, h) => g * h / 3, Prisma: (g, h) => g * h };
@@ -148,6 +149,7 @@ const PI = Math.PI, BACK = {
   Dreieck: { A: [(A, g) => 2 * A / g, '2 · A / g', 'h'] }, Parallelogramm: { A: [(A, a) => A / a, 'A / a', 'h'] },
   Kreis: { A: [A => Math.sqrt(A / PI), '√(A / π)', 'r'], U: [U => U / 2 / PI, 'U / (2 · π)', 'r'] },
   Würfel: { V: [V => Math.cbrt(V), '∛V', 'a'], O: [O => Math.sqrt(O / 6), '√(O / 6)', 'a'] }, Quader: { V: [(V, a, b) => V / a / b, 'V / (a · b)', 'c'] },
+  Halbkugel: { V: [V => Math.cbrt(3 * V / 2 / PI), '∛(3 · V / (2 · π))', 'r'], O: [O => Math.sqrt(O / 3 / PI), '√(O / (3 · π))', 'r'] }, Halbkreis: { A: [A => Math.sqrt(2 * A / PI), '√(2 · A / π)', 'r'], U: [U => U / (PI + 2), 'U / (π + 2)', 'r'] },
   Kugel: { V: [V => Math.cbrt(3 * V / 4 / PI), '∛(3 · V / (4 · π))', 'r'], O: [O => Math.sqrt(O / 4 / PI), '√(O / (4 · π))', 'r'] }, Zylinder: { V: [(V, r) => V / PI / r / r, 'V / (π · r²)', 'h'] }
 };
 // undefined: nichts Passendes, null: gegeben ist etwas anderes als eine Länge, also nicht vorwärts rechnen
@@ -162,10 +164,28 @@ function back(f) {
   const r = b[0](G, ...list); if (!(r > 0) || !Number.isFinite(r)) return null;
   // Beim Dreieck kann auch die Höhe gegeben sein
   const swap = /Dreieck|Parallelogramm/.test(shape[0]) && /hoehe\D{0,8}\d|\bh\s*=/.test(f), name = swap ? (shape[0] === 'Dreieck' ? 'g' : 'a') : b[2], form = swap ? b[1].replace(/[ag]$/, 'h') : b[1], names = swap ? ['h'] : [...new Set(form.replace(/[AUVO]/g, '').match(/\b[a-z]\b/g) || [])], [s, y] = about(r);
-  return { s: 'mathe', title: `${name} ${s} ${y}${un}`, text: `${shape[0]}, nach ${name} umgestellt: ${name} = ${form} mit ${kind} = ${show(G)}${un}${unit ? e : ''}${names.map((v, i) => `, ${v} = ${show(list[i])}${un}`).join('')}.${name === 'r' ? ` Durchmesser: d = 2r ${s} ${about(2 * r)[1]}${un}.` : ''}`, note: 'Schreib zuerst die Formel auf und stell sie dann um.', k: shape[0] };
+  return { s: 'mathe', title: `${name} ${s} ${y}${un}`, text: `${shape[0]}, nach ${name} umgestellt: ${name} = ${form} mit ${kind} = ${show(G)}${un}${unit ? e : ''}${names.map((v, i) => `, ${v} = ${show(list[i])}${un}`).join('')}.${name === 'r' ? ` Durchmesser: d = 2r ${s} ${about(2 * r)[1]}${un}.` : ''}`, note: 'Schreib zuerst die Formel auf und stell sie dann um.', k: topic(shape[0]) };
 }
+// Pyramide und Prisma: Grundfläche (mit oder ohne Einheit) mal Höhe
+function base(f) {
+  const shape = SHAPE.find(x => x[1].test(f)); if (!shape || !/^(Pyramide|Prisma)$/.test(shape[0]) || /oberflaeche|mantel|stumpf|umfang|seitenflaeche|masse|dichte|wieg|schwer|druck/.test(f)) return;
+  const L = { km: 1000, m: 1, dm: .1, cm: .01, mm: .001 }, t = [...f.matchAll(/(\d+(?:\.\d+)?)\s*(?:(km|cm|mm|dm|m)\s*\^?([23²³])?)?(?![a-z\d])/g)].map(m => ({ i: m.index, n: +m[1], u: m[2] || '', d: { 2: 2, '²': 2, 3: 3, '³': 3 }[m[3]] || 1 }));
+  if (t.length !== 2 || (f.replace(/m\s*\^?[23]/g, 'm').match(/\d+(?:\.\d+)?/g) || []).length !== 2 || t.some(z => !z.n || z.d === 3)) return;
+  const at = re => { const m = re.exec(f); return m ? t.findIndex(z => z.i === m.index + m[0].length) : -1; };
+  const gi = at(/(?:grundflaeche[a-z]*|basisflaeche[a-z]*|\bg)\s*(?:von|ist|betraegt|hat|misst|=|:)?\s*(?=\d)/), hi = at(/(?:hoehe|\bh)\s*(?:von|ist|betraegt|hat|misst|=|:)?\s*(?=\d)/);
+  let i = t.findIndex(z => z.d === 2); if (i < 0) i = gi >= 0 ? gi : hi >= 0 && /grundflaeche|basisflaeche/.test(f) ? 1 - hi : -1; if (i < 0 || !/volumen|rauminhalt|\bv\b/.test(f) && /(?:^|[^a-z])flaeche/.test(f)) return;
+  const g = t[i], h = t[1 - i]; if (h.d !== 1 || gi === 1 - i || hi === i) return;
+  const unit = h.u || g.u, G = +(g.u ? g.n * (L[g.u] / L[unit]) ** 2 : g.n).toPrecision(12), V = BARE[shape[0]](G, h.n); if (!Number.isFinite(V)) return null;
+  const [s, y] = about(V), u = e => unit ? ' ' + unit + e : '';
+  return { s: 'mathe', title: `V ${s} ${y}${u('³')}`, text: `Volumen ${shape[0]}: V = ${shape[2].V[0]} mit G = ${show(G)}${u('²')}, h = ${show(h.n)}${u('')}.`, note: 'Mach zuerst eine Skizze und schreib alle Masse an.', k: topic(shape[0]) };
+}
+// Raute mit Seite und Höhe wie ein Parallelogramm, sonst mit den Diagonalen
+const SIDE = ['Raute', /raute|rhombus/, { A: ['a · h', (a, h) => a * h] }];
+const HALFNOTE = { Halbkugel: 'Die Oberfläche zählt die gewölbte Fläche (2 · π · r²) und den Kreis am Boden (π · r²).', Halbkreis: 'Der Umfang zählt den Bogen (π · r) und den Durchmesser (2 · r).' };
+const topic = n => ({ Halbkugel: 'Kugel', Halbkreis: 'Kreis', Raute: 'Rhombus', Prisma: 'Prisma Geometrie' })[n] || n;
 function geo(f) {
-  if (/halb(?:kugel|kreis)/.test(f)) return null;
+  if (/halb(?:kugel|kreis)/.test(f) && (/[a-z]halb(?:kugel|kreis)|gehirn|hirn|erde|nord|sued|mantel|gewoelbt|bogen|ohne/.test(f) || SHAPE.filter(x => x[1].test(f)).length > 2)) return null;
+  const solid = base(f); if (solid !== undefined) return solid;
   const rück = back(f); if (rück !== undefined) return rück;
   const { unit, at, list } = lengths(f), u = e => unit ? ' ' + unit + e : '';
   if (/hypotenuse|kathete|pythagoras|rechtwinklig|\bseite [abc]\b/.test(f) && list.length === 2 && !/flaeche|umfang|winkel/.test(f)) {
@@ -174,25 +194,28 @@ function geo(f) {
     const x = i >= 0 ? Math.sqrt(a * a - b * b) : Math.hypot(a, b), [s, y] = about(x);
     return { s: 'mathe', title: `${i >= 0 ? 'Kathete' : 'Hypotenuse'} ${s} ${y}${u('')}`, text: i >= 0 ? `Satz des Pythagoras: a² + b² = c², umgestellt a = √(c² − b²) = √(${show(a * a)} − ${show(b * b)}) = √${show(+(a * a - b * b).toPrecision(12))}.` : `Satz des Pythagoras: c = √(a² + b²) = √(${show(a * a)} + ${show(b * b)}) = √${show(+(a * a + b * b).toPrecision(12))}.`, note: 'Gilt nur im rechtwinkligen Dreieck. Die Hypotenuse liegt dem rechten Winkel gegenüber.', k: 'Satz des Pythagoras' };
   }
-  const shape = SHAPE.find(x => x[1].test(f)), kind = shape && KINDS.find(k => k[1].test(f) && shape[2][k[0]]);
+  let shape = SHAPE.find(x => x[1].test(f));
+  if (shape?.[0] === 'Raute' && !/drachen|diagonal|\b[ef]\s*=/.test(f) && /hoehe|\d\s*[a-z]*\s*hoch\b|\bh[a-c]?\s*(?:=|:)?\s*\d/.test(f)) shape = SIDE;
+  const kind = shape && KINDS.find(k => k[1].test(f) && shape[2][k[0]]);
   // Nur Körper und Masse, keine Frage: alles ausrechnen, was geht
   // Beim Trapez gehört die Höhe ans Ende, bei Zylinder und Kegel der Radius an den Anfang
   const order = () => {
+    if (shape === SIDE && list.length === 2) { const h = /(?:hoehe[^\d]{0,10}|\bh[a-c]?\s*(?:=|:)?\s*)(?=\d)/.exec(f), i = h ? at.findIndex(a => a >= h.index + h[0].length) : -1; if (i === 0) list.reverse(); }
     if (shape[0] === 'Trapez' && list.length === 3) { const h = /(?:hoehe[^\d]{0,10}|\bh\s*=\s*)(?=\d)/.exec(f), i = h ? at.findIndex(a => a >= h.index + h[0].length) : -1; if (i >= 0) list.push(...list.splice(i, 1)); }
     if (/Zylinder|Kegel/.test(shape[0])) { const r = f.search(/\br\s*=|radius|durchmesser|\bd\s*=/), h = f.search(/\bh\s*=|hoehe|hoch/); if (h >= 0 && r > h) list.reverse(); }
   };
   if (shape && !kind && list.length && list.every(Boolean) && /kante|seite|radius|durchmesser|laenge|breite|hoehe|\b[a-hr]\s*=|\d\s*(cm|mm|m|dm|km)\b/.test(f) && !/wahrscheinlich|augen|wuerfeln|wurf|masse|dichte|wieg|schwer|druck/.test(f)) {
     order();
-    if (/durchmesser|\bd\s*=/.test(f) && /Kreis|Kugel|Zylinder|Kegel/.test(shape[0])) list[0] /= 2;
+    if (/durchmesser|\bd\s*=/.test(f) && /kreis|kugel|zylinder|kegel/i.test(shape[0])) list[0] /= 2;
     const all = Object.entries(shape[2]).filter(([k, [, fn]]) => k !== 'd' && (fn || BARE[shape[0]])?.length === list.length).map(([k, [t, fn]]) => [KINDS.find(z => z[0] === k), t, about((fn || BARE[shape[0]])(...list))]); if (!all.length) return null;
-    return { s: 'mathe', title: shape[0] + ': ' + all.map(([k, , [s, y]]) => `${k[0]} ${s} ${y}${u(k[3])}`).join(', '), text: all.map(([k, t]) => `${k[2]}: ${k[0]} = ${t}`).join('. ') + '.', note: 'Mach zuerst eine Skizze und schreib alle Masse an.', k: shape[0] };
+    return { s: 'mathe', title: shape[0] + ': ' + all.map(([k, , [s, y]]) => `${k[0]} ${s} ${y}${u(k[3])}`).join(', '), text: all.map(([k, t]) => `${k[2]}: ${k[0]} = ${t}`).join('. ') + '.', note: HALFNOTE[shape[0]] || 'Mach zuerst eine Skizze und schreib alle Masse an.', k: topic(shape[0]) };
   }
   if (!kind) return null;
   const [name, exact] = shape[2][kind[0]], fn = exact || BARE[shape[0]]; if (!fn || fn.length !== list.length || !list.every(Boolean)) return null;
   order();
-  if (/durchmesser|\bd\s*=/.test(f) && /Kreis|Kugel|Zylinder|Kegel/.test(shape[0])) list[0] /= 2;
+  if (/durchmesser|\bd\s*=/.test(f) && /kreis|kugel|zylinder|kegel/i.test(shape[0])) list[0] /= 2;
   const vars = [...new Set(name.match(/\b[a-zG]\b/g))], [s, y] = about(fn(...list));
-  return { s: 'mathe', title: `${kind[0]} ${s} ${y}${u(kind[3])}`, text: `${kind[2]} ${shape[0]}: ${kind[0]} = ${name} mit ${vars.map((v, i) => `${v} = ${show(list[i])}${u('')}`).join(', ')}.`, note: 'Mach zuerst eine Skizze und schreib alle Masse an.', k: shape[0] };
+  return { s: 'mathe', title: `${kind[0]} ${s} ${y}${u(kind[3])}`, text: `${kind[2]} ${shape[0]}: ${kind[0]} = ${name} mit ${vars.map((v, i) => `${v} = ${show(list[i])}${u('')}`).join(', ')}.`, note: /[OU]/.test(kind[0]) && HALFNOTE[shape[0]] || 'Mach zuerst eine Skizze und schreib alle Masse an.', k: topic(shape[0]) };
 }
 // ---- Formeln umstellen ---- «Löse E = ½ · m · v² nach v auf»: Schritt für Schritt, solange der Buchstabe nur einmal vorkommt
 const NAMES = /^(?:Ekin|Epot|E[kpk]|F[GgRrNnZzHhAa]|Δ[a-zA-Z]|[A-Za-zα-ωΑ-Ω][₀-₉]|[A-Za-z]_?[0-9](?![0-9.]))/;
@@ -315,14 +338,14 @@ function story(f) {
   }
   // … wie viele km/h sind das?
   if ((m = /wie ?viele? (km\/h|kmh|stundenkilometer|m\/s)/.exec(x))) {
-    const to = m[1] === 'm/s' ? 'm/s' : 'km/h', given = all('km/h|kmh|m/s'); if (given.length === 1 && !way.length) { const r = Rechner.solve(`${given[0].n} ${given[0].u} in ${to}`); return r && { s: 'physik', ...r, k: 'Geschwindigkeit' }; }
+    const to = m[1] === 'm/s' ? 'm/s' : 'km/h', given = all('km/h|kmh|m/s'); if (given.length === 1 && !way.length) { if (/e/.test(String(given[0].n))) return null; const r = Rechner.solve(`${given[0].n} ${given[0].u} in ${to}`); return r && { s: 'physik', ...r, k: 'Geschwindigkeit' }; }
     if (!given.length && way.length === 1 && time.length === 1 && time[0].n) { const v = way[0].n * LEN[way[0].u] / time[0].n / SEC(time[0]); return out('physik', `v ${t4(to === 'm/s' ? v : v * 3.6)} ${to}`, `Weg durch Zeit: ${v4(way[0].n * LEN[way[0].u])} m : ${v4(time[0].n * SEC(time[0]))} s ${t4(v)} m/s.${to === 'm/s' ? '' : ` Mal 3.6 ergibt ${v4(v * 3.6)} km/h.`}`, '', 'Geschwindigkeit'); }
   }
   const kg = all('kg|kilogramm|kilo|g|gramm|t|tonnen?').map(z => z.n * (/^k/.test(z.u) ? 1 : /^t/.test(z.u) ? 1000 : .001));
   if (/\bheb(en|t|st|e)\b|hochheb|hinauf|hochtrag/.test(x) && /arbeit|energie/.test(x) && kg.length === 1 && way.length === 1) { const h = way[0].n * LEN[way[0].u], W = kg[0] * G * h; return out('physik', `W ${t4(W)} J`, `Hubarbeit: W = m · g · h = ${v4(kg[0])} · 9.81 · ${v4(h)}.`, 'So viel potentielle Energie hat der Körper danach mehr.', 'Arbeit'); }
   const watt = all('kw|kilowatt|w|watt').map(z => z.n * (z.u[0] === 'k' ? 1 : .001));
   // Stromkosten
-  if (/kost|preis|bezahl/.test(x) && watt.length === 1 && time.length === 1 && (m = /(\d+(?:\.\d+)?)\s*(rappen|rp\.?|franken|chf|fr\.?|cent|euro)\s*(?:pro|je|\/)\s*(?:kwh|kilowattstunde)/.exec(x)) && !/taeglich|pro (tag|woche|monat|jahr)|jeden|im (monat|jahr)/.test(x)) { const h = time[0].n * SEC(time[0]) / 3600, e = watt[0] * h, small = /^(ra|rp|ce)/.test(m[2]), c = e * m[1] * (small ? .01 : 1), cur = /^(ce|eu)/.test(m[2]) ? 'Euro' : 'Franken'; return out('physik', `Kosten: ${c.toFixed(2)} ${cur}`, `Energie: ${v4(watt[0])} kW · ${v4(h)} h = ${v4(e)} kWh. Mal ${m[1]} ${m[2][0].toUpperCase() + m[2].slice(1)} pro kWh.`, 'Eine Kilowattstunde ist die Energie von 1000 Watt während einer Stunde.', 'Elektrische Leistung'); }
+  if (/kost|preis|bezahl/.test(x) && watt.length === 1 && time.length === 1 && (m = /(\d+(?:\.\d+)?)\s*(rappen|rp\.?|franken|chf|fr\.?|cent|euro)\s*(?:pro|je|\/)\s*(?:kwh|kilowattstunde)/.exec(x)) && !/taeglich|pro (tag|woche|monat|jahr)|jeden|im (monat|jahr)/.test(x)) { const h = time[0].n * SEC(time[0]) / 3600, e = watt[0] * h, small = /^(ra|rp|ce)/.test(m[2]), c = e * m[1] * (small ? .01 : 1), cur = /^(ce|eu)/.test(m[2]) ? 'Euro' : 'Franken'; return out('physik', `Kosten: ${c < 1e15 ? c.toFixed(2) : show(c)} ${cur}`, `Energie: ${v4(watt[0])} kW · ${v4(h)} h = ${v4(e)} kWh. Mal ${m[1]} ${m[2][0].toUpperCase() + m[2].slice(1)} pro kWh.`, 'Eine Kilowattstunde ist die Energie von 1000 Watt während einer Stunde.', 'Elektrische Leistung'); }
   // Stromverbrauch eines Geräts
   if (watt.length === 1 && time.length === 1 && time[0].n && /strom|verbrauch|kwh|kilowattstunde|energie/.test(x) && /wie ?viel|verbrauch|berechne/.test(x) && !/kost|preis|stromstaerke|ampere|volt|\d\s*(v|a)\b|taeglich|pro (tag|woche|monat|jahr)|jeden/.test(x)) { const h = time[0].n * SEC(time[0]) / 3600, e = watt[0] * h; return out('physik', `E ${t4(e)} kWh`, `Energie = Leistung · Zeit: ${v4(watt[0])} kW · ${v4(h)} h ${t4(e)} kWh. In Joule: ${v4(e * 3.6e6)} J.`, 'Strom verbrauchen heisst genau genommen: elektrische Energie umwandeln.', 'Elektrische Leistung'); }
   // Widerstände zusammenzählen

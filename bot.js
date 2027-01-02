@@ -257,11 +257,14 @@ function parse(f) {
   };
   const c = part(); return c && i === f.length && Object.keys(c).length && Object.values(c).every(Number.isFinite) ? c : null;
 }
+// Kürzel, die nur wie Formeln aussehen: PS5, F1, B12, U2, SN1. F2 ist auch Fluorgas und zählt, wenn es klar um Chemie geht
+const CODE = /^(?:PS\d{1,2}|F(?:[3-9]|1\d)|[BKUVW]\d+|[A-Z]1|SN[12]|H\d{1,2}N\d{1,2}|C(?:[2-5]|1[34])|P[23]|S[1-57]|USB\d|PC\d|COVID19|ISO\d+)$/;
+const code = (t, q) => CODE.test(t) && !(/^(?:C[2-5]|P2|S2)$/.test(t) && /molar|molmasse|molekuelmasse|g\/mol|\bmol\b|stoffmenge/.test(fold(q))) || t === 'F2' && !/molar|molmasse|molekuelmasse|g\/mol|\bmol\b|stoffmenge|fluor|halogen|chemi|molekuel|summenformel|massenanteil|f₂|\b(?:h2|n2|o2|cl2|br2|i2)\b/.test(fold(q));
 const sub = f => esc(f).replace(/\d/g, n => '₀₁₂₃₄₅₆₇₈₉'[n]);
 function molar(q) {
   open();
   const text = q.normalize('NFKC'), wants = /molar|molmasse|molekuelmasse|g\/mol|\bwie schwer ist ein mol\b/.test(fold(text));
-  const token = text.split(/[^A-Za-z0-9()]+/).map(t => t.replace(/^\((?=[^)]*$)|^\)+/, '')).find(t => /^[A-Z(]/.test(t) && ((/\d/.test(t) && t.length > 1) || (wants && /^([A-Z][a-z]?){1,}$/.test(t) && t.length < 6)) && parse(t));
+  const token = text.split(/[^A-Za-z0-9()]+/).map(t => t.replace(/^\((?=[^)]*$)|^\)+/, '')).find(t => /^[A-Z(]/.test(t) && ((/\d/.test(t) && t.length > 1) || (wants && /^([A-Z][a-z]?){1,}$/.test(t) && t.length < 6)) && parse(t) && !code(t, text));
   const f = token || (wants && words(text).map(w => FORMULA[w]).find(Boolean)); if (!f) return '';
   const c = parse(f), sum = Object.entries(c).reduce((a, [k, n]) => a + MASS[k] * n, 0);
   const name = SUBSTANCE[f];
@@ -272,14 +275,14 @@ function amount(q) {
   open();
   const text = q.normalize('NFKC').replace(/(\d),(?=\d)/g, '$1.').replace(/\bein(?:em?|es)? mol\b/i, '1 mol'), f = fold(text), g = /(\d+(?:\.\d+)?)\s*(kg|mg|g|gramm)\b/.exec(f), mol = /(\d+(?:\.\d+)?)\s*mol\b/.exec(f);
   const toMol = g && /\bmol\b|stoffmenge/.test(f) && !mol, toGram = mol && !g && /gramm|masse|wie schwer|wieg|wie ?viel g\b/.test(f); if (!toMol && !toGram) return '';
-  const el = words(text).map(w => open().find(d => d.el && fold(d.src) === w)).find(Boolean), sub1 = words(text).map(w => FORMULA[w]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z(]/.test(t) && !/^(Mol|In|Wie|Was)$/.test(t) && parse(t)) || el?.sym; if (!sub1) return '';
+  const el = words(text).map(w => open().find(d => d.el && fold(d.src) === w)).find(Boolean), sub1 = words(text).map(w => FORMULA[w]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z(]/.test(t) && !/^(Mol|In|Wie|Was)$/.test(t) && parse(t) && !code(t, text)) || el?.sym; if (!sub1) return '';
   const c = parse(sub1), M = Object.entries(c).reduce((a, [k, n]) => a + MASS[k] * n, 0), m = g && +g[1] * { kg: 1000, mg: .001 }[g[2]] || g && +g[1], y = toMol ? m / M : +mol[1] * M, r = x => window.Rechner.show(+x.toPrecision(4));
   return block({ s: 'chemie', title: toMol ? `${r(m)} g ${sub(sub1)} sind ${r(y)} mol` : `${r(+mol[1])} mol ${sub(sub1)} wiegen ${r(y)} g`, text: `Molare Masse von ${sub(sub1)}: M = ${M.toFixed(2)} g/mol. ${toMol ? `n = m / M = ${r(m)} g : ${M.toFixed(2)} g/mol = ${r(y)} mol.` : `m = n · M = ${r(+mol[1])} mol · ${M.toFixed(2)} g/mol = ${r(y)} g.`}`, note: 'Das Mol ist die Brücke: Gramm durch molare Masse ergibt Mol.' });
 }
 // «Wie viel Prozent Kohlenstoff hat CO2?»
 function share(q) {
   open(); const text = q.normalize('NFKC'), f = fold(text); if (!/prozent|%|massenanteil|anteil/.test(f) || !/wie ?viel|anteil/.test(f)) return '';
-  const w = words(text), el = w.map(x => open().find(d => d.el && fold(d.name) === x)).find(Boolean), x = w.map(x => el && x !== fold(el.name) && FORMULA[x]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z(].*[A-Z0-9]/.test(t) && parse(t)); if (!el || !x) return '';
+  const w = words(text), el = w.map(x => open().find(d => d.el && fold(d.name) === x)).find(Boolean), x = w.map(x => el && x !== fold(el.name) && FORMULA[x]).find(Boolean) || text.split(/[^A-Za-z0-9()]+/).find(t => /^[A-Z(].*[A-Z0-9]/.test(t) && parse(t) && !code(t, text)); if (!el || !x) return '';
   const c = parse(x), M = Object.entries(c).reduce((a, [k, n]) => a + MASS[k] * n, 0), n = c[el.sym]; if (!n) return '';
   return block({ s: 'chemie', title: `${sub(x)} enthält ${(MASS[el.sym] * n / M * 100).toFixed(1)} % ${el.name}`, text: `Anteil an der Masse: ${n} · ${MASS[el.sym]} g/mol geteilt durch ${M.toFixed(2)} g/mol (molare Masse von ${sub(x)}).`, note: 'Alle Anteile zusammen ergeben 100 %.' }) + chips(['Massenanteil', 'Molare Masse']);
 }
@@ -444,6 +447,10 @@ function question(area, not = [], title = '') {
   return { t: d.title, s: d.s, f, x: others(d) };
 }
 const byTitle = t => open().find(d => d.title === t);
+// Knopf zum Thema einer Rechnung, auch wenn nur ein anderer Name dasteht («Hebelgesetz» → «Hebel»). Nur im selben Fach: Das Prisma der Geometrie ist kein Glasprisma
+const topicOf = (k, s) => { const d = k && (byTitle(k) || open().find(d => !d.el && d.s === s && d.names.some(n => fold(n) === fold(k)))); return d ? [d.title] : []; };
+// Sehr grosse Zahlen lesbar schreiben; was sich nicht mehr rechnen lässt, lieber ablehnen
+const readable = r => { const fix = t => t && t.replace(/(^|[^\w.])(-|−)?(\d+(?:\.\d+)?)e([+\-−]\d+)/g, (_, a, m, x, e) => a + Rechner.show(+((m ? '-' : '') + x + 'e' + e.replace('−', '-')))); const o = { ...r, title: fix(r.title), text: fix(r.text), note: fix(r.note) }; return /Infinity|NaN/.test(o.title + o.text + (o.note || '')) ? { s: r.s, title: 'Das kann ich nicht ausrechnen', text: 'Die Zahlen sind zu gross oder die Rechnung hat kein Ergebnis.', note: '' } : o; };
 let test = null, seen = []; // laufende Abfrage im Chat
 function nextTest(area) {
   const q = question(area, seen.slice(-30)); seen.push(q.t); test = { ...q, area, opts: mixed([q.t, ...q.x]), n: (test?.n || 0) + 1, right: test?.right || 0 };
@@ -472,7 +479,7 @@ function checkTest(q) {
   if (test.calc) {
     const ok = matches(q, test.a); if (!ok && !test.opts.includes(q) && !/^[-−+\d./,()x²=\s]+$/.test(q)) return null;
     test.done = true; if (ok) test.right++;
-    return { ok, html: `<p>${ok ? '<b>Genau.</b>' : `<b>Noch nicht.</b> Richtig ist: ${esc(test.a)}`}</p>` + block({ s: 'mathe', title: test.a, text: test.w, note: '' }) + chips(['Nächste Aufgabe', ...(byTitle(test.k) ? [test.k] : [])], 'opts') + chips(['Genug für heute'], 'end') };
+    return { ok, html: `<p>${ok ? '<b>Genau.</b>' : `<b>Noch nicht.</b> Richtig ist: ${esc(test.a)}`}</p>` + block({ s: 'mathe', title: test.a, text: test.w, note: '' }) + chips(['Nächste Aufgabe', ...topicOf(test.k, 'mathe')], 'opts') + chips(['Genug für heute'], 'end') };
   }
   const d = byTitle(test.t), pick = test.opts.find(o => fold(o) === f) || (d.names.some(n => fold(n) === f) && test.t);
   if (!pick) return null;
@@ -614,18 +621,18 @@ function quick(q, level) {
   if (/^(danke|merci|super|cool|ok|okay)\b/.test(f) && f.split(' ').length < 5) return { html: '<p>Gern! Was möchtest du als Nächstes wissen?</p>' + chips(last ? ['Teste mich in ' + AREA[last.s]] : ['Teste mich']) };
   const learn = window.Lernen?.ask(q); if (learn) return { html: learn };
   const eqn = burn(q) || balance(q); if (eqn) return { html: eqn };
-  const alg = window.Algebra?.solve(q); if (alg) return { html: block(alg) + (byTitle(alg.k) ? chips([alg.k]) : '') };
-  const calc = window.Formeln?.extra(q); if (calc) return { html: block(calc) + (calc.k && byTitle(calc.k) ? chips([calc.k]) : '') };
+  const alg = window.Algebra?.solve(q); if (alg) return { html: block(readable(alg)) + chips(topicOf(alg.k, alg.s)) };
+  const calc = window.Formeln?.extra(q); if (calc) return { html: block(readable(calc)) + chips(topicOf(calc.k, calc.s)) };
   const sum = window.Rechner?.solve(q);
-  if (sum) return { html: block({ ...sum, s: 'mathe' }) };
+  if (sum) return { html: block({ ...readable(sum), s: 'mathe' }) };
   const mole = amount(q) || share(q) || atom(q) || compound(q); if (mole) return { html: mole };
-  const task = window.Formeln?.solve(q); if (task) return { html: block(task) + (task.k && byTitle(task.k) ? chips([task.k]) : '') };
+  const task = window.Formeln?.solve(q); if (task) return { html: block(readable(task)) + chips(topicOf(task.k, task.s)) };
   // Ist der Begriff selbst gefragt, kommt der ganze Eintrag
   const bare = f.replace(/^(was|wer) (ist|sind|war|waren) ((der|die|das|ein|eine) )?|[?!. ]+$/g, '').trim(), fact = !literal(q) && !open().some(d => fold(d.title) === bare) && window.Fakten?.find(q);
   if (fact?.own && fold(fact.k) !== f) return quick(fact.k, level);
   if (fact) { last = byTitle(fact.k); person = fact.who || null; const src = fact.src || last.src; return { html: block({ s: last.s, title: fact.title, text: fact.text, note: '' }) + chips([last.title]), online: () => online(src, [], { src }) }; }
   const place = window.Laender?.find(q); if (place) { last = byTitle(place.k) || { title: place.title, src: place.src, s: place.s, names: [place.title], alias: [], text: place.text, note: place.note }; return { html: block(place) + (place.k ? deepOf(place.k) : ''), online: () => online(place.src, [], { src: place.src }) }; }
-  const verb = window.Sprachen?.find(q); if (verb) return { html: block(verb) + (byTitle(verb.k) ? chips([verb.k]) : '') + `<p class="src">Nachschlagen: ${wikiLink(verb.src, verb.src + ' (Wikipedia)')}</p>` };
+  const verb = window.Sprachen?.find(q); if (verb) return { html: block(verb) + chips(topicOf(verb.k, verb.s)) + `<p class="src">Nachschlagen: ${wikiLink(verb.src, verb.src + ' (Wikipedia)')}</p>` };
   const other = translate(q); if (other) return other;
   const known = SPECIAL.find(([re]) => re.test(f.replace(/[?!. ]+$/, ''))); if (known) { last = byTitle(known[1]); return { html: block(last) + `<p class="src">Nachschlagen: ${wikiLink(last.src, last.src.replace(/ \(.*\)$/, '') + ' (Wikipedia)')}</p>` }; }
   if (/^(der |die )?weltkriege?$/.test(f.replace(/[?!. ]+$/, ''))) return { html: ['Erster Weltkrieg', 'Zweiter Weltkrieg'].map(t => block(last = byTitle(t))).join('') };
@@ -655,7 +662,7 @@ function quick(q, level) {
   const no = /\b(?:element|ordnungszahl|protonen)\D{0,12}(\d{1,3})$|(\d{1,3}) protonen/.exec(f.replace(/[?!. ]+$/, ''));
   if (no && !mass) { const d = open().filter(d => d.el)[(no[1] || no[2]) - 1]; if (d) list = [{ d, cover: 1 }]; }
   // Elementsymbol allein: «Fe», «Was ist Na?»
-  if (!list.length && !mass) { const w = q.trim().split(/[^\p{L}]+/u).filter(Boolean), d = open().find(d => d.el && w.some((x, n) => x === d.sym && (w.length === 1 || n > 0) && !STOP.has(x.toLowerCase()))); if (d) list = [{ d, cover: 1 }]; }
+  if (!list.length && !mass) { const w = q.trim().replace(/[A-Z][A-Za-z]*[\d₀-₉][\w₀-₉]*/g, t => code(t.normalize('NFKC'), q) ? ' ' : t).split(/[^\p{L}]+/u).filter(Boolean), d = open().find(d => d.el && w.some((x, n) => x === d.sym && (w.length === 1 || n > 0) && !STOP.has(x.toLowerCase()))); if (d) list = [{ d, cover: 1 }]; }
   const keys = keysOf(q), own = ownTips(keys, level).filter(d => !mood || d.s === 'mental' || d.s === 'style'), top = own[0];
   if (mood && !top && !list.length && !mass) return { html: '<p>Das verstehe ich nicht genau. Geht es um dich, findest du Übungen unter <a href="#mental">Mental</a>. Reden kannst du mit jemandem, dem du vertraust, oder rund um die Uhr mit Pro Juventute: <a href="tel:147">147</a>.</p><p>Geht es um die Schule, schreib mir ein Fachwort.</p>' };
   const feel = top && (top.s === 'mental' || top.s === 'style') && (mood || !(list.length && list[0].cover >= .5)) && !mass;
