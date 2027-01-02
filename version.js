@@ -1,2 +1,2 @@
-// Einzige Versionsnummer der App. sw.js, die Fusszeile und der GitHub-Release lesen sie von hier.
-const APP_VERSION = '1.17.3';
+// Nummer in der Fusszeile. Muss gleich sein wie in sw.js, GitHub prüft das (pages.yml).
+const APP_VERSION = '1.17.4';

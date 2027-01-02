@@ -321,7 +321,7 @@ function counting(q) {
 function solve(q) {
   const raw = q.trim().replace(/[?.]+$/, '');
   if (/\d/.test(raw)) { const r = stats(raw) || counting(raw); if (r) return r; }
-  q = q.trim().replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3}){2,}(?![\d.])/g, x => x.replace(/\./g, '')).replace(/=[^=]*,[^=]*=/, x => x.replace(',', ';')).replace(/(\d),(?=\d)/g, '$1.').replace(/[?!.]+$/, '').trim()
+  q = q.trim().replace(/(\d)[’' ](?=\d{3}(?!\d))/g, '$1').replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3}){2,})(?![\d.])/g, (_, a, x) => a + x.replace(/\./g, '')).replace(/=[^=]*,[^=]*=/, x => x.replace(',', ';')).replace(/(\d),(?=\d)/g, '$1.').replace(/[?!.]+$/, '').trim()
     .replace(/^wie ?viele?\s+(\S+)\s+(?:hat|haben|sind|ist|gibt)\s+(\d\S*|eine?)\s+(\S+)$/i, (_, b, n, a) => `${/^ein/i.test(n) ? 1 : n} ${a} in ${b}`);
   // «Löse nach x auf: 3x + 5 = 20»
   if (q.includes('=')) q = q.replace(/\b(?:und\s+)?nach\s+([a-z])(?![a-zäöü])\s*(?:auf(?:lösen|loesen|gelöst)?|umstellen|um)?\s*:?/i, ' ').replace(/\s+(?:auflösen|lösen|umstellen)\s*$/i, '').trim();

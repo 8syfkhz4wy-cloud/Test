@@ -2,6 +2,14 @@
 
 Pro Version ein Abschnitt. Der Text erscheint automatisch im Release auf GitHub.
 
+## 1.17.4
+
+- **Ältere iPhones:** Der Rechner im Lernbot läuft wieder auf Geräten mit iOS 15.4 bis 16.3. Dort fiel er seit Version 1.16.0 ganz aus.
+- **«Zum Inhalt springen»:** Der Link für die Tastatur bleibt jetzt auf der Seite, statt zur Startseite zu wechseln.
+- **Keine leeren Seiten:** Beschädigte Lernstände bei «Denken», Tagesfragen oder beim zuletzt gelesenen Kapitel werden beim Start repariert. Alles Gültige bleibt erhalten.
+- **Geführte Übungen:** Der Kreis ist auf schmalen Handys seitlich nicht mehr abgeschnitten.
+- **Zuverlässige Updates:** Neue Versionen werden auf allen Browsern sicher erkannt und nie mit alten Dateien vermischt.
+
 ## 1.17.3
 
 - **Silvester oben:** Der Countdown steht jetzt ganz oben auf der Startseite, vor allem anderen. Er lässt sich weiter schliessen, läuft bis Mitternacht und verschwindet nach dem 2. Januar.

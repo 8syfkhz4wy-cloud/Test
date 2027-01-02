@@ -41,15 +41,6 @@ let db = { a: {}, act: {}, fav: {}, bad: {}, ok: null, ex: [], stufe: null, name
 const form = x => Array.isArray(x) ? 'liste' : x === null ? 'leer' : typeof x;
 const passt = (soll, x) => Object.fromEntries(Object.entries(form(x) === 'object' ? x : {}).filter(([k, v]) => !(k in soll) || soll[k] === null || form(v) === form(soll[k])));
 try { db = { ...db, ...passt(db, JSON.parse(localStorage.getItem(KEY) || '{}')) }; } catch {}
-db.denk = { ...Denken.leer(), ...passt(Denken.leer(), db.denk) };
-// Beschädigte Einträge sonst: Startseite und Prüfungen stürzen ab, oder Tipps fehlen
-if (![0, 1].includes(db.stufe)) db.stufe = null;
-db.name = String(db.name || '').slice(0, 20);
-db.ex = (Array.isArray(db.ex) ? db.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: typeof e.id === 'string' ? e.id : 'e' + Date.now() + i, s: e.s, t: String(e.t || '').slice(0, 80), d: e.d }));
-db.jar = (Array.isArray(db.jar) ? db.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
-if (!db.a || typeof db.a !== 'object' || Array.isArray(db.a)) db.a = {};
-for (const d of Object.keys(db.a)) if (!db.a[d] || typeof db.a[d] !== 'object') delete db.a[d];
-if (!db.karten || typeof db.karten !== 'object' || Array.isArray(db.karten)) db.karten = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
 // Ab dem dritten Schuljahr (August 2028) automatisch Matura-Stoff, von Hand umstellbar
@@ -58,7 +49,6 @@ const stage = () => db.stufe ?? (today() >= Date.UTC(2028, 7, 14) / DAY ? 1 : 0)
 window.levelNow = stage;
 let now = today(), day = now, filter = 'alle', styleFilter = 'Alle', quiz = db.quiz; // angefangene Runde übersteht App-Wechsel
 if (quiz && !(Array.isArray(quiz.list) && quiz.list.length && quiz.n >= 0 && Array.isArray(quiz.wrong)) || quiz && !quiz.list.every(x => Array.isArray(x) && (x[0] === 'begriff' ? x[1]?.t && x[1].x?.length === 2 : TIPS[x[0]]?.[x[1]]))) quiz = null;
-if (!db.ok) { db.ok = {}; for (const d in db.a) for (const s in db.a[d]) { const g = given(s, +d); if (g?.k === 0) db.ok[s + '-' + g.i] = 1; } } // Fortschritt aus älteren Versionen
 let auf = null; // Handy: offene Karten auf der Startseite, die übrigen sind Zeilen zum Antippen
 const practice = {}; // Antworten in «Wissen», nur für diesen Besuch
 
@@ -285,7 +275,7 @@ $('draw').onclick = () => {
 // Alte Adresse #wissen weiterhin öffnen
 if (location.hash === '#wissen') location.replace('#quiz');
 const VIEWS = { heute: drawToday, lernen: Lernen.drawTheory, karten: Lernen.drawCards, quiz: () => { drawQuiz(); drawList(); }, fragen: () => Bot.draw(), style: drawStyle, pruefungen: drawExams, mental: drawMental, denken: Denken.drawDenken, welt: Denken.drawWelt, sudoku: () => Sudoku.draw() };
-const view = () => { const v = location.hash.slice(1).split('/')[0]; return VIEWS[v] ? v : 'heute'; };
+const view = () => { const v = location.hash.slice(1).split('/')[0]; return Object.hasOwn(VIEWS, v) ? v : 'heute'; };
 // Nach Mitternacht zum neuen Tag wechseln, auch wenn die App offen blieb
 function morgen() { const t = today(); if (t === now) return false; if (day === now) day = t; now = t; return true; }
 function show() {
@@ -419,7 +409,7 @@ const only = (x, ok) => Object.fromEntries(Object.keys(plain(x)).filter(ok).map(
 // Fremde oder beschädigte Dateien: nur übernehmen, was die App wirklich kennt
 function tidy(x) {
   const n = { a: {}, act: only(x.act, k => /^\d+$/.test(k)), fav: only(x.fav, known), bad: only(x.bad, known), ok: Object.fromEntries(Object.keys(only(x.ok, known)).map(k => [k, Number.isInteger(x.ok[k]) && x.ok[k] > 0 && x.ok[k] <= today() ? x.ok[k] : 1])), karten: Lernen.clean(x.karten), zuletzt: Lernen.last(x.zuletzt), ...Ruhe.clean(x), denk: Denken.clean(x.denk), quiz: null, stufe: [0, 1].includes(x.stufe) ? x.stufe : null, name: String(x.name || '').slice(0, 20) };
-  n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: 'e' + Date.now() + i, s: e.s, t: String(e.t).slice(0, 80), d: e.d }));
+  n.ex = (Array.isArray(x.ex) ? x.ex : []).filter(e => e && Number.isInteger(e.d) && (MORE[e.s] || [...SUBJECTS, 'matura'].includes(e.s))).map((e, i) => ({ id: /^e\d+$/.test(e.id) ? e.id : 'e' + Date.now() + i, s: e.s, t: String(e.t || '').slice(0, 80), d: e.d }));
   n.jar = (Array.isArray(x.jar) ? x.jar : []).filter(t => typeof t === 'string').map(t => t.slice(0, 140));
   for (const d of Object.keys(plain(x.a)).filter(k => /^\d+$/.test(k))) for (const s of ALL) {
     const v = plain(x.a)[d]?.[s], g = typeof v === 'number' ? { i: mod(d - START, 28), k: v } : v;
@@ -461,12 +451,16 @@ addEventListener('hashchange', e => {
   const row = Lernen.spot(new URL(e.oldURL).hash); if (row) { row.scrollIntoView({ block: 'center', behavior: 'instant' }); row.focus({ preventScroll: true }); }
   Ruhe.spot();
 });
+// «Zum Inhalt springen»: Die Adresse darf sich nicht ändern, sonst öffnet sich die Startseite
+document.querySelector('.skip').onclick = e => { e.preventDefault(); const t = $('v-' + view()).querySelector('h1,h2'); t.tabIndex = -1; t.focus(); };
 // App blieb über Mitternacht offen: neuen Tag laden
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== now) { day = now; show(); } });
 
 Lernen.init({ db: () => db, save, active, today, burst, quiz: s => SUBJECTS.includes(s) });
-db.karten = Lernen.clean(db.karten); // alte oder kaputte Karten sonst als «fällig» zählen
 Denken.init({ db: () => db, save, today });
+// Gespeichertes gleich streng prüfen wie eine geladene Sicherung: Ein beschädigter Eintrag darf keine Seite leer lassen
+const frueher = !db.ok; db = { ...tidy(db), quiz: db.quiz };
+if (frueher) for (const d in db.a) for (const s in db.a[d]) { const g = given(s, +d); if (g?.k === 0) db.ok[s + '-' + g.i] = 1; } // Fortschritt aus älteren Versionen
 Ruhe.init({ db: () => db, save, active, today, burst, atemstop: () => stop() });
 show(); Ruhe.spot(); document.fonts?.ready.then(() => { if (scrollY) Ruhe.spot(); }); // Schriften verschieben den Text noch etwas
 if ($('fassung') && typeof APP_VERSION === 'string') $('fassung').textContent = 'Version ' + APP_VERSION;

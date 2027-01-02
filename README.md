@@ -26,9 +26,9 @@ Alle Einträge, auch der Name, bleiben im Browser des Geräts. Kein Konto, kein 
 
 Die App liegt unter https://8syfkhz4wy-cloud.github.io/Test/. Dort in Safari «Teilen» und «Zum Home-Bildschirm» wählen. Jeder Push stellt sie über `.github/workflows/pages.yml` neu online.
 
-Für eine neue Version die Nummer in `version.js` erhöhen und in `NEUES.md` einen Abschnitt `## Nummer` ergänzen. Der Release auf GitHub entsteht dann von selbst. Dieselbe Nummer steht unten in der App.
+Für eine neue Version die Nummer in `sw.js` und `version.js` erhöhen und in `NEUES.md` einen Abschnitt `## Nummer` ergänzen. Der Release auf GitHub entsteht dann von selbst. Dieselbe Nummer steht unten in der App.
 
-Die App startet immer aus dem Speicher des Geräts (`sw.js`). Neue Versionen lädt sie im Hintergrund als Ganzes. Darum braucht jede Änderung an der App eine neue Nummer in `version.js`, sonst kommt sie bei installierten Apps nicht an. Der Workflow meldet einen Fehler, wenn das vergessen geht. Kommt eine Datei dazu, gehört sie in `sw.js` in die Liste `FILES`.
+Die App startet immer aus dem Speicher des Geräts (`sw.js`). Neue Versionen lädt sie im Hintergrund als Ganzes. Darum braucht jede Änderung an der App eine neue Nummer in `sw.js`, sonst kommt sie bei installierten Apps nicht an. Der Workflow meldet einen Fehler, wenn das vergessen geht. Kommt eine Datei dazu, gehört sie in `sw.js` in die Liste `FILES`.
 
 ## Inhalte ändern
 
